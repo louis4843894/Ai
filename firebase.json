@@ -1,5 +1,12 @@
 {
   "firestore": {
-    "rules": "firestore.rules"
+    "rules": "firestore.rules",
+    "indexes": "firestore.indexes.json",
+    "database": "group-buy",
+    "location": "asia-east1",
+    "edition": "enterprise"
+  },
+  "storage": {
+    "rules": "storage.rules"
   }
 }

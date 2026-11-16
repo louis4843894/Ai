@@ -1,0 +1,36 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function groupPath(groupId) {
+      return /databases/group-buy/documents/groups/$(groupId);
+    }
+
+    function publicGroupPath(groupId) {
+      return /databases/group-buy/documents/publicGroups/$(groupId);
+    }
+
+    function ownsDraftGroup(groupId) {
+      return signedIn()
+        && firestore.exists(groupPath(groupId))
+        && firestore.get(groupPath(groupId)).data.ownerUid == request.auth.uid
+        && firestore.get(groupPath(groupId)).data.status == 'draft';
+    }
+
+    match /group-images/{groupId}/{productId}/{imageFile} {
+      allow read: if firestore.exists(publicGroupPath(groupId))
+        && firestore.get(publicGroupPath(groupId)).data.status in ['open', 'closed', 'ordered'];
+      allow create, update: if ownsDraftGroup(groupId)
+        && request.resource.size <= 5 * 1024 * 1024
+        && request.resource.contentType.matches('image/(jpeg|png|webp)');
+      allow delete: if ownsDraftGroup(groupId);
+    }
+
+    match /{object=**} {
+      allow read, write: if false;
+    }
+  }
+}

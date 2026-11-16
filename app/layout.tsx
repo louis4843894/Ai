@@ -4,13 +4,13 @@ import { AuthProvider } from "@/components/auth-provider";
 
 export const metadata: Metadata = {
   title: "團購好朋友",
-  description: "團購登入與訂單管理",
+  description: "開團、選購登記、結單與採購彙整，一站完成。",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="zh-Hant" className="h-full antialiased">
-      <body className="min-h-full bg-[#f6f7f2] text-[#18312a]">
+      <body className="min-h-full">
         <AuthProvider>{children}</AuthProvider>
       </body>
     </html>
