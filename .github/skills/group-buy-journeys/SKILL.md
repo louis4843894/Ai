@@ -17,5 +17,9 @@ description: "依現有團購 AC 補寫與執行 Playwright 跨角色旅程、CS
 ## 輸出
 逐案例提供 AC、前提、操作、預期、實際、檔案及報告位置。列未驗原因、重試後才過的案例與清理結果。不以增加檔數作為通過條件。
 
+## Executable lifecycle and consistency checks
+
+Run `npm run verify:group-buy` from the repository after `npm run verify:environment`. The suite executes the lifecycle in `tests/e2e/group-buy-lifecycle.spec.ts`, authorization and order version/price/atomicity checks in `tests/rules/firestore.rules.test.ts` and `tests/integration/firestore.integration.test.ts`. Inspect the failing step and compare the actual data with expected integer totals. The CLI stops its own isolated services after exit. Do not include raw order management URLs in shared artifacts.
+
 ## 執行限制
 以臺灣繁體中文回報。只處理使用者授權的範圍，保留未提交與未追蹤內容，不執行版本發布、正式資料操作或架構重構。執行前先檢視相關腳本及目標環境，不輸出帳密、憑證、完整管理網址或個資。缺資料只暫停相依步驟。每項結論附實際檔案、案例或紀錄位置。手動依文檔操作須標示「手動依 SOP」，不可宣稱工具已觸發技能。

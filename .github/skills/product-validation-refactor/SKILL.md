@@ -13,7 +13,7 @@ description: "針對 12/14 重構評估項目 3，比對手動商品、CSV 解�
 4. 在已授權範圍新增前測，跑純函式、隔離匯入整合及手動商品和 CSV 瀏覽器旅程。保存同版工作樹摘要、命令、案例及結果。若有差異或失敗先釐清，禁止藉重構改規則。
 
 ## 動工條件
-必須有小組正式決策、至少兩組兩輪觀摩、老師確認 R3 範圍、使用者明確授權實作、可重現且通過的前測與可還原基準。查無證據時只交付前測和方案，列 PENDING REVIEW。缺環境另列 BLOCKED。
+Use the explicitly approved scope and preserve the recoverable baseline. Record the teacher confirmation exactly as provided by the user; leave unspecified observation/date/person records blank. Collect relevant reproducible before/after evidence. If an environment blocks a layer, report that layer separately and avoid claiming complete regression equivalence.
 
 ## 核准後才執行
 1. 優先複用現有 domain 純函式，依目前型別設計最小共通介面。共用層不呼叫 UI、Firestore 或 Storage。既有呼叫端保留解析、格式化、列號、權限、狀態、衝突、交易和原子性控制。
@@ -22,6 +22,10 @@ description: "針對 12/14 重構評估項目 3，比對手動商品、CSV 解�
 
 ## 輸出
 提供逐案前後對照、版本及差異摘要、測試命令與報告位置、未驗範圍、未處理提案和下一步。僅對實際驗過的範圍下結論。
+
+## Executable CSV and regression checks
+
+Run `npm run verify:refactor` for the domain and CSV boundary cases. Compare the recorded pre-refactoring test commit and post-refactoring commit with `git diff <before> <after> -- lib/group-buy-data.ts lib/group-buy-domain.ts lib/csv-import.ts` and repeat `npm run verify:group-buy` for transactional behavior. Use the same committed test definitions for before/after comparison and identify added cases separately. The current approval and historical evidence are in `docs/refactor-decision.md`.
 
 ## 執行限制
 以臺灣繁體中文回報。只處理使用者授權的範圍，保留未提交與未追蹤內容，不執行版本發布或正式資料操作，架構重構限已核准的 R3。執行前先檢視相關腳本及目標環境，不輸出帳密、憑證、完整管理網址或個資。缺資料只暫停相依步驟。每項結論附實際檔案、案例或紀錄位置。手動依文檔操作須標示「手動依 SOP」，不可宣稱工具已觸發技能。

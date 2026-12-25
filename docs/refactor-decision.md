@@ -1,5 +1,37 @@
 # 重構前測與決策紀錄
 
+## 2026-12-25 最新決策（保留下方前次歷史記錄）
+
+老師已確認重構（依使用者提供資訊）。本輪實際優先完成 R3、R4；R2、R1 暫緩，因兩者涉及交易、Storage、公開鏡像及 UI 狀態的更大範圍。原始 Word、具名負責人、實際觀摩日期與結果、老師確認日期與評語尚未提供，人工欄位保留空白。
+
+| 項目 | 本輪決策及證據 |
+|---|---|
+| R3 | 前次基準 `b71772d`；9 個新增 CSV 前測 `488a50c`（26/26），實際重構 `2892f88`（27/27，新增 helper 案例）；R3-only 回歸 24/24；實際手動新增、修改及批次匯入的後測由 `tests/e2e/group-buy-lifecycle.spec.ts` 執行通過。前測時 Emulator 尚未修復，不能宣稱完整三路前後等價。 |
+| R4 | `docs/acceptance-matrix.md` 已版本管理 13 US／84 AC；新增 36 條完整驗收、40 部分、8 無覆蓋，使用 `npm run verify:ac` 核對。Issue/PR 及遠端 CI 依 GitHub 實際授權與紀錄。 |
+| R2 | 暫緩整體資料模組拆分；目前保留公開鏡像、權限、Transaction、Storage 與資料存取責任，先以新 E2E 建立可重播基準。 |
+| R1 | 暫緩整體管理頁拆分；目前保留草稿、商品、CSV、訂單、狀態與載入相依關係，後續優先抽可獨立驗證的展示元件。 |
+
+### R3 實際共用規則比較
+
+| 規則 | 手動新增 | CSV 解析 | 批次匯入 | 正確規格／一致性 |
+|---|---|---|---|---|
+| 名稱及規格 | `isValidProductLabel`、`areProductVariantsValid` | `isValidProductLabel` | 同手動 | trim 後非空白；共用 |
+| 重複規格 | `productLabelKey`（在共用檢查中） | `productLabelKey`，同商品分組 | 同手動 | trim 後不區分大小寫；共用 |
+| 價格 | `isValidPrice`（在共用檢查中） | 十進位字串格式之後 `isValidPrice` | 同手動 | 非負安全整數；共用數值規則，保留 CSV 字串轉型與列號 |
+| 權限、狀態與衝突 | Transaction 與原始查詢 | 預覽及列錯誤 | Transaction、原子性和衝突檢查 | 原責任邊界保持 |
+
+### 前後實際檢查
+
+| 檢查 | 前版結果 | 後版結果 | 證據 |
+|---|---|---|---|
+| CSV/domain 同一輸入前測 | 26/26（488a50c） | 27/27（新增一個純 helper 案例） | Unit runner |
+| Lint/TypeScript | 前次成功紀錄 | 本輪 exit 0 | 最新驗收報告 |
+| Rules/Integration | R3 前測時原目錄阻擋 | 本輪 12/12、8/8 | Emulator 實際驗證 |
+| Playwright | 前次 1/1，僅原生註冊欄位 | 本輪 3/3，含雙角色資料流 | `tests/e2e/` |
+| Build/Smoke | 前次成功紀錄 | 本輪 build exit 0、4 路由 HTTP 200 | Production runner |
+
+本輪修復商品原子建立及免登入訂單更新時發現的功能缺陷，分別提交 `e8f2f21`、`42a9ead`；重構不將這些功能修復混為同一項成果。詳細結果、尚缺的驗證及 PR 審查見 [本輪驗收報告](current-acceptance.md)。
+
 ## 判讀範圍
 
 12/14 原始《程式碼重構評估》Word 檔在目前可讀取的工作目錄與已提供附件中沒有找到。R1–R4 歷史基準只依使用者提供的前次摘要及 [原評估對照](../.github/skills/refactor-decision/references/原評估對照.md) 整理，不宣稱直接讀過原 Word。原基準列出的行數只作歷史定位線索，本文件以目前工作樹重新觀察的程式責任為準。

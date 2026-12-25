@@ -15,6 +15,10 @@ description: "依期末檢核表四關審 PR、檢查 GitHub Actions 真實執�
 ## 3. 測試執行真實性
 比對 workflow 觸發條件、路徑、測試探索、if、continue-on-error、失敗狀態傳遞與必要工作。核對 PR 最新版本與 run 對應，若是合併模擬版本，記錄關係。逐 job 查實際命令、收集數、通過、失敗、略過、重試與報告。沒有 run、只有本機檔、零案例或預期工作被略過都不能當作已過。
 
+## Remote verification commands
+
+With the authorized GitHub account use `gh repo view`, `gh pr view`, `gh pr checks`, `gh run list --workflow CI`, and `gh run view <run-id> --json status,conclusion,headSha,jobs,url`. For failed jobs use `gh run view <run-id> --log-failed`. Compare the PR branch SHA, run status, all relevant steps and the sanitized `verification-summaries` artifact. CI changes require explicit user authorization; only an actual human reviewer may make the final merge decision.
+
 ## 4. 合併裁決
 查 API 契約、資料格式、架構、權限、機密、依賴風險、跨角色回歸與未解問題。前面任一關欠缺必要證據，列待補件。已有 PR 且不符時草擬 Request Changes。全部符合才建議 Approve，保留真人決定。
 

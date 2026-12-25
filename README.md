@@ -53,22 +53,25 @@ firebase deploy --only firestore:rules,firestore:indexes,storage --project ai-de
 npm.cmd run typecheck
 npm.cmd run lint
 npm.cmd run test:unit
-npx.cmd firebase emulators:exec --project demo-group-buy --only firestore "npm run test:rules && npm run test:integration"
-npm.cmd run test:e2e
+npm.cmd run verify:environment
+npm.cmd run verify:agents
+npm.cmd run verify:ac
+npm.cmd run verify:group-buy
 npm.cmd run build
+npm.cmd run verify:smoke
 ```
 
-Rules 與 integration 測試必須透過 Firestore Emulator 執行；不要直接單獨呼叫 `npm run test:rules` 或 `npm run test:integration`。
+Rules、integration、完整 Playwright 測試透過 `npm run verify:group-buy` 啟動 Auth、Firestore Enterprise、Storage Emulator，使用 `demo-group-buy`，測完由 CLI 停止服務。瀏覽器測試網址為 `127.0.0.1:3100`。`npm run verify:acceptance` 可執行整套檢查。`npm run verify:capture -- verify:group-buy` 會保存去識別化測試摘要。
 
 `npm audit --omit=dev` 只檢查 production dependency graph；目前它為 0 vulnerabilities。完整 `npm audit` 仍有開發工具依賴弱點，詳見 `docs/acceptance-report.md`。不要為了清除稽核結果而未經確認升級 `firebase-tools` major version。
 
-`npm run typecheck` 會先產生 Next.js 路由型別，再執行 TypeScript strict 檢查。本輪直接在 OneDrive 原工作目錄執行：unit 17/17、Playwright 1/1、lint、strict typecheck、production build 通過；production route shell smoke 的 4 個路徑皆 HTTP 200。Playwright 只驗註冊欄位的瀏覽器原生驗證。Firebase Emulator 啟動受 OneDrive 依賴檔讀取錯誤阻擋，因此 Rules／integration 本輪沒有測試結果；上輪暫存副本結果是歷史紀錄，不代表本輪通過。逐 AC 狀態、測試證據與限制見 [驗收證據報告](./docs/acceptance-report.md)、[84 條 AC 矩陣](./docs/acceptance-matrix.md) 及 [重構前測與決策](./docs/refactor-decision.md)。
+`npm run typecheck` 會先產生 Next.js 路由型別，再執行 TypeScript strict 檢查。2026-12-25 已在 OneDrive 原目錄重建相依套件並執行 Unit 27/27、Rules 12/12、Integration 8/8、Playwright 3/3、lint、strict typecheck、production build 及 4 路由 HTTP smoke。完整 AC 狀態、實際修復、測試限制與前後比較見 [最新驗收證據](./docs/current-acceptance.md)、[84 條 AC 矩陣](./docs/acceptance-matrix.md)、[重構決策](./docs/refactor-decision.md) 及 [現場 Demo 指南](./docs/demo-guide.md)。
 
-[CI workflow](.github/workflows/ci.yml) 已在 repository 建立，但本次沒有 commit／push／PR，因此沒有遠端 GitHub Actions 執行結果。新增 workflow 不代表 CI 已通過；需在 PR Checks 核對實際結果。
+[CI workflow](.github/workflows/ci.yml) 執行 npm ci、健康檢查、AC 與 Agent 靜態檢查、audit、lint、typecheck、所有測試、build 和 production smoke，並保存去識別化摘要。遠端執行結果需從指定 Commit 的 GitHub Actions／PR Checks 核對。
 
 ## 專案交付標準
 
-- 需求以 [團購系統 User Story 需求文件](../團購系統_User_Story_v1.1%20-%20複本.docx) 的 13 個 US 與 AC 為準。
+- 需求以已納入版本管理的 [User Story v1.1 與 84 條 AC 矩陣](docs/acceptance-matrix.md) 為準，來源為課堂 User Story 原始文件。
 - TypeScript 必須維持 strict、禁止 `any`；前端與資料寫入均驗證欄位。
 - 私人資料與管理權限由 Firestore Security Rules 與交易內權限／狀態檢查保護，不只依靠介面隱藏。
 - 截止時間、價格、數量、重試與並行更新的核心規則需有對應測試。

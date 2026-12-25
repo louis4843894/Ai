@@ -25,6 +25,8 @@ Validating a group-buy feature, planning regression coverage, or preparing evide
 
 Run `npm run test:unit`; run Rules tests through the Firebase Emulator; run `npm run test:e2e` for browser tests. Use `npm run lint`, `npm run typecheck`, and `npm run build` for applicable regression checks.
 
+Run `npm run verify:environment` before starting services. Use `npm run verify:group-buy` for all isolated Rules, integration and browser suites, and `npm run verify:acceptance` for the complete automated preflight. A failing command is a failing check. Keep suite results and AC-level evidence distinct.
+
 ## Safety
 
 Use the configured emulator/demo project for tests; never use live production data or `.env.local` values in test output. Do not modify tests to weaken requirements.

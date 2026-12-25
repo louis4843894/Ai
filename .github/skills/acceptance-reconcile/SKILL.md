@@ -16,5 +16,9 @@ description: "同步團購驗收報告和互動 HTML，核對案例和檔案數�
 ## 輸出
 列變更檔案、各類檔數與案例數、證據差異、未驗項目和下一步。不得用測試通過數代替 AC 通過數。輸出只含去識別化資訊。
 
+## Executable acceptance audit
+
+Run `npm run verify:ac`, `npm run verify:agents`, and `npm run verify:acceptance` for the accounting and automated evidence. To update the external course handbook, pass its explicit path and verified commit SHA to `node scripts/update-checklist.mjs <html-path> <full-sha>`. Run `node scripts/check-handbook.mjs <html-path>` to exercise browser persistence, export/reopen and PDF output. Existing manual values and historical sections are retained.
+
 ## 執行限制
 以臺灣繁體中文回報。只處理使用者授權的範圍，保留未提交與未追蹤內容，不執行版本發布、正式資料操作或架構重構。執行前先檢視相關腳本及目標環境，不輸出帳密、憑證、完整管理網址或個資。缺資料只暫停相依步驟。每項結論附實際檔案、案例或紀錄位置。手動依文檔操作須標示「手動依 SOP」，不可宣稱工具已觸發技能。

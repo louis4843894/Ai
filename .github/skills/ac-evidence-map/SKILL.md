@@ -15,5 +15,9 @@ description: "核對團購系統的 User Story、84 條 AC、實作與測試證�
 ## 輸出
 沿用已有矩陣，逐列填 US、AC、GWT、來源、實作位置、測試檔與案例、關鍵斷言、覆蓋度、各層結果、版本、證據、綜合狀態和下一步。列各 US 小計及全表總計。六狀態之和須等於唯一 AC 數。通過率用 PASS ÷（唯一 AC 數減 N/A），分母為零則不計。自動化完整覆蓋率另算。不得用案例數除以 AC 數。
 
+## Executable verification
+
+After changing the matrix summary, run `npm run verify:ac`. It checks all 13 story IDs, all 84 AC IDs, status uniqueness, complete coverage accounting and the calculated rate. The script checks accounting; use actual test assertions and run evidence to decide each status.
+
 ## 執行限制
 以臺灣繁體中文回報。只處理使用者授權的範圍，保留未提交與未追蹤內容，不執行版本發布、正式資料操作或架構重構。執行前先檢視相關腳本及目標環境，不輸出帳密、憑證、完整管理網址或個資。缺資料只暫停相依步驟。每項結論附實際檔案、案例或紀錄位置。手動依文檔操作須標示「手動依 SOP」，不可宣稱工具已觸發技能。

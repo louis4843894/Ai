@@ -6,7 +6,7 @@ The planned product is a group-buying system: an organizer creates a group and s
 
 ## Technology Stack and Current Status
 
-The repository implements the MVP workflow through US-13, with live Firebase and emulator checks still requiring a compatible local runtime.
+The repository implements the MVP workflow through US-13. The original OneDrive workspace has passed the local isolated Emulator rules, integration and browser lifecycle suites. The current evidence is in [docs/current-acceptance.md](docs/current-acceptance.md) and [docs/acceptance-matrix.md](docs/acceptance-matrix.md).
 
 | Area | Present in the repository | Status |
 |---|---|---|
@@ -19,8 +19,8 @@ The repository implements the MVP workflow through US-13, with live Firebase and
 | Unit tests | Vitest configuration and `lib/**/*.test.ts` | Covers profile normalization, domain rules, CSV parsing, and formula-safe export |
 | Rules tests | Firebase Emulator and `tests/rules/firestore.rules.test.ts` | Covers ownership, public/private isolation, deadlines, bearer credentials, unique reservations, and draft writes |
 | Integration tests | Firebase Emulator and `tests/integration/firestore.integration.test.ts` | Covers atomic reservation/order/item persistence, rollback, private reservation reads, and concurrent reservation collisions |
-| E2E tests | Playwright configuration and `tests/e2e/registration-validation.spec.ts` | Configured for browser-native registration validation |
-| CI | `.github/workflows/ci.yml` | Local workflow file configured for lint, typecheck, production audit, unit tests, rules tests, build, and E2E on Node 20; remote execution has not been verified |
+| E2E tests | `tests/e2e/registration-validation.spec.ts`, `auth.spec.ts`, `group-buy-lifecycle.spec.ts` | Actual isolated sign-in, profile, organizer/member lifecycle, CSV, edit/cancel and vendor progress |
+| CI | `.github/workflows/ci.yml` | Configured for Node 24, Java 25, health checks, production audit, unit, Rules, integration, E2E, build, smoke and sanitized artifacts; remote evidence is tracked separately |
 
 The implemented UI supports authentication, organizer group management, CSV import, public ordering, member order management, summaries, exports, deadline closure, and vendor-order progress.
 
@@ -43,7 +43,7 @@ Keep route/UI code in `app/` and reusable UI in `components/`, business rules in
 ## Authentication and Firebase SDK Boundaries
 
 - The current app initializes Firebase from `lib/firebase.ts` using the Firebase Web SDK. `components/auth-provider.tsx` observes the client authentication state; `app/page.tsx` performs client-side authentication and user-profile Firestore operations.
-- `.firebaserc` selects the existing project `ai-deta-464d4`. The app also checks that project ID before initializing Firebase. Do not switch projects or create a new project.
+- `.firebaserc` selects the existing production project `ai-deta-464d4`. The app checks this project ID before normal initialization. The explicit `NEXT_PUBLIC_GROUP_BUY_EMULATOR=1` mode instead requires `demo-group-buy` and connects Auth, Firestore and Storage to localhost. Do not switch production projects or create a new one.
 - The `.env.local.example` file lists browser Firebase configuration variables prefixed with `NEXT_PUBLIC_`. Such variables are browser-visible Firebase Web App configuration, not service-account credentials.
 - Keep service-account private keys and other privileged credentials server-side only. If Firebase Admin SDK or a privileged API is added, put it in server-only modules/routes; never expose its credentials in client bundles or `NEXT_PUBLIC_` variables.
 - `.env.local` is ignored by `.gitignore` and must never be committed. Keep example files free of private keys and real credentials.
@@ -55,6 +55,7 @@ Keep route/UI code in `app/` and reusable UI in `components/`, business rules in
 - `groups/{groupId}/products/{productId}` and nested variants are public after publication, but draft-only writes are owner-only.
 - `groups/{groupId}/orders/{orderToken}` stores private order data. A random 128-bit token is the bearer credential; the human-readable order number is not an access credential.
 - `publicGroups/{groupId}` exposes only approved public fields and excludes owner UID and order data.
+- Guest submit/edit/cancel transactions read the public mirror for visible status and deadline; Rules independently enforce both private and public group states and trusted request time. A valid-shaped token may return a missing document for idempotent creation; list operations remain restricted. Order item updates require the parent order version to advance in the same write, and trusted product prices and totals are checked.
 - `orderNumberReservations/{orderNumber}` atomically reserves a separate, random display number; clients cannot read reservation documents.
 - Deadline checks use `request.time` in Security Rules. Order writes and updates are transactionally constrained to an open group.
 - Order updates use a version check to prevent stale clients from overwriting newer state.
@@ -97,15 +98,15 @@ These are the scripts currently declared in `package.json`:
 
 ### Emulator and Live-Firebase Use
 
-Unit tests are pure TypeScript. The current E2E case validates browser-native form behavior using placeholder Firebase configuration and does not submit credentials. Rules tests use the Firestore Emulator. Live E2E flows require isolated accounts and data before they can be enabled.
+Unit tests are pure TypeScript. All E2E cases use explicit localhost Firebase Emulator configuration and synthetic accounts and data. Use `npm run verify:group-buy` for Rules, integration and browser suites with the same emulated project. R3 consolidates pure label and price checks in the domain module; CSV-specific parsing and transactional checks remain in their respective callers.
 
 ## GitHub Actions CI Requirements
 
 `.github/workflows/ci.yml` runs on pull requests and pushes and:
 
-1. Uses Node.js 20 and installs lockfile-defined dependencies with `npm ci`.
-2. Runs lint, type checking, unit tests, rules tests, the production build, and E2E tests.
-3. Uses the Firebase Emulator for authorization tests. Later E2E tests may use only isolated live Firebase accounts and data, with secrets withheld from untrusted fork PRs.
+1. Uses Node.js 24 and Java 25 and installs lockfile-defined dependencies with `npm ci`.
+2. Runs environment and AC/agent checks, lint, type checking, unit tests, Rules and integration tests, E2E, production build and route smoke.
+3. Uses local Firebase Emulators for authorization and browser journeys, with no production credentials. Uploads sanitized result summaries.
 4. Require the relevant checks to pass before merge through repository branch protection.
 5. Store required CI credentials in GitHub Actions Secrets. Never expose secrets to untrusted fork pull requests; fork PR jobs must run without privileged credentials.
 

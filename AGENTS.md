@@ -27,3 +27,6 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 - Before claiming a check passed, run it and report its actual result. Distinguish files created, tests written, tests run, and tests passed.
 - Read the installed Next.js guide under `node_modules/next/dist/docs/` before changing Next.js APIs or configuration.
 - Prefer focused tests for the changed behavior. Run `npm run lint`, `npm run typecheck`, `npm run test:unit`, `npm run test:rules`, `npm run test:e2e`, and `npm run build` when applicable.
+- Use `npm run verify:environment` before launching local services and `npm run verify:group-buy` for the isolated Rules, integration, and browser suites. Browser tests set the explicit demo project and emulator mode. Keep the production project restriction in place.
+- Use `npm run verify:ac` to check the 13-story/84-criterion accounting, `npm run verify:agents` for static Agent and Skill configuration checks, and `npm run verify:refactor` for the focused product/CSV regression. Update the actual criterion evidence in `docs/acceptance-matrix.md` after execution.
+- For the final preflight, run `npm run verify:acceptance`. Use `npm run verify:capture -- <configured-command>` for shareable summaries without full bearer IDs. Never claim VS Code runtime activation or remote CI success from local static checks.
