@@ -28,7 +28,7 @@ Summarize affected paths, matched operations, allowed/denied cases, emulator com
 
 ## Preconditions and commands
 
-Use the current Rules and matching data-access functions as inputs. Run `npm run verify:environment` and then `npm run verify:group-buy`. To isolate just Rules and integration, run `npx firebase emulators:exec --project demo-group-buy --only firestore "npm run test:rules && npm run test:integration"`.
+Use the current Rules and matching data-access functions as inputs. Run `npm run verify:environment` and then `npm run verify:group-buy`. To isolate just Rules and integration, run `npx firebase emulators:exec --project demo-group-buy --only firestore,storage "npm run test:rules && npm run test:integration"`. The Storage suite uses the named emulator database. Check the official default-database limitation separately for production cross-service Rules.
 
 ## Exception handling and acceptance
 

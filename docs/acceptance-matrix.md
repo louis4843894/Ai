@@ -200,9 +200,9 @@ These are additional end-to-end scenarios from the source User Story document. T
 |---|---|---|---|---|---|---|---|
 | US-01 | AC02、AC03、AC04、AC05、AC06 | — | — | — | AC01 | — | 完整：AC02、AC03、AC04、AC05、AC06；部分：AC01 |
 | US-02 | AC01、AC02、AC03、AC04、AC05、AC06 | — | — | — | — | — | 完整：AC01、AC02、AC03、AC04、AC05、AC06 |
-| US-03 | AC02、AC03、AC04、AC05、AC07 | — | — | — | AC01、AC06 | — | 完整：AC02、AC03、AC04、AC05、AC07；部分：AC01、AC06 |
+| US-03 | AC02、AC03、AC04、AC05、AC06、AC07 | — | — | — | AC01 | — | 完整：AC02、AC03、AC04、AC05、AC06、AC07；部分：AC01 |
 | US-04 | AC01、AC02、AC03、AC04、AC05、AC06 | — | — | — | — | — | 完整：AC01、AC02、AC03、AC04、AC05、AC06 |
-| US-05 | AC01、AC03、AC04、AC05、AC06 | — | — | — | AC02 | — | 完整：AC01、AC03、AC04、AC05、AC06；部分：AC02 |
+| US-05 | AC01、AC02、AC03、AC04、AC05、AC06 | — | — | — | — | — | 完整：AC01、AC02、AC03、AC04、AC05、AC06 |
 | US-06 | AC01、AC02、AC03、AC04、AC05、AC06 | — | — | — | — | — | 完整：AC01、AC02、AC03、AC04、AC05、AC06 |
 | US-07 | AC01、AC02、AC03、AC04、AC05、AC06、AC07 | — | — | — | — | — | 完整：AC01、AC02、AC03、AC04、AC05、AC06、AC07 |
 | US-08 | AC01、AC02、AC03、AC04、AC05、AC06、AC07 | — | — | — | — | — | 完整：AC01、AC02、AC03、AC04、AC05、AC06、AC07 |
@@ -211,9 +211,9 @@ These are additional end-to-end scenarios from the source User Story document. T
 | US-11 | AC01、AC02、AC03、AC04、AC05、AC06、AC07 | — | — | — | — | — | 完整：AC01、AC02、AC03、AC04、AC05、AC06、AC07 |
 | US-12 | AC01、AC02、AC03、AC04、AC05、AC06 | — | — | — | — | — | 完整：AC01、AC02、AC03、AC04、AC05、AC06 |
 | US-13 | AC01、AC02、AC03、AC04、AC05、AC06、AC07 | — | — | — | — | — | 完整：AC01、AC02、AC03、AC04、AC05、AC06、AC07 |
-| **合計** | **79** | **0** | **0** | **0** | **5** | **0** | **完整 79、部分 5、無 0** |
+| **合計** | **81** | **0** | **0** | **0** | **3** | **0** | **完整 81、部分 3、無 0** |
 
-前次基準為 PASS 0、BLOCKED 8、NOT RUN 76、自動化完整 0、部分 23、無 61。本輪 PASS 79、自動化完整 79、部分 5、無 0；5 條 NOT RUN 仍缺完整驗收。每條 AC 均取得至少部分自動化證據。真人 PR review 仍待確認。
+前次基準為 PASS 0、BLOCKED 8、NOT RUN 76、自動化完整 0、部分 23、無 61。本輪 PASS 81、自動化完整 81、部分 3、無 0；3 條 NOT RUN 仍缺完整驗收。每條 AC 均取得至少部分自動化證據。真人 PR review 仍待確認。
 
 
 ## 本輪逐條證據更新（2026-12-25）
@@ -236,12 +236,12 @@ GitHub Issue 已實際建立與更新，各 US 使用對應連結： [US-01 #1](
 | US-02 AC04 | PASS | 完整 | lifecycle 重整後比對團購資料。 |
 | US-02 AC05 | PASS | 完整 | lifecycle 拒絕公開草稿；Integration 模擬草稿與過時公開鏡像，拒絕訂單和 Reservation 寫入。 |
 | US-02 AC06 | PASS | 完整 | lifecycle 過期截止儲存失敗，逐一比對五項已填值並修正後成功保存。 |
-| US-03 AC01 | NOT RUN | 部分 | lifecycle 新增、修改及刪除商品，兩位團長隔離另有實測；尚缺有效圖片完整上傳和商品操作後核對另一個草稿的商品內容。 |
+| US-03 AC01 | NOT RUN | 部分 | 瀏覽器實測草稿商品新增、修改、刪除，兩份草稿的同名商品互不影響；Storage Emulator 可上傳及取得草稿圖片網址，公開頁可載入有效圖片。仍缺正式環境上傳後同次保存至商品的相容性驗收。 |
 | US-03 AC02 | PASS | 完整 | lifecycle 驗證初始單一規格名稱與最後一個規格不可移除，再成功儲存。 |
 | US-03 AC03 | PASS | 完整 | lifecycle 手動 Large／large 重複規格遭拒且未新增商品，domain 及 CSV 驗證相同規則。 |
 | US-03 AC04 | PASS | 完整 | lifecycle 實際拒絕空白名稱、負數、小數與超出安全整數的價格，且未新增商品；零元與正整數儲存成功。Domain／CSV 另驗安全整數上限。 |
 | US-03 AC05 | PASS | 完整 | lifecycle 以不支援的文字檔與超過 5 MB 的圖片提交，顯示對應錯誤且商品未新增。 |
-| US-03 AC06 | NOT RUN | 部分 | lifecycle 圖片驗證失敗保留商品名稱與價格；尚缺實際 Storage 傳輸故障與圖片跨 owner 權限測試。 |
+| US-03 AC06 | PASS | 完整 | lifecycle 實際上傳至 Storage Emulator，模擬取回網址被拒後確認新檔清理、商品未寫入、所有已填欄位保留；Storage Rules 實測另一團長不能讀取、改寫或刪除草稿圖片。 |
 | US-03 AC07 | PASS | 完整 | Rules 拒絕發布後修改商品、規格及刪除，確認原資料不變。 |
 | US-04 AC01 | PASS | 完整 | lifecycle 實際嘗試缺說明、已過截止，均提示錯誤且草稿可編輯，修正才成功發布。 |
 | US-04 AC02 | PASS | 完整 | 資料層實際以無商品、商品缺規格兩次呼叫 publishGroup 均被拒；查驗公開鏡像未建立，補有效規格後成功。 |
@@ -250,7 +250,7 @@ GitHub Issue 已實際建立與更新，各 US 使用對應連結： [US-01 #1](
 | US-04 AC05 | PASS | 完整 | lifecycle 無登入開啟公開連結；整合測試實際重複呼叫 publishGroup 並確認鏡像及寫入時間相同。 |
 | US-04 AC06 | PASS | 完整 | Rules 拒絕發布後價格、商品及截止變更；lifecycle 發布後更新允許的說明、取貨和聯絡，公開頁重整後讀到新值與原截止。 |
 | US-05 AC01 | PASS | 完整 | lifecycle 公開頁逐一核對名稱、說明、取貨、聯絡及臺灣時區截止時間。 |
-| US-05 AC02 | NOT RUN | 部分 | lifecycle 經實際商品、規格及價格選購；尚缺圖片／預設圖斷言。 |
+| US-05 AC02 | PASS | 完整 | lifecycle 以真實 Firestore 資料驗證商品圖載入及無圖預設畫面，並核對名稱、說明、規格與價格。圖片位元由測試提供，Firestore 讀寫與瀏覽器渲染皆為實際執行。 |
 | US-05 AC03 | PASS | 完整 | lifecycle 驗公開頁開放、逾時／提前結單、已向店家下單，並驗證開頁跨截止後立即顯示已截止。 |
 | US-05 AC04 | PASS | 完整 | lifecycle 以不存在的 ID 及未發布草稿開啟公開頁，均確認無法查看；Rules 拒絕私人讀取。 |
 | US-05 AC05 | PASS | 完整 | lifecycle 390px 行動版，無水平溢出，實際可選購。 |

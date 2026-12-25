@@ -11,6 +11,7 @@
 | 原子商品建立遭 Rules 拒絕 | 新商品和規格同交易建立時，Rules 原先要求商品已存在，實際 E2E 失敗；新增 Integration 正例亦先失敗（4/5）。改為 `existsAfter`，讓交易完成後的商品存在性作判定。保留 draft、owner 與同次寫入限制。修復後 Rules 12/12、Integration 5/5，後續完整旅程通過。 | `e8f2f21` |
 | 免登入團員無法送單、修改及取消 | E2E 發現新訂單讀取不存在文件時被拒，且交易讀取了團長私有 group。允許有效格式 token 取得不存在文件的結果、保留無效格式與 list 拒絕；團員交易改讀公開鏡像，Rules 仍以 private/public 狀態及 server time 驗證。 | `42a9ead` |
 | 同規格數量修改遭 Rules 拒絕 | E2E 送單成功後，刪除再建立同 ID 品項遭安全規則拒絕。保留仍在清單的品項，以父訂單版本加一與可信價格、數量和小計規則允許同次更新；只刪除移除的品項。整合案例確認單獨或偽造價格更新失敗且資料不變，實際 E2E 刷新後 270 元一致。 | `42a9ead` |
+| 團長無法取得剛上傳的草稿圖片網址 | 原規則在本機讓團長上傳成功、讀取網址卻被拒。`storage.rules` 允許本人草稿圖片的單筆讀取，其他團長與訪客仍遭拒。`uploadProductImage` 在取網址失敗時只清理本次圖片。新 Rules 與瀏覽器案例通過，正式環境限制見下方。 | `30f165f` |
 | R4 規格追溯與驗收自動化 | 13 US、84 AC 已納入 Git；更新矩陣、老師四關 PR 模板與驗收命令；增加隔離 Auth／Firestore／Storage 瀏覽器測試、CI 工作流程及去識別化報告程式。 | 後續測試與文件提交，見 `git log` |
 
 ## B. 實際執行結果
@@ -19,6 +20,7 @@
 |---|---:|---:|---:|---:|---:|---:|---|
 | Unit | 3 | 27 | 27 | 0 | 0 | 0 | `lib/*.test.ts` |
 | Firestore Rules | 1 | 12 | 12 | 0 | 0 | 0 | `tests/rules/firestore.rules.test.ts` |
+| Storage Rules | 1 | 1 | 1 | 0 | 0 | 0 | `tests/rules/storage.rules.test.ts`，草稿讀寫、跨團長拒絕、發布後唯讀 |
 | Integration | 2 | 14 | 14 | 0 | 0 | 0 | `tests/integration/*.test.ts`，包含實際呼叫應用程式資料層與資料讀回 |
 | Playwright | 4 | 5 | 5 | 0 | 0 | 0 | `tests/e2e/*.spec.ts`，含實際雙角色、兩個團長及 Auth Emulator Google popup 流程 |
 | Lint | — | — | — | — | — | 0 | `npm run lint` |
@@ -29,33 +31,31 @@
 | AC 統計 | 1 矩陣 | 84 AC | — | — | — | 0 | `npm run verify:ac` |
 | Agent／Skill 靜態檢查 | 3 Agents、12 Skills | — | — | 0 錯誤 | — | 0 | `npm run verify:agents` |
 
-本輪自動化共 58 個案例（27+12+14+5）。相較前次基準新增 10 個單元、4 個 Rules、10 個 Integration、4 個 E2E 案例。瀏覽器使用實際 Emulator 和合成身分，涵蓋兩位團長資料隔離、Google popup 取消及重試、商品與 CSV、兩角色送單和取消、舊頁面逾期及舊版本修改、CSV 下載、結單及店家進度。資料層直接測試使用同一個本機 Firestore SDK 和 Emulator Rules，核對缺規格發布拒絕、重複發布及結單、匯入全批回滾及失效的匯入請求。預期的草稿及跨團長權限拒絕有紀錄，測試沒出現影響流程的 hydration 或頁面執行錯誤。整套驗收可執行 `npm run verify:capture -- verify:acceptance`，本機摘要在 `reports/verify-acceptance.json`，CI 僅上傳去識別化摘要。
+本輪自動化共 59 個案例（27+13+14+5）。相較前次基準新增 10 個單元、5 個 Rules、10 個 Integration、4 個 E2E 案例。瀏覽器使用實際 Emulator 和合成身分，涵蓋兩位團長資料隔離、Google popup 取消及重試、商品圖片與 CSV、兩角色送單和取消、舊頁面逾期及舊版本修改、CSV 下載、結單及店家進度。資料層直接測試使用同一個本機 Firestore SDK 和 Emulator Rules，核對缺規格發布拒絕、重複發布及結單、匯入全批回滾及失效的匯入請求。Storage 上傳及失敗清理都呼叫 Emulator，公開頁圖像使用測試提供的點陣素材。測試沒出現影響流程的 hydration 或頁面執行錯誤。整套驗收可執行 `npm run verify:capture -- verify:acceptance`，本機摘要在 `reports/verify-acceptance.json`，CI 僅上傳去識別化摘要。
 
 ## C. AC 驗收前後統計
 
 | 狀態 | 前次 | 本輪 | 差異 |
 |---|---:|---:|---:|
-| PASS | 0 | 79 | +79 |
+| PASS | 0 | 81 | +81 |
 | FAIL | 0 | 0 | 0 |
 | BLOCKED | 8 | 0 | -8 |
-| NOT RUN | 76 | 5 | -71 |
+| NOT RUN | 76 | 3 | -73 |
 | PENDING REVIEW | 0 | 0 | 0 |
 | N/A | 0 | 0 | 0 |
 
 | 自動化覆蓋 | 前次 | 本輪 |
 |---|---:|---:|
-| 完整 | 0 | 79（94.05%） |
-| 部分 | 23 | 5（5.95%） |
+| 完整 | 0 | 81（96.43%） |
+| 部分 | 23 | 3（3.57%） |
 | 無 | 61 | 0（0%） |
 
-全部 84 條均至少有部分自動化證據。以下 5 條維持 NOT RUN，逐條成果見 [矩陣最新逐條證據](acceptance-matrix.md#本輪逐條證據更新2026-12-25)。
+全部 84 條均至少有部分自動化證據。以下 3 條維持 NOT RUN，逐條成果見 [矩陣最新逐條證據](acceptance-matrix.md#本輪逐條證據更新2026-12-25)。
 
 | AC | 尚缺的驗證 |
 |---|---|
 | US-01 AC01 | 已在 Auth Emulator 實測 Google provider 成功與取消。仍需專用帳號在正式 Google OAuth 設定下成功進入「我的團購」。 |
-| US-03 AC01 | 已實測草稿商品新增、修改、刪除及不同團長隔離。仍缺有效商品圖上傳後的讀回，以及商品操作前後核對另一份草稿的商品。 |
-| US-03 AC06 | 已實測不支援格式及大小超限時保留表單，仍缺真正的 Storage 傳輸中斷與另一團長無法管理圖片的測試。 |
-| US-05 AC02 | 已實測商品、規格、單價與選購。仍缺公開頁對有圖、無圖商品各自畫面的瀏覽器證據。 |
+| US-03 AC01 | 已實測兩份草稿的同名商品互不影響，涵蓋新增、修改、刪除。草稿圖片上傳、下載網址及公開圖片讀取也各有證據。正式 Storage 與命名 Firestore 的相容性及完整上傳、保存、讀回流程尚待確認。 |
 | US-10 AC01 | 已實測伺服器截止前與逾期，單元測試精確對到截止相等。仍缺將 Rules 的可信任 `request.time` 固定到與 deadline 完全相等的獨立執行證據。 |
 
 ## D. Agents／Skills 成果
@@ -74,9 +74,11 @@
 - Repository [louis4843894/Ai](https://github.com/louis4843894/Ai)，Feature Branch `copilot/acceptance-readiness-20261225`。
 - 基準 `b71772d2ecf254d921c35996b8bc93e3685409d4`；R3 前測 `488a50c`，R3 重構 `2892f88`，商品修復 `e8f2f21`，訂單修復 `42a9ead`。
 - 已推送功能分支，遠端 SHA 與本機核對一致。第一個 [CI run 51754408225](https://github.com/louis4843894/Ai/actions/runs/51754408225) 已完成 success，`checks` 所有步驟均 success，實際下載 Artifact `verification-summaries`（ID 17835599262）並核對該版本 27 Unit、12 Rules、8 Integration、3 E2E 通過、4 路由 HTTP 200。後續提交以最新 run 為準。
+- `eb023e0` 的 [push 驗證](https://github.com/louis4843894/Ai/actions/runs/51760390314) 與 [PR 驗證](https://github.com/louis4843894/Ai/actions/runs/51760395198) 都已完成，`checks` 結果為 success。後續的草稿圖片修復及其精確 SHA、案例與 Artifact 以 [PR Checks](https://github.com/louis4843894/Ai/pull/14/checks) 及 PR 描述為準。
+- `eb023e0` 的 [push 驗證](https://github.com/louis4843894/Ai/actions/runs/51760390314) 與 [PR 驗證](https://github.com/louis4843894/Ai/actions/runs/51760395198) 都已完成，`checks` 結果為 success。後續的草稿圖片修復及其精確 SHA、案例與 Artifact 以 [PR Checks](https://github.com/louis4843894/Ai/pull/14/checks) 及 PR 描述為準。
 - 原 Issue [#1](https://github.com/louis4843894/Ai/issues/1) 與 [#2](https://github.com/louis4843894/Ai/issues/2) 已讀取、保留原內容並補齊 AC；已新增 [#3～#13](https://github.com/louis4843894/Ai/issues)。已透過 API 核對 13 個 Issue 均為 OPEN 且包含 Acceptance Criteria。原需求正文見 [user-story-v1.1.md](user-story-v1.1.md)。
 - 已建立 [Draft PR #14](https://github.com/louis4843894/Ai/pull/14)，來源 `copilot/acceptance-readiness-20261225`、目標 `main`，狀態 OPEN。使用者已授權的 GitHub 專案帳號為 `louis4843894`；最終合併仍待真人決定。
-- 第一關：規格有 13 US／84 GWT，79 AC 已完整、5 未完整，**部分完成**。
+- 第一關：規格有 13 US／84 GWT，81 AC 已完整、3 未完整，**部分完成**。
 - 第二關：有實際單元、Rules、Integration、雙角色瀏覽器及 CSV 斷言，部分 AC 未完全覆蓋，**部分完成**。
 - 第三關：本機整套必要測試通過；遠端最初 `77c83f4` run 已完成 success。最新版請在 [PR Checks](https://github.com/louis4843894/Ai/pull/14/checks) 核對目前 SHA 與測試摘要。
 - 第四關：資料權限、交易原子性及介面完成本機驗證，必要的人工審查、遠端 CI 與未完成 AC 尚待確認，**Request Changes／PENDING REVIEW**。
@@ -101,7 +103,7 @@
 | Instructions | 已完成檔案 | AGENTS.md、Copilot instructions；runtime 待確認 |
 | Agents | 部分完成 | 3 Agents、靜態檢查、依 SOP 工作；實際 VS Code 選單待確認 |
 | Skills | 部分完成 | 12 Skills、可執行 scripts；runtime 待確認 |
-| User Story/AC | 部分完成 | 13/84 已版本管理、79 PASS、5 待補驗 |
+| User Story/AC | 部分完成 | 13/84 已版本管理、81 PASS、3 待補驗 |
 | 單元測試 | 已完成本輪 | 3 檔 27 案 |
 | E2E | 已完成本輪 | 4 檔 5 案，實際雙角色、兩位團長與 Google Auth Emulator 流程 |
 | PR Review 四關 | 部分完成 | PR template、本輪報告、遠端 CI／真人終審待確認 |
@@ -137,12 +139,12 @@
 
 ## H. 剩餘需人工處理的事項
 
-1. GitHub 真人終審：開啟 [Draft PR #14](https://github.com/louis4843894/Ai/pull/14)，核對最新 CI、5 條 AC 的缺口與四關證據，由本人決定何時轉正式 PR 與合併。
+1. GitHub 真人終審：開啟 [Draft PR #14](https://github.com/louis4843894/Ai/pull/14)，核對最新 CI、3 條 AC 的缺口與四關證據，由本人決定何時轉正式 PR 與合併。
 2. VS Code Agent／Skill：依 demo-guide.md 選取並執行 3 Agents、12 Skills，各保留名稱、提示詞、輸出與測試證據。
 3. 課堂分工和觀摩：組員本人填實際姓名、角色、貢獻度及觀摩內容，老師確認時間與評語按實際紀錄；本次同儕檢核活動跳過。
 4. 依賴重大升級：討論相容性及 Java 25／Firebase CLI 16 升級，確認範圍後重跑所有隔離測試；目前完整 audit 仍 15 項，production audit 0。
-5. 真人審查合併：核對剩餘 AC、實際 Actions run、PR 四關後，由有權限的人確認，保留最終決定。
-6. 正式 Google OAuth：以授權的驗收帳號開啟既有團購首頁，按「使用 Google 登入」，看到「我的團購」才算成功。保存畫面及對應版本資訊，遮蔽 Email 等個資。
+5. 正式 Google OAuth：以授權驗收帳號開啟既有團購首頁，按「使用 Google 登入」，看到「我的團購」才算成功。保存畫面及版本，遮蔽 Email 等個資。
+6. 正式圖片資料架構：在 Firebase Console 核對既有 Firestore 資料庫、Storage 跨服務授權及相容性。確認跨資料庫權限設計後，再用專用帳號完成上傳與讀回，留下去識別化證據。 [Firebase Storage 規則文件](https://firebase.google.com/docs/storage/security/rules-conditions)
 
 ## 依賴弱點與管理連結安全檢查
 
@@ -168,6 +170,8 @@
 
 安全審查結果：公開群組規則只允許固定公開欄位；私人訂單 list 只允許團長，隨機高熵 bearer ID 才能讀該筆訂單；無效格式拒絕、格式有效但不存在的文件返回空結果，支援安全的重複送單交易。Reservation 禁止讀取。兩種 CSV 匯出欄位固定，實際瀏覽器下載含訂單資料及金額，不含管理連結。共用報告程式遮蔽訂單 bearer ID；SDK 的 RPC warning 可能包含請求文件路徑，正常模式設定 Firestore SDK 日誌等級為 error，保留應用程式例外處理與錯誤提示，Emulator 仍維持診斷及測試錯誤輸出。未將真實連結或個資加入 repo。持有連結即具使用權的產品設計需保留使用者警告。剩餘風險是遺失或轉傳連結後的存取，若要改成到期／撤銷／額外身分驗證，需另行產品與資料模型決策。
 
+正式圖片風險已核對。Storage 規則指向 `group-buy`。本機 Emulator 可讀取同名資料庫，Firebase 官方文件明定多資料庫環境的 Storage Rules 跨服務只能查預設資料庫。正式環境須核對此條件，資料庫搬遷、權限鏡像或可信後端方案需另定授權。 [Firebase 官方 Storage 規則文件](https://firebase.google.com/docs/storage/security/rules-conditions)
+
 ## 工作追蹤清單
 
 | ID | 工作／US／AC | 優先 | 核心檔案與執行 | 驗收與證據 | 狀態／原因 |
@@ -177,7 +181,7 @@
 | T03 | 商品交易（US-03 AC01、US-13 AC05） | 高 | firestore.rules、integration | 修復前 1 失敗，後 0 失敗 | PASS |
 | T04 | 訂單流程（US-07/08/09） | 高 | group-buy-data.ts、firestore.rules、E2E | 送單、修改、取消、原子性、版本、金額 | PASS，剩餘 AC 缺口另列 |
 | T05 | R4／AC（所有 US） | 高 | docs/user-story-v1.1.md、docs/acceptance-matrix.md、verify:ac | 13/84 統計成功，13 件 GitHub Issue 已核對 | PASS 本機及遠端追溯 |
-| T06 | 完整 AC（所有 US） | 高 | docs/acceptance-matrix.md | 每條 Then 完整驗證 | IN PROGRESS，5 個缺口 |
+| T06 | 完整 AC（所有 US） | 高 | docs/acceptance-matrix.md | 每條 Then 完整驗證 | IN PROGRESS，3 個缺口 |
 | T07 | CI 與 PR | 高 | `.github/workflows/ci.yml`、PR template | 遠端實際 run 51754408225 success、PR #14 開啟，13 件 Issue | PASS 遠端建立與執行；PENDING REVIEW 真人裁決 |
 | T08 | Agent/Skill 驗收 | 中 | `.github/agents/`、`.github/skills/`、scripts | 靜態及實際命令；介面觸發 | PENDING REVIEW |
 | T09 | R2/R1 | 中 | group-buy-data.ts、GroupManagementContent | 小步重構需獨立完整回歸 | PENDING REVIEW，暫緩 |

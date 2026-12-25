@@ -65,7 +65,7 @@ Rules、integration、完整 Playwright 測試透過 `npm run verify:group-buy` 
 
 `npm audit --omit=dev` 只檢查 production dependency graph；目前它為 0 vulnerabilities。完整 `npm audit` 仍有開發工具依賴弱點，詳見 `docs/acceptance-report.md`。不要為了清除稽核結果而未經確認升級 `firebase-tools` major version。
 
-`npm run typecheck` 會先產生 Next.js 路由型別，再執行 TypeScript strict 檢查。2026-12-25 已在 OneDrive 原目錄重建相依套件並執行 Unit 27/27、Rules 12/12、Integration 10/10、Playwright 4/4、lint、strict typecheck、production build 及 4 路由 HTTP smoke。完整 AC 狀態、實際修復、測試限制與前後比較見 [最新驗收證據](./docs/current-acceptance.md)、[84 條 AC 矩陣](./docs/acceptance-matrix.md)、[重構決策](./docs/refactor-decision.md) 及 [現場 Demo 指南](./docs/demo-guide.md)。遠端 [Issues](https://github.com/louis4843894/Ai/issues) 與 [Draft PR #14](https://github.com/louis4843894/Ai/pull/14) 供後續審查。
+`npm run typecheck` 會先產生 Next.js 路由型別，再執行 TypeScript strict 檢查。2026-12-25 已在 OneDrive 原目錄重建相依套件並執行 Unit 27/27、Rules 13/13（含 Storage）、Integration 14/14、Playwright 5/5、lint、strict typecheck、production build 及 4 路由 HTTP smoke。完整 AC 狀態、實際修復、測試限制與前後比較見 [最新驗收證據](./docs/current-acceptance.md)、[84 條 AC 矩陣](./docs/acceptance-matrix.md)、[重構決策](./docs/refactor-decision.md) 及 [現場 Demo 指南](./docs/demo-guide.md)。遠端 [Issues](https://github.com/louis4843894/Ai/issues) 與 [Draft PR #14](https://github.com/louis4843894/Ai/pull/14) 供後續審查。
 
 [CI workflow](.github/workflows/ci.yml) 執行 npm ci、健康檢查、AC 與 Agent 靜態檢查、audit、lint、typecheck、所有測試、build 和 production smoke，並保存去識別化摘要。遠端執行結果需從指定 Commit 的 GitHub Actions／PR Checks 核對。
 

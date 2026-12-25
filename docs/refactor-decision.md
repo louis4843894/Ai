@@ -7,7 +7,7 @@
 | 項目 | 本輪決策及證據 |
 |---|---|
 | R3 | 前次基準 `b71772d`；9 個新增 CSV 前測 `488a50c`（26/26），實際重構 `2892f88`（27/27，新增 helper 案例）；R3-only 回歸 24/24；實際手動新增、修改及批次匯入的後測由 `tests/e2e/group-buy-lifecycle.spec.ts` 執行通過。前測時 Emulator 尚未修復，不能宣稱完整三路前後等價。 |
-| R4 | `docs/acceptance-matrix.md`、`docs/user-story-v1.1.md` 已版本管理 13 US／84 AC；79 條完整驗收、5 部分、0 無覆蓋，使用 `npm run verify:ac` 核對。遠端 Issues #1–#13 已逐項鏈結、Draft PR #14 與遠端 CI 成功。 |
+| R4 | `docs/acceptance-matrix.md`、`docs/user-story-v1.1.md` 已版本管理 13 US／84 AC；81 條完整驗收、3 部分、0 無覆蓋，使用 `npm run verify:ac` 核對。遠端 Issues #1–#13 已逐項鏈結、Draft PR #14 與遠端 CI 成功。 |
 | R2 | 暫緩整體資料模組拆分；目前保留公開鏡像、權限、Transaction、Storage 與資料存取責任，先以新 E2E 建立可重播基準。 |
 | R1 | 暫緩整體管理頁拆分；目前保留草稿、商品、CSV、訂單、狀態與載入相依關係，後續優先抽可獨立驗證的展示元件。 |
 
@@ -26,7 +26,7 @@
 |---|---|---|---|
 | CSV/domain 同一輸入前測 | 26/26（488a50c） | 27/27（新增一個純 helper 案例） | Unit runner |
 | Lint/TypeScript | 前次成功紀錄 | 本輪 exit 0 | 最新驗收報告 |
-| Rules/Integration | R3 前測時原目錄阻擋 | 本輪 12/12、14/14 | Emulator 實際驗證 |
+| Rules/Integration | R3 前測時原目錄阻擋 | 本輪 13/13（含 Storage）、14/14 | Emulator 實際驗證 |
 | Playwright | 前次 1/1，僅原生註冊欄位 | 本輪 5/5，含雙角色資料流及 Google Auth Emulator | `tests/e2e/` |
 | Build/Smoke | 前次成功紀錄 | 本輪 build exit 0、4 路由 HTTP 200 | Production runner |
 

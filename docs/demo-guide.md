@@ -49,7 +49,7 @@ npm.cmd run dev -- --hostname 127.0.0.1 --port 3100
 | 18 結單與進度 | 提前結單 → 確認 → 填預計到貨、說明 → 向店家下單 → 更新進度 | 「截止後團員僅能檢視，兩端同步進度。」 | 取消確認是否不結單？E2E 有取消／接受對話框。US-10/12。 |
 | 19 Firebase 驗證 | Emulator UI `http://127.0.0.1:4000`（若 CLI 顯示啟用）或 Rules 測試 | 「用獨立 demo project 的資料核對，正式資料不參與。」 | 可信任的截止時間在哪？Rules 使用 `request.time`。 |
 | 20 Unit Tests | `npm.cmd run test:unit` | 「檢查整數價格、購物車、CSV、時區及輸入正規化。」 | 有邊界嗎？0、負數、小數、safe integer。 |
-| 21 Rules Tests | `npx.cmd firebase emulators:exec --project demo-group-buy --only firestore "npm run test:rules"`（先停止既有 emulator） | 「檢查 owner、發布鎖定及狀態轉換。」 | 為何需要 Rules？介面隱藏不能代替伺服器權限。 |
+| 21 Rules Tests | `npx.cmd firebase emulators:exec --project demo-group-buy --only firestore,storage "npm run test:rules"`（先停止既有 emulator） | 「檢查 owner、發布鎖定、狀態轉換及草稿圖片的權限。」 | 為何需要 Rules？介面隱藏不能代替伺服器權限。 |
 | 22 Integration Tests | 同上，把命令改成 `npm run test:integration` | 「原子性、搶訂單編號、錯誤回滾與版本衝突都有資料斷言。」 | 先失敗再修復的例子？商品規格建立的 `existsAfter`。 |
 | 23 Playwright E2E | `npm.cmd run verify:group-buy`（先停止人工測試服務） | 「兩個獨立 Context 走完整團購流程，並驗登入。」 | 如何證明是真資料流？隔離 Auth/Firestore/Storage，刷新重新讀取。 |
 | 24 GitHub Actions | GitHub Actions／PR Checks 或 `gh run list --workflow CI` | 「以指定 commit 的實際 job 與測試摘要為準。」 | 遠端若未開始？顯示實際狀態，不用本機結果冒充 CI。 |
