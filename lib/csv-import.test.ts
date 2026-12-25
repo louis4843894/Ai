@@ -85,4 +85,25 @@ describe("CSV product import", () => {
       "\uFEFF商品名稱,規格名稱,價格\r\n紅茶,大杯,80\r\n紅茶,小杯,60",
     );
   });
+
+  it.each(["-1", "1.5", "NaN", "Infinity", "1e2", "0x10", "9007199254740992", " "])(
+    "US-13: rejects invalid CSV price %j while retaining only valid preview rows",
+    (price) => {
+      const preview = parseProductCsv(`商品名稱,規格名稱,價格\n紅茶,大杯,80\n綠茶,小杯,${price}`);
+      expect(preview.products).toEqual([{ name: "紅茶", variants: [{ name: "大杯", price: 80 }] }]);
+      expect(preview.variantCount).toBe(1);
+      expect(preview.errors).toEqual([{ row: 3, field: "價格", reason: "價格必須是大於或等於零的整數。" }]);
+    },
+  );
+
+  it("US-13: normalizes surrounding whitespace and rejects case-insensitive duplicate variants", () => {
+    const preview = parseProductCsv("商品名稱,規格名稱,價格\n Tea , Large , 0 \nTea,large,80\n ,Small,10\nTea, ,10");
+    expect(preview.products).toEqual([{ name: "Tea", variants: [{ name: "Large", price: 0 }] }]);
+    expect(preview.variantCount).toBe(1);
+    expect(preview.errors).toEqual([
+      { row: 3, field: "規格名稱", reason: "商品「Tea」已有重複規格。" },
+      { row: 4, field: "商品名稱", reason: "商品名稱不可空白。" },
+      { row: 5, field: "規格名稱", reason: "規格名稱不可空白。" },
+    ]);
+  });
 });
