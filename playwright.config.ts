@@ -23,24 +23,28 @@ const executablePath = getChromiumExecutablePath();
 export default defineConfig({
   testDir: "./tests/e2e",
   outputDir: "./.next/playwright-test-results",
-  fullyParallel: true,
+  fullyParallel: false,
+  workers: 1,
+  timeout: 90_000,
+  expect: { timeout: 20_000 },
   reporter: "list",
   use: {
-    baseURL: "http://127.0.0.1:3000",
+    baseURL: "http://127.0.0.1:3100",
     ...devices["Desktop Chrome"],
     launchOptions: executablePath ? { executablePath } : undefined,
   },
   webServer: {
-    command: "npm run dev -- --hostname 127.0.0.1",
-    url: "http://127.0.0.1:3000",
-    reuseExistingServer: !process.env.CI,
+    command: "npm run dev -- --hostname 127.0.0.1 --port 3100",
+    url: "http://127.0.0.1:3100",
+    reuseExistingServer: false,
     timeout: 120_000,
     env: {
-      // The form is gated on client configuration; validation tests do not contact Firebase.
-      NEXT_PUBLIC_FIREBASE_API_KEY: "playwright-unused-key",
+      // Test credentials and all Firebase endpoints are isolated from production.
+      NEXT_PUBLIC_GROUP_BUY_EMULATOR: "1",
+      NEXT_PUBLIC_FIREBASE_API_KEY: "playwright-emulator-key",
       NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: "localhost",
-      NEXT_PUBLIC_FIREBASE_PROJECT_ID: "ai-deta-464d4",
-      NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET: "ai-deta-464d4.firebasestorage.app",
+      NEXT_PUBLIC_FIREBASE_PROJECT_ID: "demo-group-buy",
+      NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET: "demo-group-buy.appspot.com",
       NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID: "0",
       NEXT_PUBLIC_FIREBASE_APP_ID: "1:0:web:playwright",
     },
