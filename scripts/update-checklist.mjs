@@ -6,6 +6,19 @@ const commit = process.argv[3];
 if (!/^[a-f0-9]{40}$/.test(commit ?? "")) throw new Error("Provide the verified full Git commit SHA");
 const original = readFileSync(file, "utf8");
 const matrix = readFileSync("docs/acceptance-matrix.md", "utf8");
+const report = readFileSync("docs/current-acceptance.md", "utf8");
+const pr = process.argv[4];
+const run = process.argv[5];
+if ((pr && !/^\d+$/.test(pr)) || (run && !/^\d+$/.test(run))) throw new Error("Expected numeric GitHub PR and Actions run IDs");
+const repo = "https://github.com/louis4843894/Ai";
+const prUrl = pr ? `${repo}/pull/${pr}` : `${repo}/pulls`;
+const runUrl = run ? `${repo}/actions/runs/${run}` : `${repo}/actions`;
+function suite(label) {
+  const row = report.split(/\r?\n/).find((line) => line.startsWith(`| ${label} |`));
+  if (!row) throw new Error(`Missing suite result: ${label}`);
+  const cells = row.split("|").map((cell) => cell.trim());
+  return `${cells[4]}/${cells[3]}`;
+}
 const rows = [...matrix.matchAll(/^\| (US-\d{2} AC\d{2}) \| (PASS|FAIL|BLOCKED|NOT RUN|PENDING REVIEW|N\/A) \| (完整|部分|無) \| (.+) \|$/gm)];
 if (rows.length !== 84) throw new Error(`Expected 84 current evidence rows, found ${rows.length}`);
 const escape = (value) => value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
@@ -16,7 +29,7 @@ const uncovered = rows.filter((row) => row[3] === "無").length;
 const backup = join(dirname(file), `${basename(file, extname(file))}_本輪前備份.html`);
 if (!existsSync(backup)) copyFileSync(file, backup);
 
-const section = `<section id="p29" class="p29"><header><b>團購好朋友</b><span>2026-12-25 最新驗收</span></header><h1>本輪實作與驗收證據</h1><p>版本 0.1.0，Feature Branch <code>copilot/acceptance-readiness-20261225</code>。文件對應 Commit <code>${commit}</code>。</p><p><a href="https://github.com/louis4843894/Ai">GitHub Repository</a> · <a href="https://github.com/louis4843894/Ai/issues">Issues</a> · <a href="https://github.com/louis4843894/Ai/pulls">Pull Requests</a> · <a href="https://github.com/louis4843894/Ai/actions">Actions</a></p><h2>實際測試成果</h2><p>原專案 OneDrive 相依重建後，Rules 12/12、Integration 8/8、Unit 27/27、Playwright 3/3。Lint、strict TypeScript、production build 及四個 HTTP route smoke 已通過；HTTP smoke 僅代表路由可回應。</p><p><strong>AC 通過 ${accepted}/84（${(accepted / 84 * 100).toFixed(2)}%），完整自動覆蓋 ${complete}、部分 ${partial}、無覆蓋 ${uncovered}。</strong> 人工勾選數不會變更實際 AC 狀態。</p><h2>重構與實際修正</h2><p>老師已確認重構（依使用者提供資訊）。R3 商品驗證共用函式已實作（2892f88），前測 488a50c。R4 規格追溯併入版本管理；R2、R1 暫緩，保留架構與完整的交易/UI 回歸需求。商品原子寫入修復 e8f2f21；免登入訂單寫入、版本修改與取消修復 42a9ead。</p><h2>PR Review 四關與待人工事項</h2><ol><li>需求與 AC 審查：84 條已整理，${84 - accepted} 條仍缺充分證據。</li><li>測試腳本對齊度：實際隔離流程已通過，仍有逐條覆蓋缺口。</li><li>測試真實執行：本機結果如上，遠端狀態以 Actions 實際 run 為準。</li><li>合併裁決：PENDING REVIEW，待真人最終確認。</li></ol><p>完整 npm audit 15 項（14 moderate、1 high），production audit 0；重大升級需確認。VS Code runtime、分工與貢獻度、觀摩紀錄、真人 PR 決定仍須依實際情況保存。</p><h2>檔案與 Demo</h2><p>3 Agents、12 Skills；靜態驗證 0 錯誤。<a href="group-buy/docs/current-acceptance.md">最新驗收報告</a>、<a href="group-buy/docs/demo-guide.md">30 步驟驗收講稿與 Agent／Skill 手冊</a>、<a href="group-buy/docs/refactor-decision.md">重構紀錄</a>、<a href="group-buy/docs/acceptance-matrix.md">原始 AC 對照與完整證據</a>。</p><h2>逐條 AC 最新結果</h2><table id="current-ac"><thead><tr><th>AC</th><th>驗收</th><th>覆蓋</th><th>證據與缺口</th></tr></thead><tbody>${rows.map((row) => `<tr data-ac-status="${escape(row[2])}"><td>${escape(row[1])}</td><td>${escape(row[2])}</td><td>${escape(row[3])}</td><td>${escape(row[4])}</td></tr>`).join("")}</tbody></table><footer><span>以本機實際測試和 GitHub 最新狀態為準。</span><b>29 / 29</b></footer></section>`;
+const section = `<section id="p29" class="p29"><header><b>團購好朋友</b><span>2026-12-25 最新驗收</span></header><h1>本輪實作與驗收證據</h1><p>版本 0.1.0，Feature Branch <code>copilot/acceptance-readiness-20261225</code>。文件對應 Commit <a href="${repo}/commit/${commit}"><code>${commit}</code></a>。</p><p><a href="${repo}">GitHub Repository</a> · <a href="${repo}/issues">Issues #1～#13</a> · <a href="${prUrl}">Pull Request${pr ? ` #${pr}` : ""}</a> · <a href="${runUrl}">Actions${run ? ` #${run}` : ""}</a></p><h2>實際測試成果</h2><p>原專案 OneDrive 相依重建後，Rules ${suite("Firestore Rules")}、Integration ${suite("Integration")}、Unit ${suite("Unit")}、Playwright ${suite("Playwright")}。Lint、strict TypeScript、production build 及四個 HTTP route smoke 已通過；HTTP smoke 僅代表路由可回應。</p><p><strong>AC 通過 ${accepted}/84（${(accepted / 84 * 100).toFixed(2)}%），完整自動覆蓋 ${complete}、部分 ${partial}、無覆蓋 ${uncovered}。</strong> 人工勾選數不會變更實際 AC 狀態。</p><h2>重構與實際修正</h2><p>老師已確認重構（依使用者提供資訊）。R3 商品驗證共用函式已實作（2892f88），前測 488a50c。R4 原始需求與規格追溯併入版本管理；R2、R1 暫緩，保留架構與完整的交易/UI 回歸需求。商品原子寫入修復 e8f2f21；免登入訂單寫入、版本修改與取消修復 42a9ead。</p><h2>PR Review 四關與待人工事項</h2><ol><li>需求與 AC 審查：84 條已整理，${84 - accepted} 條仍缺充分證據。</li><li>測試腳本對齊度：實際隔離流程已通過，仍有逐條覆蓋缺口。</li><li>測試真實執行：本機結果如上，遠端狀態以 Actions 實際 run 為準。</li><li>合併裁決：PENDING REVIEW，待真人最終確認。</li></ol><p>完整 npm audit 15 項（14 moderate、1 high），production audit 0；重大升級需確認。VS Code runtime、分工與貢獻度、觀摩紀錄、真人 PR 決定仍須依實際情況保存。</p><h2>檔案與 Demo</h2><p>3 Agents、12 Skills；靜態驗證 0 錯誤。<a href="group-buy/docs/current-acceptance.md">最新驗收報告</a>、<a href="group-buy/docs/demo-guide.md">30 步驟驗收講稿與 Agent／Skill 手冊</a>、<a href="group-buy/docs/refactor-decision.md">重構紀錄</a>、<a href="group-buy/docs/user-story-v1.1.md">原始繁中 User Story</a>、<a href="group-buy/docs/acceptance-matrix.md">84 條 AC 對照與完整證據</a>。</p><h2>逐條 AC 最新結果</h2><table id="current-ac"><thead><tr><th>AC</th><th>驗收</th><th>覆蓋</th><th>證據與缺口</th></tr></thead><tbody>${rows.map((row) => `<tr data-ac-status="${escape(row[2])}"><td>${escape(row[1])}</td><td>${escape(row[2])}</td><td>${escape(row[3])}</td><td>${escape(row[4])}</td></tr>`).join("")}</tbody></table><footer><span>以本機實際測試和 GitHub 最新狀態為準。</span><b>29 / 29</b></footer></section>`;
 
 const style = `<style id="current-checklist-style">#acceptance-filters{display:grid;gap:.4rem;margin:.6rem 0}#acceptance-filters input,#acceptance-filters select{width:100%;font:inherit;padding:.35rem;border:1px solid #a9c4c7;border-radius:4px}#category-list{font-size:.8rem;max-height:180px;overflow:auto}#category-list div{margin:.2rem 0}section.filtered-out,tr.filtered-out{display:none!important}#current-ac td:first-child{width:16%;white-space:nowrap}#current-ac td:nth-child(2){width:14%}#current-ac td:nth-child(3){width:10%}#current-ac tr[data-ac-status="PASS"] td:nth-child(2){color:#006d68;font-weight:700}@media print{section.filtered-out{display:block!important}tr.filtered-out{display:table-row!important}#p29{min-height:0;height:auto;overflow:visible}#p29 footer{position:static}#p29 table{font-size:9pt}#p29 thead{display:table-header-group}}</style>`;
 const controls = `<script id="current-checklist-controls">
@@ -30,12 +43,12 @@ const controls = `<script id="current-checklist-controls">
   panel.innerHTML = '<label>搜尋章節<input id="check-query" type="search" placeholder="關鍵字或 AC 編號"></label><label>人工核對篩選<select id="check-filter"><option value="all">全部章節</option><option value="checked">有已核對項目</option><option value="unchecked">有待核對項目</option></select></label><label>AC 狀態<select id="ac-filter"><option value="all">全部</option><option>PASS</option><option>NOT RUN</option><option>BLOCKED</option><option>FAIL</option><option>PENDING REVIEW</option><option>N/A</option></select></label><details><summary>各章節人工完成度</summary><div id="category-list"></div></details>';
   el('stats').after(panel);
   const saveLocal = () => {
-    try { localStorage.setItem(key, JSON.stringify({ checked: Object.fromEntries(checkboxList.map(box => [box.id, box.checked])), notes: textareaList.map(area => area.value) })); } catch { /* exported file remains available */ }
+    try { localStorage.setItem(key, JSON.stringify({ checked: Object.fromEntries(checkboxList.map((box, index) => [box.id || 'index-' + index, box.checked])), notes: textareaList.map(area => area.value) })); } catch { /* exported file remains available */ }
   };
   try {
     const saved = JSON.parse(localStorage.getItem(key) || 'null');
     if (saved) {
-      checkboxList.forEach(box => { if (typeof saved.checked?.[box.id] === 'boolean') box.checked = saved.checked[box.id]; });
+      checkboxList.forEach((box, index) => { const id = box.id || 'index-' + index; if (typeof saved.checked?.[id] === 'boolean') box.checked = saved.checked[id]; });
       textareaList.forEach((area, i) => { if (typeof saved.notes?.[i] === 'string') { area.value = saved.notes[i]; sync(area); } });
     }
   } catch { /* malformed local data leaves embedded records intact */ }
@@ -88,8 +101,10 @@ const controls = `<script id="current-checklist-controls">
 let updated = original.replace(/<section id="p29"[\s\S]*?<\/section>/, "");
 updated = updated.replace(/<style id="current-checklist-style">[\s\S]*?<\/style>/, "");
 updated = updated.replace(/<script id="current-checklist-controls">[\s\S]*?<\/script>/, "");
-if (!updated.includes("</main>") || !updated.includes("</head>") || !updated.includes("</body>")) throw new Error("Unexpected checklist HTML structure");
-updated = updated.replace("</main>", section + "</main>").replace("</head>", style + "</head>").replace("</body>", controls + "</body>");
+const mainEnd = updated.lastIndexOf("</main>");
+if (mainEnd < 0 || !updated.includes("<body>") || !updated.includes("</body>")) throw new Error("Unexpected checklist HTML structure");
+updated = updated.slice(0, mainEnd) + section + updated.slice(mainEnd);
+updated = updated.replace("<body>", style + "<body>").replace("</body>", controls + "</body>");
 const originalCount = (original.match(/type="checkbox"/g) ?? []).length;
 const updatedCount = (updated.match(/type="checkbox"/g) ?? []).length;
 if (originalCount !== updatedCount || originalCount !== 178) throw new Error(`Unexpected checkbox count ${originalCount}/${updatedCount}`);

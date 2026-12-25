@@ -15,5 +15,9 @@ description: "整理團購系統技術債、認知債、重構決策表、兩輪
 ## 輸出
 每次列輪次、日期、負責人。報告六欄為 Agent 建議、評估、小組決策、觀摩結果、老師確認、重構前後證據。附一段組員可自行解釋的資料流及可能追問，不代簽。
 
+## Executable before/after checks
+
+Use the same reproducible cases and inputs on both recorded revisions. Inspect `git diff <baseline> <result> -- lib/group-buy-data.ts lib/group-buy-domain.ts lib/csv-import.ts`, run `npm run verify:refactor`, and use `npm run verify:group-buy` for transactional and browser behavior. Compare recorded outcomes, including failure behavior and persisted state. If one layer lacked a baseline, report that gap and keep historical runs distinct.
+
 ## 執行限制
 以臺灣繁體中文回報。只處理使用者授權的範圍，保留未提交與未追蹤內容，不執行版本發布、正式資料操作或架構重構。執行前先檢視相關腳本及目標環境，不輸出帳密、憑證、完整管理網址或個資。缺資料只暫停相依步驟。每項結論附實際檔案、案例或紀錄位置。手動依文檔操作須標示「手動依 SOP」，不可宣稱工具已觸發技能。

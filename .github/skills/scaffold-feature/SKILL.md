@@ -29,3 +29,7 @@ Adding or extending an organizer, member, or public group-buy workflow.
 ## Completion evidence
 
 List changed routes/domain/data/rules/tests, mapped AC, commands and results, and any manual or remote verification still required.
+
+## Preconditions and commands
+
+Read the user-approved story, current matrix, instructions, and existing implementation. Run `npm run typecheck`, `npm run test:unit`, and `npm run verify:group-buy` when behavior spans data access or the browser. If an emulator check is blocked, keep its status and reason explicit. A feature satisfies acceptance only when its actual behavior and associated AC assertions are verified.

@@ -25,3 +25,11 @@ Never deploy rules or inspect/mutate live data without explicit authorization. U
 ## Review output
 
 Summarize affected paths, matched operations, allowed/denied cases, emulator command/result, and any unverified production deployment state.
+
+## Preconditions and commands
+
+Use the current Rules and matching data-access functions as inputs. Run `npm run verify:environment` and then `npm run verify:group-buy`. To isolate just Rules and integration, run `npx firebase emulators:exec --project demo-group-buy --only firestore "npm run test:rules && npm run test:integration"`.
+
+## Exception handling and acceptance
+
+If the Emulator cannot start, record the actual environment error and which cases did not execute. Verify intended writes with readback and denied writes with unchanged state. Treat any failing or skipped required case as unresolved.

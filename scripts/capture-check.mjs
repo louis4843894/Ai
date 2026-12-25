@@ -2,7 +2,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { join } from "node:path";
 
-const allowed = new Set(["verify:environment", "verify:agents", "verify:ac", "lint", "typecheck", "test:unit", "verify:group-buy", "verify:refactor", "build", "verify:smoke"]);
+const allowed = new Set(["verify:environment", "verify:agents", "verify:ac", "lint", "typecheck", "test:unit", "verify:group-buy", "verify:refactor", "build", "verify:smoke", "verify:acceptance"]);
 const command = process.argv[2];
 if (!allowed.has(command)) throw new Error("Choose a configured verification command");
 const npmCli = process.env.npm_execpath;

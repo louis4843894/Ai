@@ -25,3 +25,7 @@ This skill is a local preflight only. Never commit, push, open, approve, merge, 
 ## Result format
 
 Report each gate as `passed locally`, `failed`, `not run`, `remote CI pending`, or `human review pending`. Distinguish AI recommendations from actual human PR approval.
+
+## Preconditions and commands
+
+Use the authorized branch, current AC matrix, committed lockfile and test environment. Run `git status --short --branch`, `git diff --check`, `git diff --cached --check`, and `npm run verify:acceptance`. Reconcile `npm run verify:ac` with the test output. If access or setup fails, identify the affected gate and continue independent local checks. Collect the current Actions result through the four-gates skill when remote evidence is available.

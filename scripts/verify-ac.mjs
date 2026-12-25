@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 
 const matrix = readFileSync("docs/acceptance-matrix.md", "utf8");
+const original = readFileSync("docs/user-story-v1.1.md", "utf8");
 const stories = new Map();
 let current;
 for (const line of matrix.split(/\r?\n/)) {
@@ -32,6 +33,8 @@ const states = ["PASS", "FAIL", "BLOCKED", "PENDING REVIEW", "NOT RUN", "N/A"];
 const totals = Object.fromEntries(states.map((state) => [state, 0]));
 const coverage = { full: 0, partial: 0, none: 0 };
 const summarized = new Set();
+const statusByKey = new Map();
+const coverageByKey = new Map();
 for (const line of matrix.split(/\r?\n/)) {
   if (!/^\| US-\d{2} \|/.test(line)) continue;
   const cells = line.split("|").slice(1, -1).map((cell) => cell.trim());
@@ -46,6 +49,7 @@ for (const line of matrix.split(/\r?\n/)) {
       if (!expected.has(id) || assigned.has(id)) throw new Error(`Invalid status assignment ${story}/${id}`);
       assigned.add(id);
       totals[states[index]]++;
+      statusByKey.set(`${story} ${id}`, states[index]);
     }
   }
   if (assigned.size !== expected.size) throw new Error(`Incomplete status assignments: ${story}`);
@@ -58,11 +62,33 @@ for (const line of matrix.split(/\r?\n/)) {
       if (!expected.has(id) || covered.has(id)) throw new Error(`Invalid coverage assignment ${story}/${id}`);
       covered.add(id);
       coverage[key]++;
+      coverageByKey.set(`${story} ${id}`, match[1]);
     }
   }
   if (covered.size !== expected.size) throw new Error(`Incomplete coverage assignments: ${story}`);
 }
 const count = [...stories.values()].reduce((sum, ids) => sum + ids.size, 0);
 if (stories.size !== 13 || count !== 84 || summarized.size !== stories.size) throw new Error(`Expected 13 stories and 84 ACs; found ${stories.size}/${count}`);
+let sourceStory;
+const sourceIds = new Set();
+for (const line of original.split(/\r?\n/)) {
+  const heading = line.match(/^## (US-\d{2})\b/);
+  if (heading) sourceStory = heading[1];
+  const criterion = line.match(/^- (AC\d{2})\b/);
+  if (!criterion) continue;
+  const id = `${sourceStory}/${criterion[1]}`;
+  if (sourceIds.has(id) || !stories.get(sourceStory)?.has(criterion[1])) throw new Error(`Original requirement mismatch: ${id}`);
+  sourceIds.add(id);
+}
+if (sourceIds.size !== count) throw new Error(`Original document has ${sourceIds.size} criteria; matrix has ${count}`);
+const evidenceIds = new Set();
+for (const row of matrix.matchAll(/^\| (US-\d{2} AC\d{2}) \| (PASS|FAIL|BLOCKED|NOT RUN|PENDING REVIEW|N\/A) \| (完整|部分|無) \| (.+) \|$/gm)) {
+  const [, id, status, extent, note] = row;
+  if (evidenceIds.has(id) || statusByKey.get(id) !== status || coverageByKey.get(id) !== extent || !note.trim()) {
+    throw new Error(`Current AC evidence disagrees with summary: ${id}`);
+  }
+  evidenceIds.add(id);
+}
+if (evidenceIds.size !== count) throw new Error(`Current evidence rows: ${evidenceIds.size}/${count}`);
 console.log(JSON.stringify({ stories: stories.size, criteria: count, statuses: totals, coverage, acceptanceRate: totals.PASS / (count - totals["N/A"]) }, null, 2));
 // This command validates the accounting; unresolved acceptance criteria remain visible in its output.

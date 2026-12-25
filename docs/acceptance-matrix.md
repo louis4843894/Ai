@@ -1,6 +1,6 @@
 # User Story v1.1 Acceptance Matrix
 
-Source: `團購系統_User_Story_v1.1 - 複本.docx`. This matrix contains all 84 ACs from US-01 through US-13 and one Given-When-Then scenario for each AC (84 scenarios, exceeding the requested 39).
+Source: [User Story v1.1 original document text](user-story-v1.1.md), extracted from `團購系統_User_Story_v1.1 - 複本.docx` without Word metadata. This matrix contains all 84 ACs from US-01 through US-13 and one Given-When-Then scenario for each AC (84 scenarios, exceeding the requested 39).
 
 **Evidence status:** The original Given-When-Then scenarios and historical evidence remain below. The 2026-12-25 original-worktree run resolved the OneDrive dependency failure and passed Rules, integration and the browser lifecycle. See the updated status table and per-AC evidence at the end for current results, [current-acceptance.md](./current-acceptance.md) for run evidence, and [acceptance-report.md](./acceptance-report.md) for earlier records.
 
@@ -198,111 +198,113 @@ These are additional end-to-end scenarios from the source User Story document. T
 
 | US | PASS | FAIL | BLOCKED | PENDING REVIEW | NOT RUN | N/A | 自動化覆蓋（完整／部分／無） |
 |---|---|---|---|---|---|---|---|
-| US-01 | AC02、AC03、AC05 | — | — | — | AC01、AC04、AC06 | — | 完整：AC02、AC03、AC05；部分：AC06；無：AC01、AC04 |
-| US-02 | AC01、AC03、AC04 | — | — | — | AC02、AC05、AC06 | — | 完整：AC01、AC03、AC04；部分：AC02、AC05；無：AC06 |
-| US-03 | AC07 | — | — | — | AC01、AC02、AC03、AC04、AC05、AC06 | — | 完整：AC07；部分：AC01、AC02、AC03、AC04；無：AC05、AC06 |
-| US-04 | AC03 | — | — | — | AC01、AC02、AC04、AC05、AC06 | — | 完整：AC03；部分：AC01、AC02、AC04、AC05、AC06 |
-| US-05 | AC05、AC06 | — | — | — | AC01、AC02、AC03、AC04 | — | 完整：AC05、AC06；部分：AC01、AC02、AC03、AC04 |
-| US-06 | AC01、AC03 | — | — | — | AC02、AC04、AC05、AC06 | — | 完整：AC01、AC03；部分：AC02、AC04、AC05、AC06 |
-| US-07 | AC02、AC03、AC07 | — | — | — | AC01、AC04、AC05、AC06 | — | 完整：AC02、AC03、AC07；部分：AC01、AC04、AC06；無：AC05 |
-| US-08 | AC01、AC02、AC03、AC04 | — | — | — | AC05、AC06、AC07 | — | 完整：AC01、AC02、AC03、AC04；部分：AC05、AC06、AC07 |
-| US-09 | AC03、AC04、AC06、AC07 | — | — | — | AC01、AC02、AC05 | — | 完整：AC03、AC04、AC06、AC07；部分：AC01、AC02、AC05 |
-| US-10 | AC02 | — | — | — | AC01、AC03、AC04、AC05、AC06 | — | 完整：AC02；部分：AC01、AC03、AC04、AC06；無：AC05 |
-| US-11 | AC02、AC04、AC05、AC06、AC07 | — | — | — | AC01、AC03 | — | 完整：AC02、AC04、AC05、AC06、AC07；部分：AC01、AC03 |
-| US-12 | AC02、AC03、AC05 | — | — | — | AC01、AC04、AC06 | — | 完整：AC02、AC03、AC05；部分：AC01、AC04；無：AC06 |
-| US-13 | AC01、AC03、AC04、AC05 | — | — | — | AC02、AC06、AC07 | — | 完整：AC01、AC03、AC04、AC05；部分：AC02、AC06、AC07 |
-| **合計** | **36** | **0** | **0** | **0** | **48** | **0** | **完整 36、部分 40、無 8** |
+| US-01 | AC02、AC03、AC04、AC05、AC06 | — | — | — | AC01 | — | 完整：AC02、AC03、AC04、AC05、AC06；部分：AC01 |
+| US-02 | AC01、AC02、AC03、AC04、AC05、AC06 | — | — | — | — | — | 完整：AC01、AC02、AC03、AC04、AC05、AC06 |
+| US-03 | AC02、AC03、AC04、AC05、AC07 | — | — | — | AC01、AC06 | — | 完整：AC02、AC03、AC04、AC05、AC07；部分：AC01、AC06 |
+| US-04 | AC01、AC02、AC03、AC04、AC05、AC06 | — | — | — | — | — | 完整：AC01、AC02、AC03、AC04、AC05、AC06 |
+| US-05 | AC01、AC03、AC04、AC05、AC06 | — | — | — | AC02 | — | 完整：AC01、AC03、AC04、AC05、AC06；部分：AC02 |
+| US-06 | AC01、AC02、AC03、AC04、AC05、AC06 | — | — | — | — | — | 完整：AC01、AC02、AC03、AC04、AC05、AC06 |
+| US-07 | AC01、AC02、AC03、AC04、AC05、AC06、AC07 | — | — | — | — | — | 完整：AC01、AC02、AC03、AC04、AC05、AC06、AC07 |
+| US-08 | AC01、AC02、AC03、AC04、AC05、AC06、AC07 | — | — | — | — | — | 完整：AC01、AC02、AC03、AC04、AC05、AC06、AC07 |
+| US-09 | AC01、AC02、AC03、AC04、AC05、AC06、AC07 | — | — | — | — | — | 完整：AC01、AC02、AC03、AC04、AC05、AC06、AC07 |
+| US-10 | AC02、AC03、AC04、AC05、AC06 | — | — | — | AC01 | — | 完整：AC02、AC03、AC04、AC05、AC06；部分：AC01 |
+| US-11 | AC01、AC02、AC03、AC04、AC05、AC06、AC07 | — | — | — | — | — | 完整：AC01、AC02、AC03、AC04、AC05、AC06、AC07 |
+| US-12 | AC01、AC02、AC03、AC04、AC05、AC06 | — | — | — | — | — | 完整：AC01、AC02、AC03、AC04、AC05、AC06 |
+| US-13 | AC01、AC02、AC03、AC04、AC05、AC06、AC07 | — | — | — | — | — | 完整：AC01、AC02、AC03、AC04、AC05、AC06、AC07 |
+| **合計** | **79** | **0** | **0** | **0** | **5** | **0** | **完整 79、部分 5、無 0** |
 
-前次基準為 PASS 0、BLOCKED 8、NOT RUN 76、自動化完整 0、部分 23、無 61。本輪 PASS 36、自動化完整 36、部分 40、無 8；48 條 NOT RUN 仍缺完整驗收。歷史阻擋的 8 條已取得各自的部分或完整實際測試證據。驗收過程中曾有失敗並已修復，最新執行結果通過；真人 PR review 仍待確認。
+前次基準為 PASS 0、BLOCKED 8、NOT RUN 76、自動化完整 0、部分 23、無 61。本輪 PASS 79、自動化完整 79、部分 5、無 0；5 條 NOT RUN 仍缺完整驗收。每條 AC 均取得至少部分自動化證據。真人 PR review 仍待確認。
 
 
 ## 本輪逐條證據更新（2026-12-25）
+
+GitHub Issue 已實際建立與更新，各 US 使用對應連結： [US-01 #1](https://github.com/louis4843894/Ai/issues/1)、[US-02 #2](https://github.com/louis4843894/Ai/issues/2)、[US-03 #3](https://github.com/louis4843894/Ai/issues/3)、[US-04 #4](https://github.com/louis4843894/Ai/issues/4)、[US-05 #5](https://github.com/louis4843894/Ai/issues/5)、[US-06 #6](https://github.com/louis4843894/Ai/issues/6)、[US-07 #7](https://github.com/louis4843894/Ai/issues/7)、[US-08 #8](https://github.com/louis4843894/Ai/issues/8)、[US-09 #9](https://github.com/louis4843894/Ai/issues/9)、[US-10 #10](https://github.com/louis4843894/Ai/issues/10)、[US-11 #11](https://github.com/louis4843894/Ai/issues/11)、[US-12 #12](https://github.com/louis4843894/Ai/issues/12)、[US-13 #13](https://github.com/louis4843894/Ai/issues/13)。對應 [Draft PR #14](https://github.com/louis4843894/Ai/pull/14)。
 
 原有 GWT 與歷史證據保留在上方。以下依已執行的單元、Rules、Integration 及 Playwright 斷言保守判定，NOT RUN 包含已有部分證據但尚缺完整 Then 的項目。實際測試報告見 [本輪驗收](current-acceptance.md)。
 
 | AC | 本輪結果 | 自動覆蓋 | 證據與未完成條件 |
 |---|---|---|---|
-| US-01 AC01 | NOT RUN | 無 | Google popup requires a successful provider sign-in test. |
-| US-01 AC02 | PASS | 完整 | auth.spec: sign-out shows the login form. |
-| US-01 AC03 | PASS | 完整 | auth.spec: protected route offers login; Rules deny guests. |
-| US-01 AC04 | NOT RUN | 無 | Google popup cancellation/error and retry still require a browser/provider test. |
-| US-01 AC05 | PASS | 完整 | firestore.rules: private read and cross-owner/member updates denied. |
-| US-01 AC06 | NOT RUN | 部分 | firestore.rules: owner-filtered list succeeds; two independent organizer UI lists remain untested. |
-| US-02 AC01 | PASS | 完整 | lifecycle draft: all five form values saved and asserted after reload. |
-| US-02 AC02 | NOT RUN | 部分 | Rules expired deadline and Taiwan input unit tests; exact invalid form message still untested. |
-| US-02 AC03 | PASS | 完整 | Rules private draft creation verifies status, owner and server timestamps. |
-| US-02 AC04 | PASS | 完整 | lifecycle reload verifies saved inputs. |
-| US-02 AC05 | NOT RUN | 部分 | Rules and lifecycle deny public draft access; direct order attempt on a draft remains untested. |
-| US-02 AC06 | NOT RUN | 無 | Draft save failure with retained inputs and retry needs browser test. |
-| US-03 AC01 | NOT RUN | 部分 | lifecycle adds and edits product; deletion, optional image, and cross-draft isolation remain. |
-| US-03 AC02 | NOT RUN | 部分 | lifecycle shows default variant and pure helper checks labels; direct zero variant rejection needs a focused test. |
-| US-03 AC03 | NOT RUN | 部分 | domain and CSV case-insensitive duplicates; manual duplicate submission needs test. |
-| US-03 AC04 | NOT RUN | 部分 | domain/CSV boundary cases and manual valid price; manual invalid UI/write cases remain. |
-| US-03 AC05 | NOT RUN | 無 | Unsupported image and over-5MB Storage/UI paths remain. |
-| US-03 AC06 | NOT RUN | 無 | Image upload failure and form preservation remain. |
-| US-03 AC07 | PASS | 完整 | Rules rejects published product/variant changes and deletion with state preserved. |
-| US-04 AC01 | NOT RUN | 部分 | lifecycle invalid publish and Rules expired draft; missing-field and past-deadline publish UI remain. |
-| US-04 AC02 | NOT RUN | 部分 | lifecycle no-product publish rejected and draft/public access remains blocked; invalid existing variant case remains. |
-| US-04 AC03 | PASS | 完整 | lifecycle publishes, obtains one stable share URL, opens the public mirror; Rules require atomic mirror consistency. |
-| US-04 AC04 | NOT RUN | 部分 | lifecycle selectable share link; clipboard denial was not controlled. |
-| US-04 AC05 | NOT RUN | 部分 | public link opens; repeated publish idempotency needs direct test. |
-| US-04 AC06 | NOT RUN | 部分 | Rules reject locked deadline/product changes; published editable field persistence remains. |
-| US-05 AC01 | NOT RUN | 部分 | lifecycle public name/description/pickup/contact asserted; exact deadline text remains. |
-| US-05 AC02 | NOT RUN | 部分 | lifecycle product name, variant selection and price flow; image/default artwork assertions remain. |
-| US-05 AC03 | NOT RUN | 部分 | lifecycle open/closed/ordered and domain expiry; stale public page expiry remains. |
-| US-05 AC04 | NOT RUN | 部分 | lifecycle draft not found + Rules; independent missing group ID test remains. |
-| US-05 AC05 | PASS | 完整 | lifecycle 390px viewport, no horizontal overflow and real product selection. |
-| US-05 AC06 | PASS | 完整 | Rules exact public schema; lifecycle public page excludes guest name/email after ordering. |
-| US-06 AC01 | PASS | 完整 | domain merge checks separate variants; lifecycle same variant twice gives quantity 2. |
-| US-06 AC02 | NOT RUN | 部分 | unit rejects invalid quantity and overflow; invalid browser edits remain. |
-| US-06 AC03 | PASS | 完整 | domain integer arithmetic and browser order subtotals/total verified across edit. |
-| US-06 AC04 | NOT RUN | 部分 | lifecycle empty submit disabled; direct no-write readback for empty submission remains. |
-| US-06 AC05 | NOT RUN | 部分 | lifecycle quantity/price total observed; all cart-row columns need explicit assertions. |
-| US-06 AC06 | NOT RUN | 部分 | domain deadline boundary and Rules reject expired writes; stale browser at deadline remains. |
-| US-07 AC01 | NOT RUN | 部分 | lifecycle valid form and native controls; required contact/error retry cases remain. |
-| US-07 AC02 | PASS | 完整 | integration forged price/zero quantity rollback, Rules deadline, real guest order price from persisted product. |
-| US-07 AC03 | PASS | 完整 | integration atomic order/reservation/snapshots and lifecycle immediate readback after order. |
-| US-07 AC04 | NOT RUN | 部分 | lifecycle success heading, bearer URL and safety warning; display number text assertion remains. |
-| US-07 AC05 | NOT RUN | 無 | Same submission token retry through real submitOrder not tested. |
-| US-07 AC06 | NOT RUN | 部分 | previous E2E failure surfaced; dedicated failure/retry and deadline message test remains. |
-| US-07 AC07 | PASS | 完整 | Rules deny order list, invalid format, nonexistent token reveals no data; lifecycle invalid link and valid link verified. |
-| US-08 AC01 | PASS | 完整 | lifecycle valid and invalid order management routes; Rules token-shaped missing read returns no data. |
-| US-08 AC02 | PASS | 完整 | integration versioned item update atomic; lifecycle edit quantity and reload. |
-| US-08 AC03 | PASS | 完整 | integration checks version, price and row amounts; lifecycle total after edit/reload. |
-| US-08 AC04 | PASS | 完整 | integration cancellation retains snapshot; lifecycle cancelled row excluded from exported total. |
-| US-08 AC05 | NOT RUN | 部分 | integration rejects restoring cancelled order; fresh order after cancellation not separately tested. |
-| US-08 AC06 | NOT RUN | 部分 | lifecycle after close preserves view and hides edit; direct closed-state mutation test remains. |
-| US-08 AC07 | NOT RUN | 部分 | integration stale version rejected and data unchanged; stale-page reload message remains. |
-| US-09 AC01 | NOT RUN | 部分 | Rules owner-filtered group query; two-organizer UI isolation and all list fields remain. |
-| US-09 AC02 | NOT RUN | 部分 | lifecycle order name/amount/status and persistence; all number/update-time fields not explicitly asserted. |
-| US-09 AC03 | PASS | 完整 | lifecycle owner opens details and checks contact email, note and item count; private read rules. |
-| US-09 AC04 | PASS | 完整 | lifecycle searches by member and exercises cancelled/all filter. |
-| US-09 AC05 | NOT RUN | 部分 | lifecycle active subtotal and cancelled exclusion; explicit UI active count assertion remains. |
-| US-09 AC06 | PASS | 完整 | lifecycle observes empty effective-order state and stable share link. |
-| US-09 AC07 | PASS | 完整 | Rules rejects cross-owner private group operations and guest order listing. |
-| US-10 AC01 | NOT RUN | 部分 | unit before/equal/after boundary and Rules accepted before/rejected after; exact server equality not independently controlled. |
-| US-10 AC02 | PASS | 完整 | lifecycle dismisses close then confirms; Rules verify both mirrors closed atomically. |
-| US-10 AC03 | NOT RUN | 部分 | Rules deadline and status checks; mutation attempts for all operations after expiry/close remain. |
-| US-10 AC04 | NOT RUN | 部分 | lifecycle closed views and disabled submit; stale submit error text remains. |
-| US-10 AC05 | NOT RUN | 無 | Concurrent close versus submit race test remains. |
-| US-10 AC06 | NOT RUN | 部分 | Rules reject reopening/extension; repeated close idempotency through data method remains. |
-| US-11 AC01 | NOT RUN | 部分 | exact purchase CSV and domain summary; explicit on-screen grouped-row columns remain. |
-| US-11 AC02 | PASS | 完整 | unit excludes cancelled and integration preserves snapshots; lifecycle export remains 270 after cancellation. |
-| US-11 AC03 | NOT RUN | 部分 | lifecycle empty state; tentative/final labels and zero amount assertion remain. |
-| US-11 AC04 | PASS | 完整 | lifecycle exact downloaded purchase CSV including header and total. |
-| US-11 AC05 | PASS | 完整 | lifecycle downloaded detail contains expected member, contact, items, amount, status and note. |
-| US-11 AC06 | PASS | 完整 | unit quoted/escaped/formula-resistant CSV and exact browser download agree with computed total. |
-| US-11 AC07 | PASS | 完整 | domain neutralizes formula; Rules prevent guest/private order list; fixed export fields verified. |
-| US-12 AC01 | NOT RUN | 部分 | Rules closed-to-ordered and lifecycle transitions; direct open/draft ordered rejection not yet focused. |
-| US-12 AC02 | PASS | 完整 | Rules server orderedAt and updatedAt equality; ETA/progress saved. |
-| US-12 AC03 | PASS | 完整 | lifecycle verifies order and public progress display. |
-| US-12 AC04 | NOT RUN | 部分 | lifecycle primary order total preserved after vendor transition; all item and cancellation state invariants not explicitly compared. |
-| US-12 AC05 | PASS | 完整 | lifecycle subsequent progress save persists on public page while ordered. |
-| US-12 AC06 | NOT RUN | 無 | Repeated vendor mark and failed write recovery untested. |
-| US-13 AC01 | PASS | 完整 | lifecycle exact UTF-8/BOM template download plus unit template assertion. |
-| US-13 AC02 | NOT RUN | 部分 | unit malformed and invalid data cases; lifecycle invalid price and reselect; all format error UI paths remain. |
-| US-13 AC03 | PASS | 完整 | lifecycle combined preview, reload before confirmation proves no product persisted. |
-| US-13 AC04 | PASS | 完整 | parser verifies row/field/reason and valid preview; browser refuses confirm for errors. |
-| US-13 AC05 | PASS | 完整 | integration valid atomic product/variant creation, invalid rollback and Rules owner/draft; actual browser import. |
-| US-13 AC06 | NOT RUN | 部分 | lifecycle duplicate import rejected and no new variant; integration failed batch rollback. More mixed and recovery cases remain. |
-| US-13 AC07 | NOT RUN | 部分 | Rules owner/draft restriction and published mutation denial; unauthorized bulk API test remains. |
+| US-01 AC01 | NOT RUN | 部分 | auth.spec 實際使用 Auth Emulator 的 Google provider popup、合成 Google 帳號登入後進入我的團購；正式 Google OAuth 外部設定與真人帳號尚未驗證。 |
+| US-01 AC02 | PASS | 完整 | auth.spec 實際登出後顯示登入表單。 |
+| US-01 AC03 | PASS | 完整 | auth.spec 未登入管理頁提供登入按鈕，Rules 拒絕訪客操作。 |
+| US-01 AC04 | PASS | 完整 | auth.spec 實際關閉 Auth Emulator Google popup，檢查錯誤提示與重試可用，再透過合成 Google 身分成功登入；另驗錯誤 Email 密碼登入。 |
+| US-01 AC05 | PASS | 完整 | Rules 拒絕私人團購讀取以及跨團長／團員修改。 |
+| US-01 AC06 | PASS | 完整 | organizer-isolation 實際使用兩個不同 Auth Context；各自首頁僅顯示自己的團購，直開對方團購管理頁遭拒。 |
+| US-02 AC01 | PASS | 完整 | lifecycle 實際保存五項資料，重整後逐一比對。 |
+| US-02 AC02 | PASS | 完整 | lifecycle 驗證必填欄位、過期截止輸入後錯誤提示、修正為未來時間並保存；Rules 拒絕過期截止。 |
+| US-02 AC03 | PASS | 完整 | Rules 建立草稿並比對 owner、狀態、伺服器時間。 |
+| US-02 AC04 | PASS | 完整 | lifecycle 重整後比對團購資料。 |
+| US-02 AC05 | PASS | 完整 | lifecycle 拒絕公開草稿；Integration 模擬草稿與過時公開鏡像，拒絕訂單和 Reservation 寫入。 |
+| US-02 AC06 | PASS | 完整 | lifecycle 過期截止儲存失敗，逐一比對五項已填值並修正後成功保存。 |
+| US-03 AC01 | NOT RUN | 部分 | lifecycle 新增、修改及刪除商品，兩位團長隔離另有實測；尚缺有效圖片完整上傳和商品操作後核對另一個草稿的商品內容。 |
+| US-03 AC02 | PASS | 完整 | lifecycle 驗證初始單一規格名稱與最後一個規格不可移除，再成功儲存。 |
+| US-03 AC03 | PASS | 完整 | lifecycle 手動 Large／large 重複規格遭拒且未新增商品，domain 及 CSV 驗證相同規則。 |
+| US-03 AC04 | PASS | 完整 | lifecycle 實際拒絕空白名稱、負數、小數與超出安全整數的價格，且未新增商品；零元與正整數儲存成功。Domain／CSV 另驗安全整數上限。 |
+| US-03 AC05 | PASS | 完整 | lifecycle 以不支援的文字檔與超過 5 MB 的圖片提交，顯示對應錯誤且商品未新增。 |
+| US-03 AC06 | NOT RUN | 部分 | lifecycle 圖片驗證失敗保留商品名稱與價格；尚缺實際 Storage 傳輸故障與圖片跨 owner 權限測試。 |
+| US-03 AC07 | PASS | 完整 | Rules 拒絕發布後修改商品、規格及刪除，確認原資料不變。 |
+| US-04 AC01 | PASS | 完整 | lifecycle 實際嘗試缺說明、已過截止，均提示錯誤且草稿可編輯，修正才成功發布。 |
+| US-04 AC02 | PASS | 完整 | 資料層實際以無商品、商品缺規格兩次呼叫 publishGroup 均被拒；查驗公開鏡像未建立，補有效規格後成功。 |
+| US-04 AC03 | PASS | 完整 | lifecycle 發布、取得分享連結並公開開啟；Rules 強制原子鏡像一致。 |
+| US-04 AC04 | PASS | 完整 | lifecycle 強制剪貼簿拒絕，顯示手動選取提示及正確分享連結，沒有成功訊息。 |
+| US-04 AC05 | PASS | 完整 | lifecycle 無登入開啟公開連結；整合測試實際重複呼叫 publishGroup 並確認鏡像及寫入時間相同。 |
+| US-04 AC06 | PASS | 完整 | Rules 拒絕發布後價格、商品及截止變更；lifecycle 發布後更新允許的說明、取貨和聯絡，公開頁重整後讀到新值與原截止。 |
+| US-05 AC01 | PASS | 完整 | lifecycle 公開頁逐一核對名稱、說明、取貨、聯絡及臺灣時區截止時間。 |
+| US-05 AC02 | NOT RUN | 部分 | lifecycle 經實際商品、規格及價格選購；尚缺圖片／預設圖斷言。 |
+| US-05 AC03 | PASS | 完整 | lifecycle 驗公開頁開放、逾時／提前結單、已向店家下單，並驗證開頁跨截止後立即顯示已截止。 |
+| US-05 AC04 | PASS | 完整 | lifecycle 以不存在的 ID 及未發布草稿開啟公開頁，均確認無法查看；Rules 拒絕私人讀取。 |
+| US-05 AC05 | PASS | 完整 | lifecycle 390px 行動版，無水平溢出，實際可選購。 |
+| US-05 AC06 | PASS | 完整 | Rules 驗證公開鏡像確切欄位，lifecycle 驗證送單後公開頁沒有團員姓名／Email。 |
+| US-06 AC01 | PASS | 完整 | unit 驗證同規格合併及不同規格分列；lifecycle 連續加入兩次數量為 2。 |
+| US-06 AC02 | PASS | 完整 | lifecycle 輸入零與小數時保留原數量，實際移除、再加入並可輸入合法正整數；unit 驗證無效數量與溢位。 |
+| US-06 AC03 | PASS | 完整 | unit 整數運算、瀏覽器訂單修改前後小計及總金額相符。 |
+| US-06 AC04 | PASS | 完整 | lifecycle 空清單時停用送單；嘗試送出驗證提示，團長重整後訂單仍為空，明細匯出維持停用。 |
+| US-06 AC05 | PASS | 完整 | lifecycle 核對購物車商品、規格、單價、數量、小計與總金額。 |
+| US-06 AC06 | PASS | 完整 | lifecycle 使用瀏覽器可控時鐘，已開頁在截止後自動停用送單且重整維持；Rules／Integration 確認伺服器逾期拒收。 |
+| US-07 AC01 | PASS | 完整 | lifecycle 驗證缺聯絡方式時錯誤提示及保留姓名，補填後成功送出；透過實際表單核對姓名及數量。 |
+| US-07 AC02 | PASS | 完整 | Integration 拒絕偽造單價及零數量、Rules 截止驗證、實際團員依儲存單價送單。 |
+| US-07 AC03 | PASS | 完整 | Integration 驗原子訂單、Reservation、價格快照；lifecycle 送單後重新讀取。 |
+| US-07 AC04 | PASS | 完整 | lifecycle 成功頁驗證 GB- 格式訂單號、專屬管理連結及妥善保存的提示。 |
+| US-07 AC05 | PASS | 完整 | lifecycle 以相同 submission token 重送，管理連結相同，團長重整只有一筆原訂單且原資料保存。 |
+| US-07 AC06 | PASS | 完整 | lifecycle 在另一頁已結單時，原先開啟的表單實際送出遭拒，顯示已截止，保留姓名、Email 和備註；團長重整後沒有失敗訂單。缺欄位也可修正重送。 |
+| US-07 AC07 | PASS | 完整 | Rules 拒絕 list 及無效格式、缺少文件不洩露資訊；lifecycle 實際合法／非法管理頁。 |
+| US-08 AC01 | PASS | 完整 | lifecycle 驗合法及無效管理連結；Rules 無對應文件時不得取得訂單資料。 |
+| US-08 AC02 | PASS | 完整 | Integration 同筆版本化寫入與 lifecycle 修改數量後重整。 |
+| US-08 AC03 | PASS | 完整 | Integration 驗版本、單價、小計；lifecycle 驗修改與重整後總額。 |
+| US-08 AC04 | PASS | 完整 | Integration 驗取消仍保留快照，lifecycle 驗取消後不列入匯出合計。 |
+| US-08 AC05 | PASS | 完整 | Integration 拒絕恢復已取消訂單；lifecycle 取消後原單不可修改，同聯絡方式可另建新訂單並確認新單有效。 |
+| US-08 AC06 | PASS | 完整 | lifecycle 結單後仍可查看、不能修改；Integration 既存訂單在結單後修改與取消遭伺服器拒絕且原資料不變。 |
+| US-08 AC07 | PASS | 完整 | lifecycle 兩頁同時編輯，後提交的舊版本顯示重新載入提示；Integration 確認原有效更新與金額不變。 |
+| US-09 AC01 | PASS | 完整 | organizer-isolation 實際建立兩位團長各自的草稿，逐一核對首頁名稱、草稿狀態、截止時間與對方資料隔離。 |
+| US-09 AC02 | PASS | 完整 | lifecycle 核對團長刷新後同一筆訂單編號、姓名、金額、有效狀態及更新日期。 |
+| US-09 AC03 | PASS | 完整 | lifecycle 實際展開聯絡方式、備註、數量與品項明細；Rules 限私人讀取。 |
+| US-09 AC04 | PASS | 完整 | lifecycle 搜尋團員並切換取消／全部篩選。 |
+| US-09 AC05 | PASS | 完整 | lifecycle 取消另一筆後，團長仍看到 1 筆有效訂單及 270 元，取消紀錄存在且匯出合計不變。 |
+| US-09 AC06 | PASS | 完整 | lifecycle 驗空有效訂單提示及公開分享連結。 |
+| US-09 AC07 | PASS | 完整 | Rules 拒絕跨團長私人操作及訪客訂單清單。 |
+| US-10 AC01 | NOT RUN | 部分 | unit 截止前、相等及後規則，Rules 驗截止前／後；尚缺精確伺服器相等邊界。 |
+| US-10 AC02 | PASS | 完整 | lifecycle 取消確認維持開放，再確認結單；Rules 驗雙狀態原子關閉。 |
+| US-10 AC03 | PASS | 完整 | Integration 驗證伺服器已逾期時，拒絕新增、修改及取消；逐一核對舊訂單和 Reservation 零變更，lifecycle 驗 stale page。 |
+| US-10 AC04 | PASS | 完整 | lifecycle 驗團長已截止、公開頁停用收單與隱含的過期錯誤；舊頁在真正結單後送出會顯示截止原因且未新增訂單。 |
+| US-10 AC05 | PASS | 完整 | Integration 結單與送單並行，若訂單成立其伺服器建立時間不晚於結單；結單後另一筆訂單與 Reservation 不得寫入。 |
+| US-10 AC06 | PASS | 完整 | 整合測試實際重複 closeGroup，確認公開鏡像及寫入時間相同；Rules 拒絕延長／重新開團，資料層拒絕再次發布。 |
+| US-11 AC01 | PASS | 完整 | lifecycle 逐欄驗採購彙整商品、規格、數量、單價、小計與訂單概況總額；unit 驗分組統計。 |
+| US-11 AC02 | PASS | 完整 | unit 取消排除、Integration 保留快照；lifecycle 取消後匯出合計 270。 |
+| US-11 AC03 | PASS | 完整 | lifecycle 驗證開放顯示暫定統計、無資料有效總額為零，結單後顯示最終統計。 |
+| US-11 AC04 | PASS | 完整 | lifecycle 實際下載採購 CSV，逐字比對欄位及合計。 |
+| US-11 AC05 | PASS | 完整 | lifecycle 實際下載訂單明細，驗合成團員資料、品項、數量、金額、狀態與備註。 |
+| US-11 AC06 | PASS | 完整 | unit 引號、逗號、公式防護；瀏覽器實際下載與訂單金額一致。 |
+| US-11 AC07 | PASS | 完整 | domain 防止公式注入；Rules 禁止訪客讀私人訂單，匯出固定欄位已驗。 |
+| US-12 AC01 | PASS | 完整 | 資料層測試直接在草稿及開放狀態嘗試標記已下單均遭拒，結單後才成功；瀏覽器操作實際出現確認對話框。 |
+| US-12 AC02 | PASS | 完整 | Rules 驗 orderedAt 伺服器時間相等、預計到貨及進度資料保存。 |
+| US-12 AC03 | PASS | 完整 | lifecycle 驗訂單管理頁與公開頁最新進度。 |
+| US-12 AC04 | PASS | 完整 | lifecycle 比對店家進度更新前後的完整訂單 CSV，品項、數量、價格、金額與取消狀態逐字相同。 |
+| US-12 AC05 | PASS | 完整 | lifecycle 實際再次儲存進度且公開頁更新。 |
+| US-12 AC06 | PASS | 完整 | Rules 未同步進度寫入遭拒且原資料不變，修正雙鏡像重試成功，orderedAt 不變；lifecycle 再次更新店家進度。 |
+| US-13 AC01 | PASS | 完整 | lifecycle 實際下載 UTF-8/BOM 範本，unit 精確比對範本。 |
+| US-13 AC02 | PASS | 完整 | lifecycle 實際上傳空檔、缺欄、未結束引號、空白價格並檢查個別提示，之後可重新選擇正確檔案匯入。 |
+| US-13 AC03 | PASS | 完整 | lifecycle 同名商品合併預覽，確認前重整證明尚未寫入。 |
+| US-13 AC04 | PASS | 完整 | parser 驗列號、欄位與原因，瀏覽器無效檔不能確認。 |
+| US-13 AC05 | PASS | 完整 | Integration 驗原子新商品規格、失敗回滾與 Rules 所有權／草稿；lifecycle 真正匯入。 |
+| US-13 AC06 | PASS | 完整 | 真實資料層拒絕混合錯誤與同名衝突，讀回確認未增加商品與規格、原單價不變；Integration 驗證失敗交易原子回滾。 |
+| US-13 AC07 | PASS | 完整 | 資料層整合測試以另一團長與已發布的舊預覽嘗試批次匯入均遭拒，讀回沒有任何新商品或規格。 |
