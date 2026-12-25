@@ -1,8 +1,12 @@
 import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
-import { expect, test } from "@playwright/test";
+import { expect, test, type Route } from "@playwright/test";
 import { toTaiwanDateTimeInput, formatTwd, formatTaiwanDate } from "../../lib/group-buy-domain";
 import { registerOrganizer } from "./organizer-fixture";
+import { attachExistingPhoto, fixtureImageUrl } from "./product-photo-fixture";
+
+const fixturePng = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO5FuQAAAABJRU5ErkJggg==", "base64");
+const serveFixturePhoto = (route: Route) => route.fulfill({ contentType: "image/png", body: fixturePng });
 
 test("US-02–US-13: draft, CSV, publish, guest order, edit, export and close", async ({ page, browser }) => {
   test.setTimeout(240_000);
@@ -13,8 +17,12 @@ test("US-02–US-13: draft, CSV, publish, guest order, edit, export and close", 
   const deadlineTime = { toDate: () => new Date(deadlineMs), toMillis: () => deadlineMs };
   const deadline = toTaiwanDateTimeInput(deadlineTime);
   const guestContext = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  for (const context of [page.context(), guestContext]) {
+    await context.route(fixtureImageUrl, serveFixturePhoto);
+  }
   const guest = await guestContext.newPage();
   const pageErrors: string[] = [];
+  let ownerEmail = "";
   for (const browserPage of [page, guest]) {
     browserPage.on("pageerror", (error) => pageErrors.push(error.name));
     browserPage.on("console", (message) => {
@@ -24,7 +32,7 @@ test("US-02–US-13: draft, CSV, publish, guest order, edit, export and close", 
 
   try {
     await test.step("US-02: create and persist an isolated draft", async () => {
-      await registerOrganizer(page, "生命週期測試團長");
+      ownerEmail = await registerOrganizer(page, "生命週期測試團長");
       await page.getByRole("button", { name: "＋ 建立團購" }).click();
       await expect(page.getByRole("heading", { name: "團購資訊" })).toBeVisible();
       await expect(page.getByLabel("團購名稱 *", { exact: true })).toHaveAttribute("required", "");
@@ -68,6 +76,7 @@ test("US-02–US-13: draft, CSV, publish, guest order, edit, export and close", 
       await page.getByRole("button", { name: "儲存商品" }).click();
       await expect(page.locator("p.notice-error[role=alert]")).toContainText("商品名稱");
       await page.getByLabel("商品名稱 *").fill("紅茶");
+      await page.getByLabel("商品說明", { exact: true }).fill("隔離圖片測試商品說明");
       await page.getByLabel("規格名稱").fill("大杯");
       await page.getByLabel("售價（元）").fill("80");
       await page.getByRole("button", { name: "＋ 新增規格" }).click();
@@ -101,6 +110,27 @@ test("US-02–US-13: draft, CSV, publish, guest order, edit, export and close", 
       await page.getByRole("button", { name: "儲存商品" }).click();
       await expect(page.locator("p.notice-error[role=alert]")).toContainText(/5\s*MB/);
       await expect(page.getByLabel("商品名稱 *")).toHaveValue("紅茶");
+      const storageUrl = /^http:\/\/127\.0\.0\.1:9199\/v0\/b\/demo-group-buy\.appspot\.com\/o/;
+      // The upload and cleanup use the actual Storage Emulator. Only the metadata read is forced to fail.
+      await page.route(storageUrl, (route) => route.request().method() === "GET" ? route.fulfill({
+        status: 403,
+        headers: { "access-control-allow-origin": "http://127.0.0.1:3100" },
+        json: { error: { code: 403, message: "Isolated metadata read failure" } },
+      }) : route.continue());
+      try {
+        await image.setInputFiles({ name: "fixture.png", mimeType: "image/png", buffer: fixturePng });
+        const cleanup = page.waitForResponse((response) => storageUrl.test(response.url()) && response.request().method() === "DELETE");
+        await page.getByRole("button", { name: "儲存商品" }).click();
+        expect((await cleanup).ok()).toBe(true);
+        await expect(page.locator("p.notice-error[role=alert]")).toContainText("storage/unauthorized");
+        await expect(page.getByLabel("商品名稱 *")).toHaveValue("紅茶");
+        await expect(page.getByLabel("商品說明", { exact: true })).toHaveValue("隔離圖片測試商品說明");
+        await expect(page.getByLabel("規格名稱")).toHaveValue("大杯");
+        await expect(page.getByLabel("售價（元）")).toHaveValue("80");
+        await expect(page.getByRole("heading", { name: "紅茶", exact: true })).toHaveCount(0);
+      } finally {
+        await page.unroute(storageUrl);
+      }
       await image.setInputFiles([]);
       await page.getByRole("button", { name: "儲存商品" }).click();
       await expect(page.getByRole("heading", { name: "紅茶", exact: true })).toBeVisible();
@@ -158,6 +188,9 @@ test("US-02–US-13: draft, CSV, publish, guest order, edit, export and close", 
     let firstOrderNumber = "";
     let firstManagementUrl = "";
     await test.step("US-04–US-07: publish and submit an anonymous order from mobile", async () => {
+      await attachExistingPhoto(ownerEmail, publicUrl.split("/").at(-1)!, "紅茶");
+      await page.reload();
+      await expect(page.getByRole("heading", { name: "紅茶", exact: true })).toBeVisible();
       await page.getByLabel("團購說明 *", { exact: true }).fill("");
       await page.getByRole("button", { name: "發布團購" }).click();
       await expect(page.locator("p.notice-error[role=alert]")).toContainText("說明");
@@ -205,6 +238,14 @@ test("US-02–US-13: draft, CSV, publish, guest order, edit, export and close", 
       }
       expect(await guest.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
       const tea = guest.getByRole("article").filter({ has: guest.getByRole("heading", { name: "紅茶", exact: true }) });
+      const teaImage = tea.getByRole("img", { name: "紅茶" });
+      await expect(teaImage).toBeVisible();
+      await expect.poll(() => teaImage.evaluate((item: HTMLImageElement) => item.complete && item.naturalWidth > 0)).toBe(true);
+      await expect(tea.getByText("隔離圖片測試商品說明", { exact: true })).toBeVisible();
+      await expect(tea.getByRole("option", { name: `大杯 — ${formatTwd(90)}` })).toBeAttached();
+      const greenTea = guest.getByRole("article").filter({ has: guest.getByRole("heading", { name: "綠茶", exact: true }) });
+      await expect(greenTea.getByText("🧺", { exact: true })).toBeVisible();
+      await expect(greenTea.getByRole("img")).toHaveCount(0);
       await expect(guest.getByRole("button", { name: /^確認並送出/ })).toBeDisabled();
       await guest.getByLabel("姓名 *", { exact: true }).fill(memberName);
       await guest.getByLabel("電子郵件", { exact: true }).fill(memberEmail);
@@ -264,6 +305,7 @@ test("US-02–US-13: draft, CSV, publish, guest order, edit, export and close", 
     await test.step("US-05 AC03 / US-06 AC06: a page open before deadline disables ordering after deadline without reload", async () => {
       const expiringContext = await browser.newContext();
       try {
+        await expiringContext.route(fixtureImageUrl, serveFixturePhoto);
         const expiring = await expiringContext.newPage();
         await expiring.clock.install({ time: new Date(deadlineMs - 30_000) });
         await expiring.goto(publicUrl);

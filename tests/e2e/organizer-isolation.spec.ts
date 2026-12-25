@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { formatTaiwanDate, toTaiwanDateTimeInput } from "../../lib/group-buy-domain";
+import { formatTaiwanDate, formatTwd, toTaiwanDateTimeInput } from "../../lib/group-buy-domain";
 import { registerOrganizer } from "./organizer-fixture";
 
 test("US-01 AC06 / US-09 AC01, AC07: two organizers see only their own draft and cannot read each other's management route", async ({ page, browser }) => {
@@ -26,6 +26,26 @@ test("US-01 AC06 / US-09 AC01, AC07: two organizers see only their own draft and
     const second = "乙團長專用草稿";
     const firstUrl = await createDraft(page, first);
     const secondUrl = await createDraft(other, second);
+    const productName = "隔離測試商品";
+    for (const [organizer, price] of [[page, 80], [other, 123]] as const) {
+      await organizer.getByLabel("商品名稱 *", { exact: true }).fill(productName);
+      await organizer.getByLabel("售價（元）", { exact: true }).fill(String(price));
+      await organizer.getByRole("button", { name: "儲存商品" }).click();
+      const product = organizer.getByRole("article").filter({ has: organizer.getByRole("heading", { name: productName, exact: true }) });
+      await expect(product.getByText(`單一規格 ${formatTwd(price)}`, { exact: true })).toBeVisible();
+    }
+    const firstProduct = page.getByRole("article").filter({ has: page.getByRole("heading", { name: productName, exact: true }) });
+    await firstProduct.getByRole("button", { name: "編輯", exact: true }).click();
+    await page.getByLabel("售價（元）", { exact: true }).fill("90");
+    await page.getByRole("button", { name: "儲存商品" }).click();
+    await expect(firstProduct.getByText(`單一規格 ${formatTwd(90)}`, { exact: true })).toBeVisible();
+    page.once("dialog", (dialog) => dialog.accept());
+    await firstProduct.getByRole("button", { name: "刪除", exact: true }).click();
+    await expect(firstProduct).toHaveCount(0);
+    await other.reload();
+    const secondProduct = other.getByRole("article").filter({ has: other.getByRole("heading", { name: productName, exact: true }) });
+    await expect(secondProduct).toHaveCount(1);
+    await expect(secondProduct.getByText(`單一規格 ${formatTwd(123)}`, { exact: true })).toBeVisible();
     for (const [organizer, own, foreign] of [[page, first, second], [other, second, first]] as const) {
       await organizer.goto("/");
       const card = organizer.getByRole("article").filter({ has: organizer.getByRole("heading", { name: own, exact: true }) });
