@@ -1,9 +1,13 @@
 import { initializeApp, getApps } from "firebase/app";
 import { connectAuthEmulator, getAuth } from "firebase/auth";
-import { connectFirestoreEmulator, getFirestore } from "firebase/firestore";
+import { connectFirestoreEmulator, getFirestore, setLogLevel } from "firebase/firestore";
 import { connectStorageEmulator, getStorage } from "firebase/storage";
 
 const useEmulators = process.env.NEXT_PUBLIC_GROUP_BUY_EMULATOR === "1";
+
+// Browser SDK warning logs may include request document paths containing bearer IDs.
+// Keep SDK errors and application exception handling active; emulator diagnostics remain available.
+if (!useEmulators) setLogLevel("error");
 
 const firebaseConfig = {
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
