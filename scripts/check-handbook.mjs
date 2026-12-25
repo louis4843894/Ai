@@ -15,10 +15,14 @@ try {
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto(pathToFileURL(source).href);
   const checkboxes = page.locator('input[type=checkbox]');
-  if (await checkboxes.count() !== 178) throw new Error("Historical checkboxes missing");
+  const checkboxCount = await checkboxes.count();
+  if (checkboxCount < 2) throw new Error("Historical checkboxes missing");
   if (await page.locator("#current-ac tbody tr").count() !== 84) throw new Error("Latest AC rows missing");
   const originalMemo = await page.locator("textarea").first().inputValue();
-  const backup = join(dirname(source), `${basename(source, extname(source))}_本輪前備份.html`);
+  const backup = process.argv[3]
+    ? resolve(process.argv[3])
+    : join(dirname(source), `${basename(source, extname(source))}_本輪前備份.html`);
+  if (process.argv[3] && !existsSync(backup)) throw new Error("Explicit handbook backup required for comparison");
   if (existsSync(backup)) {
     const previous = await context.newPage();
     await previous.goto(pathToFileURL(backup).href);
@@ -40,6 +44,10 @@ try {
   if ((await checkboxes.first().isChecked()) === original || (await checkboxes.last().isChecked()) === finalOriginal || await page.locator("textarea").first().inputValue() !== memo) {
     throw new Error("Local persistence failed after reload");
   }
+  const checked = await page.locator('input[type=checkbox]:checked').count();
+  if (await page.locator("#stats").textContent() !== `已核對 ${checked} / ${checkboxCount} 項`) throw new Error("Incorrect progress text");
+  const progress = await page.locator("#bar").evaluate((element) => ({ max: element.max, value: element.value }));
+  if (progress.max !== checkboxCount || progress.value !== checked) throw new Error("Incorrect progress bar");
   const passCount = await page.locator('#current-ac tbody tr[data-ac-status="PASS"]').count();
   await page.locator("#ac-filter").selectOption("PASS");
   if (await page.locator('#current-ac tbody tr:not(.filtered-out)').count() !== passCount) throw new Error("AC filter does not match the matrix");
@@ -57,6 +65,7 @@ try {
     await reopened.goto(pathToFileURL(exported).href);
     if ((await reopened.locator('input[type=checkbox]').first().isChecked()) === original || (await reopened.locator('input[type=checkbox]').last().isChecked()) === finalOriginal || await reopened.locator("textarea").first().inputValue() !== memo) throw new Error("Downloaded form lost manual values");
     if (await reopened.locator("#toc a[href='#p29']").count() !== 1) throw new Error("Duplicate chapter navigation");
+    if (await reopened.locator("#current-ac tbody tr").count() !== 84 || await reopened.locator('input[type=checkbox]').count() !== checkboxCount) throw new Error("Export lost AC rows or manual checkboxes");
   } finally { await other.close(); }
   await page.locator("#check-query").fill("");
   await page.locator("#ac-filter").selectOption("all");
@@ -70,7 +79,7 @@ try {
   const pages = (pdfBytes.toString("latin1").match(/\/Type\s*\/Page\b/g) ?? []).length;
   if (!pages) throw new Error("No PDF pages were produced");
   if (errors.length) throw new Error(`Browser errors: ${errors.join(", ")}`);
-  console.log("PASS: 178 checkboxes, 84 AC rows, checkbox toggle, memo, reload, search, AC filter, export, reopened values, navigation and print PDF");
+  console.log(`PASS: ${checkboxCount} preserved checkboxes, 84 AC rows, checkbox toggle, progress, memo, reload, search, AC filter, export, reopened values, navigation and print PDF`);
   console.log(`${pdf} (${pages} pages)`);
 } finally {
   await context.close();

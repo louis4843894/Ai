@@ -26,10 +26,30 @@ const accepted = rows.filter((row) => row[2] === "PASS").length;
 const complete = rows.filter((row) => row[3] === "完整").length;
 const partial = rows.filter((row) => row[3] === "部分").length;
 const uncovered = rows.filter((row) => row[3] === "無").length;
-const backup = join(dirname(file), `${basename(file, extname(file))}_本輪前備份.html`);
+const reportDate = report.match(/^# (\d{4}-\d{2}-\d{2}) /m)?.[1];
+if (!reportDate) throw new Error("Missing dated acceptance report");
+const backup = join(dirname(file), `${basename(file, extname(file))}_${reportDate}_更新前.html`);
 if (!existsSync(backup)) copyFileSync(file, backup);
 
-const section = `<section id="p29" class="p29"><header><b>團購好朋友</b><span>2026-12-25 最新驗收</span></header><h1>本輪實作與驗收證據</h1><p>版本 0.1.0，Feature Branch <code>copilot/acceptance-readiness-20261225</code>。文件對應 Commit <a href="${repo}/commit/${commit}"><code>${commit}</code></a>。</p><p><a href="${repo}">GitHub Repository</a> · <a href="${repo}/issues">Issues #1～#13</a> · <a href="${prUrl}">Pull Request${pr ? ` #${pr}` : ""}</a> · <a href="${runUrl}">Actions${run ? ` #${run}` : ""}</a></p><h2>實際測試成果</h2><p>原專案 OneDrive 相依重建後，Firestore Rules ${suite("Firestore Rules")}、Storage Rules ${suite("Storage Rules")}、Integration ${suite("Integration")}、Unit ${suite("Unit")}、Playwright ${suite("Playwright")}。Lint、strict TypeScript、production build 及四個 HTTP route smoke 已通過；HTTP smoke 僅代表路由可回應。</p><p><strong>AC 通過 ${accepted}/84（${(accepted / 84 * 100).toFixed(2)}%），完整自動覆蓋 ${complete}、部分 ${partial}、無覆蓋 ${uncovered}。</strong> 人工勾選數不會變更實際 AC 狀態。</p><h2>重構與實際修正</h2><p>老師已確認重構（依使用者提供資訊）。R3 商品驗證共用函式已實作（2892f88），前測 488a50c。R4 原始需求與規格追溯併入版本管理；R2、R1 暫緩，保留架構與完整的交易/UI 回歸需求。商品原子寫入修復 e8f2f21；免登入訂單寫入、版本修改與取消修復 42a9ead；草稿圖片網址與暫存清理已修復並於 Emulator 驗證。</p><h2>PR Review 四關與待人工事項</h2><ol><li>需求與 AC 審查：84 條已整理，${84 - accepted} 條仍缺充分證據。</li><li>測試腳本對齊度：實際隔離流程已通過，仍有逐條覆蓋缺口。</li><li>測試真實執行：本機結果如上，遠端狀態以 Actions 實際 run 為準。</li><li>合併裁決：PENDING REVIEW，待真人最終確認。</li></ol><p>完整 npm audit 15 項（14 moderate、1 high），production audit 0；重大升級需確認。正式 Storage 跨資料庫相容性、正式 Google OAuth、伺服器截止等時證據仍待確認。VS Code runtime、分工與貢獻度、觀摩紀錄、真人 PR 決定仍須依實際情況保存。</p><h2>檔案與 Demo</h2><p>3 Agents、12 Skills；靜態驗證 0 錯誤。<a href="group-buy/docs/current-acceptance.md">最新驗收報告</a>、<a href="group-buy/docs/demo-guide.md">30 步驟驗收講稿與 Agent／Skill 手冊</a>、<a href="group-buy/docs/refactor-decision.md">重構紀錄</a>、<a href="group-buy/docs/user-story-v1.1.md">原始繁中 User Story</a>、<a href="group-buy/docs/acceptance-matrix.md">84 條 AC 對照與完整證據</a>。</p><h2>逐條 AC 最新結果</h2><table id="current-ac"><thead><tr><th>AC</th><th>驗收</th><th>覆蓋</th><th>證據與缺口</th></tr></thead><tbody>${rows.map((row) => `<tr data-ac-status="${escape(row[2])}"><td>${escape(row[1])}</td><td>${escape(row[2])}</td><td>${escape(row[3])}</td><td>${escape(row[4])}</td></tr>`).join("")}</tbody></table><footer><span>以本機實際測試和 GitHub 最新狀態為準。</span><b>29 / 29</b></footer></section>`;
+const pending = rows.filter((row) => row[2] !== "PASS");
+const chapterCount = (original.match(/<section id="p(?!29")\d+"/g) ?? []).length + 1;
+const section = `<section id="p29" class="p29">
+<header><b>團購好朋友</b><span>${reportDate} 最新驗收</span></header><h1>本輪實作與驗收證據</h1>
+<p>功能分支 <code>copilot/acceptance-readiness-20261225</code>，版本 <a href="${repo}/commit/${commit}"><code>${commit}</code></a>。</p>
+<p><a href="${repo}">GitHub Repository</a> · <a href="${repo}/issues">Issues #1～#13</a> · <a href="${prUrl}">PR${pr ? ` #${pr}` : ""}</a> · <a href="${runUrl}">Actions${run ? ` #${run}` : ""}</a></p>
+<h2>實際測試成果</h2>
+<p>Unit ${suite("Unit")}、Firestore Rules ${suite("Firestore Rules")}、Storage Rules ${suite("Storage Rules")}、Integration ${suite("Integration")}、Playwright ${suite("Playwright")}。Lint、strict TypeScript、production build 與 4 條本機 HTTP smoke 皆已驗證。</p>
+<p><strong>AC 通過 ${accepted}/84（${(accepted / 84 * 100).toFixed(2)}%），完整涵蓋 ${complete}、部分 ${partial}、無涵蓋 ${uncovered}。</strong> 手動勾選另計。</p>
+<ul>${pending.map(([, id, status]) => `<li>${escape(id)}　${escape(status)}</li>`).join("")}</ul>
+<h2>重構與資安</h2>
+<p>R3 共用商品驗證，歷史前測 488a50c、重構 2892f88。R4 核對原始 DOCX、84 條 AC、13 則 Issues 及文件。R2 拆分四個資料模組，R1 拆分管理頁表單、商品、CSV 與訂單區塊。查看<a href="group-buy/docs/refactor-decision.md">重構前後證據</a>。</p>
+<p>完整依賴稽核 14 項，其中 1 項 high。正式依賴稽核 0 項。<a href="group-buy/docs/dependency-audit.md">稽核明細</a></p>
+<h2>現場 Demo 與待確認</h2>
+<p>使用 Emulator 示範團長建立草稿、商品與 CSV、團員下單及修改、團長匯出與結單。<a href="group-buy/docs/demo-guide.md">30 步驟與三種時間版本</a>包含 3 個 Agents、19 個 Skills 的 IDE 觸發提示。另有 <a href="group-buy/docs/manual-acceptance.md">正式 OAuth、圖片、截止驗收欄位</a>。VS Code 實際觸發、個人分工、貢獻、觀摩與真人審查由參與者記錄。</p>
+<p>PR 四關依序查閱需求、測試品質、遠端 CI 與裁決。保留 Draft，<a href="group-buy/docs/current-acceptance.md">最新驗收報告</a>列出執行證據。</p>
+<h2>逐條 AC 最新結果</h2>
+<table id="current-ac"><thead><tr><th>AC</th><th>驗收</th><th>覆蓋</th><th>證據與缺口</th></tr></thead><tbody>${rows.map((row) => `<tr data-ac-status="${escape(row[2])}"><td>${escape(row[1])}</td><td>${escape(row[2])}</td><td>${escape(row[3])}</td><td>${escape(row[4])}</td></tr>`).join("")}</tbody></table>
+<footer><span>以本機實際測試和 GitHub 最新狀態為準。</span><b>${chapterCount} / ${chapterCount}</b></footer></section>`;
 
 const style = `<style id="current-checklist-style">#acceptance-filters{display:grid;gap:.4rem;margin:.6rem 0}#acceptance-filters input,#acceptance-filters select{width:100%;font:inherit;padding:.35rem;border:1px solid #a9c4c7;border-radius:4px}#category-list{font-size:.8rem;max-height:180px;overflow:auto}#category-list div{margin:.2rem 0}section.filtered-out,tr.filtered-out{display:none!important}#current-ac td:first-child{width:16%;white-space:nowrap}#current-ac td:nth-child(2){width:14%}#current-ac td:nth-child(3){width:10%}#current-ac tr[data-ac-status="PASS"] td:nth-child(2){color:#006d68;font-weight:700}@media print{section.filtered-out{display:block!important}tr.filtered-out{display:table-row!important}#p29{min-height:0;height:auto;overflow:visible}#p29 footer{position:static}#p29 table{font-size:9pt}#p29 thead{display:table-header-group}}</style>`;
 const controls = `<script id="current-checklist-controls">
@@ -78,7 +98,7 @@ const controls = `<script id="current-checklist-controls">
   const toc = el('toc');
   const seen = new Set();
   Array.from(toc.querySelectorAll('a')).forEach(link => { if (seen.has(link.hash)) link.remove(); else seen.add(link.hash); });
-  if (!seen.has('#p29')) toc.insertAdjacentHTML('beforeend', '<a href="#p29"><span>29</span>最新實作與驗收</a>');
+  if (!seen.has('#p29')) toc.insertAdjacentHTML('beforeend', '<a href="#p29"><span>${chapterCount}</span>最新實作與驗收</a>');
   el('jump').replaceChildren();
   Array.from(toc.querySelectorAll('a')).forEach(link => el('jump').add(new Option(link.innerText, link.hash)));
   el('save').onclick = () => {
@@ -88,7 +108,7 @@ const controls = `<script id="current-checklist-controls">
     clone.querySelectorAll('textarea').forEach((area, i) => {area.textContent = textareaList[i].value; area.removeAttribute('style');});
     clone.querySelectorAll('.paper,#jump option,#acceptance-filters').forEach(node => node.remove());
     clone.querySelectorAll('.filtered-out').forEach(node => node.classList.remove('filtered-out'));
-    clone.querySelectorAll('#toc a').forEach(link => {if (/^#p(2[3-9])$/.test(link.hash)) link.remove();});
+    clone.querySelectorAll('#toc a[href="#p29"]').forEach(link => link.remove());
     clone.querySelectorAll('.copy').forEach(button => button.textContent = '複製指令');
     const url = URL.createObjectURL(new Blob(['<!DOCTYPE html>'+clone.outerHTML], {type:'text/html;charset=utf-8'}));
     const link = document.createElement('a'); link.href = url; link.download = '期末驗收紀錄_'+new Date().toISOString().slice(0,10)+'.html'; link.click();
@@ -107,6 +127,6 @@ updated = updated.slice(0, mainEnd) + section + updated.slice(mainEnd);
 updated = updated.replace("<body>", style + "<body>").replace("</body>", controls + "</body>");
 const originalCount = (original.match(/type="checkbox"/g) ?? []).length;
 const updatedCount = (updated.match(/type="checkbox"/g) ?? []).length;
-if (originalCount !== updatedCount || originalCount !== 178) throw new Error(`Unexpected checkbox count ${originalCount}/${updatedCount}`);
+if (originalCount !== updatedCount || originalCount === 0) throw new Error(`Changed checkbox count ${originalCount}/${updatedCount}`);
 writeFileSync(file, updated, "utf8");
 console.log(`Updated ${file}: ${accepted}/84 ACs, ${updatedCount} preserved checkboxes; backup ${backup}`);

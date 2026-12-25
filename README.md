@@ -24,7 +24,7 @@
 - 索引：`firestore.indexes.json`
 - 權限：`firestore.rules`、`storage.rules`
 
-`.env.local` 必須包含 Firebase Web App 的公開設定值。可複製 `.env.local.example` 為 `.env.local` 後填入 Firebase Console 的 Web App 設定。不要提交 `.env.local`，也不要把 service-account 金鑰放進 `NEXT_PUBLIC_` 變數。
+`.env.local` 使用 Firebase Console 的 Web App 公開設定值。變數名稱列於 [Firebase 初始化](lib/firebase.ts)，Emulator 的合成設定見 [Demo 指南](docs/demo-guide.md#現場操作環境)。`.env.local` 與任何 service-account 金鑰皆應留在 Git 之外。
 
 部署狀態、Authentication Provider 與 Storage bucket 是否已在 Firebase Console 啟用，尚需人工確認。在 Firebase Console 確認 Authentication 已啟用 Google 與 Email／密碼登入，並將本機開發網域 `localhost` 加入授權網域。圖片上傳需在 Firebase Console 建立／啟用 Storage bucket，且 `NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET` 必須指向該 bucket；建議選擇鄰近資料庫的台灣區域。
 
@@ -63,9 +63,9 @@ npm.cmd run verify:smoke
 
 Rules、integration、完整 Playwright 測試透過 `npm run verify:group-buy` 啟動 Auth、Firestore Enterprise、Storage Emulator，使用 `demo-group-buy`，測完由 CLI 停止服務。瀏覽器測試網址為 `127.0.0.1:3100`。`npm run verify:acceptance` 可執行整套檢查。`npm run verify:capture -- verify:group-buy` 會保存去識別化測試摘要。
 
-`npm audit --omit=dev` 只檢查 production dependency graph；目前它為 0 vulnerabilities。完整 `npm audit` 仍有開發工具依賴弱點，詳見 `docs/acceptance-report.md`。不要為了清除稽核結果而未經確認升級 `firebase-tools` major version。
+`npm audit --omit=dev` 的正式依賴稽核為 0 項。完整稽核結果、相容修補與 Firebase CLI 重大升級待決策事項見 [依賴與資料防護稽核](docs/dependency-audit.md)。
 
-`npm run typecheck` 會先產生 Next.js 路由型別，再執行 TypeScript strict 檢查。2026-12-25 已在 OneDrive 原目錄重建相依套件並執行 Unit 27/27、Rules 13/13（含 Storage）、Integration 14/14、Playwright 5/5、lint、strict typecheck、production build 及 4 路由 HTTP smoke。完整 AC 狀態、實際修復、測試限制與前後比較見 [最新驗收證據](./docs/current-acceptance.md)、[84 條 AC 矩陣](./docs/acceptance-matrix.md)、[重構決策](./docs/refactor-decision.md) 及 [現場 Demo 指南](./docs/demo-guide.md)。遠端 [Issues](https://github.com/louis4843894/Ai/issues) 與 [Draft PR #14](https://github.com/louis4843894/Ai/pull/14) 供後續審查。
+`npm run typecheck` 先產生 Next.js 路由型別，再執行 TypeScript strict 檢查。完整 AC 狀態、實際修復、測試限制與前後比較見 [最新驗收證據](./docs/current-acceptance.md)、[84 條 AC 矩陣](./docs/acceptance-matrix.md)、[重構決策](./docs/refactor-decision.md) 及 [現場 Demo 指南](./docs/demo-guide.md)。遠端 [Issues](https://github.com/louis4843894/Ai/issues) 與 [Draft PR #14](https://github.com/louis4843894/Ai/pull/14) 供後續審查。
 
 [CI workflow](.github/workflows/ci.yml) 執行 npm ci、健康檢查、AC 與 Agent 靜態檢查、audit、lint、typecheck、所有測試、build 和 production smoke，並保存去識別化摘要。遠端執行結果需從指定 Commit 的 GitHub Actions／PR Checks 核對。
 

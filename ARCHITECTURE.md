@@ -17,9 +17,9 @@ The repository implements the MVP workflow through US-13. The original OneDrive 
 | Server-side Firebase | No Firebase Admin SDK dependency or server-side Firebase data layer found | Client SDK plus trusted Security Rules and transactions are used |
 | Lint/build | ESLint `9`; package scripts `lint` and `build` | Configured |
 | Unit tests | Vitest configuration and `lib/**/*.test.ts` | Covers profile normalization, domain rules, CSV parsing, and formula-safe export |
-| Rules tests | Firebase Emulator and `tests/rules/firestore.rules.test.ts` | Covers ownership, public/private isolation, deadlines, bearer credentials, unique reservations, and draft writes |
-| Integration tests | Firebase Emulator and `tests/integration/firestore.integration.test.ts` | Covers atomic reservation/order/item persistence, rollback, private reservation reads, and concurrent reservation collisions |
-| E2E tests | `tests/e2e/registration-validation.spec.ts`, `auth.spec.ts`, `group-buy-lifecycle.spec.ts` | Actual isolated sign-in, profile, organizer/member lifecycle, CSV, edit/cancel and vendor progress |
+| Rules tests | Firebase Emulators and `tests/rules/` | Covers ownership, public/private isolation, deadlines, bearer credentials, reservations, draft writes, and image access |
+| Integration tests | Firebase Emulator and `tests/integration/` | Covers application data-access operations, atomic writes, rollback, and order/close concurrency |
+| E2E tests | `tests/e2e/*.spec.ts` | Covers isolated sign-in, organizer isolation, group-buy lifecycle, CSV, edit/cancel and vendor progress |
 | CI | `.github/workflows/ci.yml` | Configured for Node 24, Java 25, health checks, production audit, unit, Rules, integration, E2E, build, smoke and sanitized artifacts; remote evidence is tracked separately |
 
 The implemented UI supports authentication, organizer group management, CSV import, public ordering, member order management, summaries, exports, deadline closure, and vendor-order progress.
@@ -33,6 +33,9 @@ Current repository structure:
 | `app/` | App Router pages for authentication, organizer management, public ordering, and member order management |
 | `components/` | Shared React components; currently contains the Firebase auth context/provider |
 | `lib/` | Firebase initialization, domain rules, data access, CSV import parsing, and tests |
+| `lib/group-buy-data.ts` | Stable imports for existing routes and tests |
+| `lib/group-buy-data/` | Group operations and mirrors, product/CSV/Storage operations, order transactions, and shared Firestore document readers |
+| `app/groups/[groupId]/` | Management route, controlled group and product forms, CSV preview, order lists and summaries |
 | `public/` | Static assets |
 | `firestore.rules` | Firestore authorization rules |
 | `tests/rules/` | Firebase Emulator authorization tests |
@@ -40,11 +43,27 @@ Current repository structure:
 
 Keep route/UI code in `app/` and reusable UI in `components/`, business rules in domain modules, and Firebase reads/writes behind data-access modules under `lib/`. Do not place database operations or authorization decisions in page components.
 
+Organizers' group information, CSV import, product editor/list, and order panels receive fields and callbacks from the route. The route owns authentication checks, fetch lifecycle, busy/error state, and mutation sequencing. It reuses the same loader for initial and post-mutation reads and discards stale initial responses.
+
+```mermaid
+flowchart TD
+  UI["Group management and public routes"] --> API["group-buy-data.ts"]
+  API --> Groups["groups.ts"]
+  API --> Products["products.ts"]
+  API --> Orders["orders.ts"]
+  Groups --> Products
+  Groups --> Shared["firestore.ts"]
+  Products --> Shared
+  Orders --> Shared
+  Shared --> SDK["Firebase Web SDK and Security Rules"]
+  Products --> Storage["Cloud Storage SDK and Rules"]
+```
+
 ## Authentication and Firebase SDK Boundaries
 
 - The current app initializes Firebase from `lib/firebase.ts` using the Firebase Web SDK. `components/auth-provider.tsx` observes the client authentication state; `app/page.tsx` performs client-side authentication and user-profile Firestore operations.
 - `.firebaserc` selects the existing production project `ai-deta-464d4`. The app checks this project ID before normal initialization. The explicit `NEXT_PUBLIC_GROUP_BUY_EMULATOR=1` mode instead requires `demo-group-buy` and connects Auth, Firestore and Storage to localhost. Do not switch production projects or create a new one.
-- The `.env.local.example` file lists browser Firebase configuration variables prefixed with `NEXT_PUBLIC_`. Such variables are browser-visible Firebase Web App configuration, not service-account credentials.
+- The Firebase initialization module lists browser configuration variables prefixed with `NEXT_PUBLIC_`. These variables contain browser-visible Firebase Web App configuration. Keep service-account credentials server-side.
 - Keep service-account private keys and other privileged credentials server-side only. If Firebase Admin SDK or a privileged API is added, put it in server-only modules/routes; never expose its credentials in client bundles or `NEXT_PUBLIC_` variables.
 - `.env.local` is ignored by `.gitignore` and must never be committed. Keep example files free of private keys and real credentials.
 
@@ -53,7 +72,7 @@ Keep route/UI code in `app/` and reusable UI in `components/`, business rules in
 - `users/{uid}` stores private profile fields and is readable/writable only by its owner.
 - `groups/{groupId}` stores organizer-only group metadata. Only the owner may manage it.
 - `groups/{groupId}/products/{productId}` and nested variants are public after publication, but draft-only writes are owner-only.
-- A draft organizer can retrieve the metadata for their own newly uploaded product image. Other users are denied until publication. An upload whose download URL cannot be retrieved attempts to delete only the object from that upload. The local Storage Rules suite exercises the named Firestore emulator database. The deployed configuration must independently verify the [default-database restriction for Cloud Storage Rules](https://firebase.google.com/docs/storage/security/rules-conditions) before relying on that cross-service authorization.
+- The Storage Emulator enforces per-draft image access and validates nonempty files of up to 5 MB. Failed image metadata reads and failed product writes trigger cleanup of the new upload. Treat retrieved download URLs as shareable links. The local Storage Rules suite uses the named emulator database. In a multi-database Firebase deployment, Storage Rules can use only the default Firestore database for cross-service lookups. See the [Storage Rules documentation](https://firebase.google.com/docs/storage/security/rules-conditions?hl=en#enhance_with_cloud_firestore) and [manual acceptance record](docs/manual-acceptance.md).
 - `groups/{groupId}/orders/{orderToken}` stores private order data. A random 128-bit token is the bearer credential; the human-readable order number is not an access credential.
 - `publicGroups/{groupId}` exposes only approved public fields and excludes owner UID and order data.
 - Guest submit/edit/cancel transactions read the public mirror for visible status and deadline; Rules independently enforce both private and public group states and trusted request time. A valid-shaped token may return a missing document for idempotent creation; list operations remain restricted. Order item updates require the parent order version to advance in the same write, and trusted product prices and totals are checked.
@@ -115,7 +134,7 @@ The PR template asks reviewers to map changes and tests to User Story acceptance
 
 ## Environment Variables and Test Data Safety
 
-- For local development, copy `.env.local.example` to `.env.local` and supply the Firebase Web App configuration for `ai-deta-464d4`. Do not commit `.env.local`.
+- For local development, supply the Firebase Web App configuration for `ai-deta-464d4` with the variable names in `lib/firebase.ts`. Do not commit `.env.local`. Use the Demo guide's synthetic values for emulator verification.
 - Never put service-account private keys in source files, `.env` files committed to Git, or any `NEXT_PUBLIC_` variable. Store privileged CI credentials only in GitHub Actions Secrets and make them available only to trusted jobs.
 - Use dedicated test accounts, a unique test-run identifier on created test data, and isolated test data. Never use personal/production data for routine tests.
 - Cleanup code must confirm that each target record is owned by the test account and carries the current test-run identifier before deleting it. Never perform broad or unverified cleanup.
@@ -125,11 +144,11 @@ The PR template asks reviewers to map changes and tests to User Story acceptance
 
 1. Provision isolated live Firebase accounts and test data before live E2E flows.
 2. Configure branch protection so the CI checks are required before merge.
-3. Continue expanding E2E coverage for authentication, group creation, ordering, management, and CSV import.
+3. Verify external Google OAuth, the production-compatible image path and the exact trusted deadline equality case. See [the remaining acceptance criteria](docs/manual-acceptance.md).
 4. The data-access module currently uses Firestore pipeline queries. `firebase.json` declares the Enterprise edition locally, but the deployed edition/API availability was not independently verified; confirm it before release or replace those queries with a supported standard query path.
-5. Latest validation in the original OneDrive worktree passed 17 unit tests, 1 limited Playwright registration-validation test, lint, `next typegen` + strict typecheck, production build, and four production route-shell HTTP 200 probes. Firebase Emulator startup remains blocked by an OS read error in `node_modules/exegesis`; no Rules or integration case ran in this validation. Earlier temporary-copy results are historical and are not current-worktree passes. See `docs/acceptance-report.md` and `docs/acceptance-matrix.md`.
-6. `npm audit --omit=dev` reports 0 vulnerabilities; full `npm audit` has 15 findings (14 moderate, 1 high). The high `tar` advisories require a major-version remediation path; see `docs/acceptance-report.md` and `docs/final-cve-report.json`.
-7. The `requirements-reviewer`, `qa-reviewer`, and `architecture-reviewer` agent files and ten project skills exist locally; actual discovery/loading and successful triggering in the user's VS Code session have not been verified.
+5. See [current verification](docs/current-acceptance.md) for local runs and revision-specific remote runs.
+6. See the [dependency audit](docs/dependency-audit.md) for current findings, patched dependency paths, and the `firebase-tools` upgrade decision.
+7. The [Demo guide](docs/demo-guide.md#現場-agentskill-驗收) lists the reviewer agents, skills, and prompts for VS Code runtime verification.
 
 ### Review of the “MANDATORY PIPELINE ARCHITECTURE” Instruction
 

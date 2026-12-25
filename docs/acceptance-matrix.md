@@ -2,7 +2,7 @@
 
 Source: [User Story v1.1 original document text](user-story-v1.1.md), extracted from `團購系統_User_Story_v1.1 - 複本.docx` without Word metadata. This matrix contains all 84 ACs from US-01 through US-13 and one Given-When-Then scenario for each AC (84 scenarios, exceeding the requested 39).
 
-**Evidence status:** The original Given-When-Then scenarios and historical evidence remain below. The 2026-12-25 original-worktree run resolved the OneDrive dependency failure and passed Rules, integration and the browser lifecycle. See the updated status table and per-AC evidence at the end for current results, [current-acceptance.md](./current-acceptance.md) for run evidence, and [acceptance-report.md](./acceptance-report.md) for earlier records.
+**Evidence status:** The original Given-When-Then scenarios and their historical notes remain below. Use the final status table and per-AC evidence for the current results, [current-acceptance.md](./current-acceptance.md) for run evidence, and [acceptance-report.md](./acceptance-report.md) for earlier records.
 
 ## US-01 — Organizer sign-in and sign-out (6 ACs)
 
@@ -181,7 +181,7 @@ Implementation: `app/groups/[groupId]/page.tsx`, `lib/csv-import.ts`, `lib/group
 
 ## Cross-story acceptance scenarios
 
-These are additional end-to-end scenarios from the source User Story document. They are defined, not yet observed in a successful local/CI run.
+These scenarios preserve the original cross-story test design and historical status. The current lifecycle, concurrency, isolation, and recovery evidence is indexed by AC below.
 
 | Scenario | Given | When | Then | Current test status |
 |---|---|---|---|---|
@@ -194,13 +194,13 @@ These are additional end-to-end scenarios from the source User Story document. T
 
 ## 本輪 AC 狀態回算（原 OneDrive 工作目錄）
 
-狀態依 2026-12-25 本機原專案實際可取得的驗收證據判定。PASS 僅限執行結果及斷言足以支持該 AC；NOT RUN 包含部分證據仍不足以完成完整驗收的項目。Emulator 已修復，本輪沒有環境阻擋的 AC；歷史暫存副本結果不計入。
+狀態依 2026-12-26 原專案驗證與 [人工驗收缺口](manual-acceptance.md) 判定。PASS 需要完整斷言。BLOCKED 表示已查明有架構依賴阻擋完整驗收。NOT RUN 表示所需的人工或精確邊界驗證尚未執行。
 
 | US | PASS | FAIL | BLOCKED | PENDING REVIEW | NOT RUN | N/A | 自動化覆蓋（完整／部分／無） |
 |---|---|---|---|---|---|---|---|
 | US-01 | AC02、AC03、AC04、AC05、AC06 | — | — | — | AC01 | — | 完整：AC02、AC03、AC04、AC05、AC06；部分：AC01 |
 | US-02 | AC01、AC02、AC03、AC04、AC05、AC06 | — | — | — | — | — | 完整：AC01、AC02、AC03、AC04、AC05、AC06 |
-| US-03 | AC02、AC03、AC04、AC05、AC06、AC07 | — | — | — | AC01 | — | 完整：AC02、AC03、AC04、AC05、AC06、AC07；部分：AC01 |
+| US-03 | AC02、AC03、AC04、AC05、AC06、AC07 | — | AC01 | — | — | — | 完整：AC02、AC03、AC04、AC05、AC06、AC07；部分：AC01 |
 | US-04 | AC01、AC02、AC03、AC04、AC05、AC06 | — | — | — | — | — | 完整：AC01、AC02、AC03、AC04、AC05、AC06 |
 | US-05 | AC01、AC02、AC03、AC04、AC05、AC06 | — | — | — | — | — | 完整：AC01、AC02、AC03、AC04、AC05、AC06 |
 | US-06 | AC01、AC02、AC03、AC04、AC05、AC06 | — | — | — | — | — | 完整：AC01、AC02、AC03、AC04、AC05、AC06 |
@@ -211,12 +211,12 @@ These are additional end-to-end scenarios from the source User Story document. T
 | US-11 | AC01、AC02、AC03、AC04、AC05、AC06、AC07 | — | — | — | — | — | 完整：AC01、AC02、AC03、AC04、AC05、AC06、AC07 |
 | US-12 | AC01、AC02、AC03、AC04、AC05、AC06 | — | — | — | — | — | 完整：AC01、AC02、AC03、AC04、AC05、AC06 |
 | US-13 | AC01、AC02、AC03、AC04、AC05、AC06、AC07 | — | — | — | — | — | 完整：AC01、AC02、AC03、AC04、AC05、AC06、AC07 |
-| **合計** | **81** | **0** | **0** | **0** | **3** | **0** | **完整 81、部分 3、無 0** |
+| **合計** | **81** | **0** | **1** | **0** | **2** | **0** | **完整 81、部分 3、無 0** |
 
-前次基準為 PASS 0、BLOCKED 8、NOT RUN 76、自動化完整 0、部分 23、無 61。本輪 PASS 81、自動化完整 81、部分 3、無 0；3 條 NOT RUN 仍缺完整驗收。每條 AC 均取得至少部分自動化證據。真人 PR review 仍待確認。
+取得至少部分自動化證據共 84 條。正式圖片完整流程列為 BLOCKED。正式 Google 登入及可信伺服器截止相等列為 NOT RUN。詳細環境、證據及操作方式見 [人工驗收紀錄](manual-acceptance.md)。
 
 
-## 本輪逐條證據更新（2026-12-25）
+## 本輪逐條證據更新
 
 GitHub Issue 已實際建立與更新，各 US 使用對應連結： [US-01 #1](https://github.com/louis4843894/Ai/issues/1)、[US-02 #2](https://github.com/louis4843894/Ai/issues/2)、[US-03 #3](https://github.com/louis4843894/Ai/issues/3)、[US-04 #4](https://github.com/louis4843894/Ai/issues/4)、[US-05 #5](https://github.com/louis4843894/Ai/issues/5)、[US-06 #6](https://github.com/louis4843894/Ai/issues/6)、[US-07 #7](https://github.com/louis4843894/Ai/issues/7)、[US-08 #8](https://github.com/louis4843894/Ai/issues/8)、[US-09 #9](https://github.com/louis4843894/Ai/issues/9)、[US-10 #10](https://github.com/louis4843894/Ai/issues/10)、[US-11 #11](https://github.com/louis4843894/Ai/issues/11)、[US-12 #12](https://github.com/louis4843894/Ai/issues/12)、[US-13 #13](https://github.com/louis4843894/Ai/issues/13)。對應 [Draft PR #14](https://github.com/louis4843894/Ai/pull/14)。
 
@@ -224,7 +224,7 @@ GitHub Issue 已實際建立與更新，各 US 使用對應連結： [US-01 #1](
 
 | AC | 本輪結果 | 自動覆蓋 | 證據與未完成條件 |
 |---|---|---|---|
-| US-01 AC01 | NOT RUN | 部分 | auth.spec 實際使用 Auth Emulator 的 Google provider popup、合成 Google 帳號登入後進入我的團購；正式 Google OAuth 外部設定與真人帳號尚未驗證。 |
+| US-01 AC01 | NOT RUN | 部分 | Auth Emulator 的 Google popup 成功進入我的團購，重整仍登入，登出後管理頁要求登入，原合成帳號可再登入。正式 Google OAuth 仍待本人操作。 |
 | US-01 AC02 | PASS | 完整 | auth.spec 實際登出後顯示登入表單。 |
 | US-01 AC03 | PASS | 完整 | auth.spec 未登入管理頁提供登入按鈕，Rules 拒絕訪客操作。 |
 | US-01 AC04 | PASS | 完整 | auth.spec 實際關閉 Auth Emulator Google popup，檢查錯誤提示與重試可用，再透過合成 Google 身分成功登入；另驗錯誤 Email 密碼登入。 |
@@ -236,12 +236,12 @@ GitHub Issue 已實際建立與更新，各 US 使用對應連結： [US-01 #1](
 | US-02 AC04 | PASS | 完整 | lifecycle 重整後比對團購資料。 |
 | US-02 AC05 | PASS | 完整 | lifecycle 拒絕公開草稿；Integration 模擬草稿與過時公開鏡像，拒絕訂單和 Reservation 寫入。 |
 | US-02 AC06 | PASS | 完整 | lifecycle 過期截止儲存失敗，逐一比對五項已填值並修正後成功保存。 |
-| US-03 AC01 | NOT RUN | 部分 | 瀏覽器實測草稿商品新增、修改、刪除，兩份草稿的同名商品互不影響；Storage Emulator 可上傳及取得草稿圖片網址，公開頁可載入有效圖片。仍缺正式環境上傳後同次保存至商品的相容性驗收。 |
+| US-03 AC01 | BLOCKED | 部分 | 瀏覽器驗證草稿商品新增、修改、刪除及公開頁圖片顯示。Storage Emulator 可讀回實際上傳的圖片，HTTP 圖片網址遭 Firestore 拒絕並清理暫存圖片。正式 Storage 跨服務查詢預設資料庫的限制需要架構決策。 |
 | US-03 AC02 | PASS | 完整 | lifecycle 驗證初始單一規格名稱與最後一個規格不可移除，再成功儲存。 |
 | US-03 AC03 | PASS | 完整 | lifecycle 手動 Large／large 重複規格遭拒且未新增商品，domain 及 CSV 驗證相同規則。 |
 | US-03 AC04 | PASS | 完整 | lifecycle 實際拒絕空白名稱、負數、小數與超出安全整數的價格，且未新增商品；零元與正整數儲存成功。Domain／CSV 另驗安全整數上限。 |
-| US-03 AC05 | PASS | 完整 | lifecycle 以不支援的文字檔與超過 5 MB 的圖片提交，顯示對應錯誤且商品未新增。 |
-| US-03 AC06 | PASS | 完整 | lifecycle 實際上傳至 Storage Emulator，模擬取回網址被拒後確認新檔清理、商品未寫入、所有已填欄位保留；Storage Rules 實測另一團長不能讀取、改寫或刪除草稿圖片。 |
+| US-03 AC05 | PASS | 完整 | 瀏覽器及 Storage Rules 涵蓋不支援類型、超過 5 MB 和零位元組檔案。瀏覽器顯示可修正提示且未建立商品。 |
+| US-03 AC06 | PASS | 完整 | 模擬取得圖片網址失敗，以及真實圖片網址被 Firestore 拒絕時，已上傳的暫存圖檔被清理並保留表單。Storage Rules 證實另一團長不能讀、寫或刪除草稿圖檔，訪客不能上傳。 |
 | US-03 AC07 | PASS | 完整 | Rules 拒絕發布後修改商品、規格及刪除，確認原資料不變。 |
 | US-04 AC01 | PASS | 完整 | lifecycle 實際嘗試缺說明、已過截止，均提示錯誤且草稿可編輯，修正才成功發布。 |
 | US-04 AC02 | PASS | 完整 | 資料層實際以無商品、商品缺規格兩次呼叫 publishGroup 均被拒；查驗公開鏡像未建立，補有效規格後成功。 |
@@ -282,7 +282,7 @@ GitHub Issue 已實際建立與更新，各 US 使用對應連結： [US-01 #1](
 | US-09 AC05 | PASS | 完整 | lifecycle 取消另一筆後，團長仍看到 1 筆有效訂單及 270 元，取消紀錄存在且匯出合計不變。 |
 | US-09 AC06 | PASS | 完整 | lifecycle 驗空有效訂單提示及公開分享連結。 |
 | US-09 AC07 | PASS | 完整 | Rules 拒絕跨團長私人操作及訪客訂單清單。 |
-| US-10 AC01 | NOT RUN | 部分 | unit 截止前、相等及後規則，Rules 驗截止前／後；尚缺精確伺服器相等邊界。 |
+| US-10 AC01 | NOT RUN | 部分 | Domain 單元測試覆蓋 ±1 毫秒、±1 秒、相等、跨日月年與 UTC 轉換。Rules 實測截止前後且使用可信任的 request.time。Emulator 缺少固定 request.time 恰等於截止時間的公開測試介面。 |
 | US-10 AC02 | PASS | 完整 | lifecycle 取消確認維持開放，再確認結單；Rules 驗雙狀態原子關閉。 |
 | US-10 AC03 | PASS | 完整 | Integration 驗證伺服器已逾期時，拒絕新增、修改及取消；逐一核對舊訂單和 Reservation 零變更，lifecycle 驗 stale page。 |
 | US-10 AC04 | PASS | 完整 | lifecycle 驗團長已截止、公開頁停用收單與隱含的過期錯誤；舊頁在真正結單後送出會顯示截止原因且未新增訂單。 |

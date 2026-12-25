@@ -1,0 +1,38 @@
+# 剩餘 AC 人工驗收紀錄
+
+以下程序保留原始需求與既有隔離測試的證據。正式環境的部署狀態、帳號及資料寫入需要使用者自行確認並授權。記錄時遮蔽帳號、管理網址、憑證與私人資料。
+
+## US-01 AC01 Google 登入
+
+1. 在 Firebase Console 選取既有 `ai-deta-464d4` 專案，確認 Authentication 的 Google 登入方式已啟用，並確認使用中的網域已列入授權網域。設定參考 [Firebase Auth 說明](https://firebase.google.com/docs/auth/faq-and-troubleshooting)。
+2. 確認驗收版本使用正確的 Firebase Web App、Auth Domain 與 OAuth handler。現有入口使用 `signInWithPopup`；成功時由 Auth observer 更新首頁。首次登入可能建立 Firebase Authentication 使用者。另行儲存顯示名稱會寫入 Firestore 個人資料。由使用者知悉後自行操作。
+3. 從驗收網址開啟首頁，按「使用 Google 登入」，自行選擇 Google 帳號並完成授權。應出現「我的團購」與本人的團購清單。
+4. 重新整理、登出、直接開啟管理頁、重新登入。取消登入時應顯示提示且可重試；確認身份及資料隔離。
+
+## US-03 AC01 商品圖片
+
+本機配置指定 `ai-deta-464d4` 專案、Enterprise 命名資料庫 `group-buy` 及 `asia-east1`。Bucket 由 `NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET` 提供。正式 bucket、Auth Domain 與部署 Rules 請從 Console 核對。Auth、Firestore 與 Storage Emulator 使用 9099、8080 與 9199，專案為 `demo-group-buy`。Storage Rules 查詢草稿擁有者及公開狀態，Firebase 多資料庫環境的跨服務查詢限於預設資料庫。 [Cloud Storage 官方文件](https://firebase.google.com/docs/storage/security/rules-conditions?hl=en#enhance_with_cloud_firestore)
+
+可評估三種架構方案（均未執行正式變更）。
+
+| 方案 | 影響與成本 | 風險 |
+|---|---|---|
+| 使用 default database 管理權限資料 | 增加可信任的同步流程、測試、IAM 與維護，需評估現有資料模型 | 同步失敗可能使 Storage 權限過期或拒絕應有存取；跨資料庫沒有共同原子交易 |
+| 可信任的後端上傳服務 | 後端核對 named database 身份及狀態，管理上傳、替換、清理和公開讀取；需要服務部署與費用評估 | 必須防範上傳濫用、跨角色操作、競態與服務中斷 |
+| 經核准後評估整體遷移至 default database | 影響所有 Firestore 讀寫、索引、Rules、資料遷移及回復計畫 | 遷移成本與資料一致性風險最高 |
+
+建議先確認正式專案實際的資料庫與 bucket 設定，再評估可信任後端服務或權限鏡像。未取得相容方案及授權前，維持現有權限限制。若已具備經核准的相容環境，由團長建立專用測試草稿，新增商品與圖片、儲存、重整、替換、發布並由訪客確認公開圖片。檢查資料及原圖片清理後記錄證據。
+
+隔離環境可驗證圖片上傳、下載及角色拒絕。Storage Emulator 傳回 HTTP 網址，Firestore 商品只接受 HTTPS，真實拒絕後的測試可核對暫存圖片清理。上傳與保存商品屬於兩個服務，清理是補償動作。若恰逢發布或清理連線失敗，可能留下孤兒圖片，需由可信任的清理流程處理。
+
+## US-10 AC01 精確伺服器截止
+
+原需求要求伺服器時間等於或晚於截止時間即停止收單。Rules 使用 `request.time < deadline`，`request.time` 是服務收到請求的時間。Domain 測試涵蓋 ±1 毫秒、±1 秒、相等、跨日月年與 UTC 轉換。Rules 實跑驗證截止前成功與截止後拒絕。Playwright 的頁面時間可驗證畫面自動更新，裝置時鐘偏快時仍可能提早鎖住畫面。Firebase 測試套件未文件化設定 Firestore Emulator 的 `request.time` 的方式，伺服器精確相等仍待取得證據。 [Rules 測試文件](https://firebase.google.com/docs/rules/unit-tests) · [Firestore Request API](https://firebase.google.com/docs/reference/rules/rules.firestore.Request#time)
+
+## 實際驗收填寫欄位
+
+| AC | 日期 | 環境 | 版本 | 操作步驟 | 預期結果 | 實際結果 | 證據（去識別） | 狀態 |
+|---|---|---|---|---|---|---|---|---|
+| US-01 AC01 | | | | | | | | NOT RUN |
+| US-03 AC01 | | | | | | | | BLOCKED |
+| US-10 AC01 | | | | | | | | NOT RUN |
