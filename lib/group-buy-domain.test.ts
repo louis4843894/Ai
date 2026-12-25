@@ -31,6 +31,21 @@ describe("group-buy domain rules", () => {
     expect(getEffectiveGroupStatus(group, 1000)).toBe("closed");
   });
 
+  it.each([
+    ["2026-01-15T00:00", "2026-01-14T16:00:00.000Z"],
+    ["2026-03-01T00:00", "2026-02-28T16:00:00.000Z"],
+    ["2027-01-01T00:00", "2026-12-31T16:00:00.000Z"],
+  ])("US-10 AC01: closes at the exact Taiwan deadline %s", (local, utc) => {
+    const deadline = parseTaiwanDateTimeInput(local);
+    expect(deadline.toISOString()).toBe(utc);
+    const group = { status: "open" as const, deadline: timestampValue(deadline.getTime()) };
+    for (const offset of [-1000, -1, 0, 1, 1000]) {
+      const now = deadline.getTime() + offset;
+      expect(isRegistrationOpen(group, now)).toBe(offset < 0);
+      expect(getEffectiveGroupStatus(group, now)).toBe(offset < 0 ? "open" : "closed");
+    }
+  });
+
   it("round-trips Taiwan local deadlines and rejects normalized invalid dates", () => {
     const parsed = parseTaiwanDateTimeInput("2026-02-28T23:59");
     const timestamp = timestampValue(parsed.getTime());
