@@ -24,6 +24,7 @@ jobs:
       - run: npm run verify:capture -- verify:environment
       - run: npm run verify:capture -- verify:agents
       - run: npm run verify:capture -- verify:ac
+      - run: node scripts/generate-issue-drafts.mjs "${{ github.event.pull_request.head.sha || github.sha }}"
       - run: npm audit --omit=dev
       - run: npm run verify:capture -- lint
       - run: npm run verify:capture -- typecheck

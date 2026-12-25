@@ -28,4 +28,4 @@ Use the explicitly approved scope and preserve the recoverable baseline. Record 
 Run `npm run verify:refactor` for the domain and CSV boundary cases. Compare the recorded pre-refactoring test commit and post-refactoring commit with `git diff <before> <after> -- lib/group-buy-data.ts lib/group-buy-domain.ts lib/csv-import.ts` and repeat `npm run verify:group-buy` for transactional behavior. Use the same committed test definitions for before/after comparison and identify added cases separately. The current approval and historical evidence are in `docs/refactor-decision.md`.
 
 ## 執行限制
-以臺灣繁體中文回報。只處理使用者授權的範圍，保留未提交與未追蹤內容，不執行版本發布或正式資料操作，架構重構限已核准的 R3。執行前先檢視相關腳本及目標環境，不輸出帳密、憑證、完整管理網址或個資。缺資料只暫停相依步驟。每項結論附實際檔案、案例或紀錄位置。手動依文檔操作須標示「手動依 SOP」，不可宣稱工具已觸發技能。
+Report in Taiwanese Traditional Chinese. This skill covers R3; the current approval for R1–R4 is documented in `docs/refactor-decision.md`. Preserve user changes and use isolated tests. Never expose credentials or full bearer URLs. Record actual files, cases and outcomes, and distinguish manual SOP execution from IDE activation.

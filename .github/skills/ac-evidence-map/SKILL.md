@@ -19,5 +19,7 @@ description: "核對團購系統的 User Story、84 條 AC、實作與測試證�
 
 After changing the matrix summary, run `npm run verify:ac`. It checks all 13 story IDs, all 84 AC IDs, status uniqueness, complete coverage accounting and the calculated rate. The script checks accounting; use actual test assertions and run evidence to decide each status.
 
+For acceptance-gap closure, start with the per-AC current evidence rows marked FAIL, BLOCKED, NOT RUN, or PENDING REVIEW. Read the original criterion, identify the exact missing outcome, and implement or test authorized fixes. Use the three remaining criteria in `docs/manual-acceptance.md` as examples. Record unresolved manual steps and the current six-state totals after execution.
+
 ## 執行限制
 以臺灣繁體中文回報。只處理使用者授權的範圍，保留未提交與未追蹤內容，不執行版本發布、正式資料操作或架構重構。執行前先檢視相關腳本及目標環境，不輸出帳密、憑證、完整管理網址或個資。缺資料只暫停相依步驟。每項結論附實際檔案、案例或紀錄位置。手動依文檔操作須標示「手動依 SOP」，不可宣稱工具已觸發技能。

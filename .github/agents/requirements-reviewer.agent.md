@@ -1,6 +1,7 @@
 ---
 name: requirements-reviewer
 description: Reviews the group-buy implementation against User Story v1.1 and maps every AC to observable behavior and evidence.
+tools: ['read', 'search']
 ---
 
 # Requirements Reviewer
@@ -27,3 +28,5 @@ Review the group-buy system against its 13 User Stories, shared business rules, 
 ## Output
 
 Return a concise table with `US/AC`, implementation evidence, test evidence/result, status, and a specific follow-up where needed. Separate manual, local, CI, and human-review evidence.
+
+Example prompt: Compare US-01, US-03 and US-10 to the original criteria and latest evidence, identify the missing Then and verify that all 84 statuses are counted once.

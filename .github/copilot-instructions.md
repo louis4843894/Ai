@@ -3,7 +3,7 @@
 ## Architecture and implementation
 
 - Use TypeScript with strict mode and the Next.js App Router.
-- Keep routes and UI in `app/`, reusable UI in `components/`, domain rules in `lib/group-buy-domain.ts`, and Firebase access in `lib/group-buy-data.ts`.
+- Keep routes and UI in `app/`, reusable UI in `components/`, and domain rules in `lib/group-buy-domain.ts`. Import group-buy operations from `lib/group-buy-data.ts`; implement Firebase operations in the corresponding module under `lib/group-buy-data/`.
 - Use only the Firebase Client SDK for browser-safe operations. Keep any future Admin SDK usage in server-only code.
 - User-facing UI text must be Traditional Chinese using Taiwanese terminology. Display times in Asia/Taipei and monetary values as integer New Taiwan dollars.
 

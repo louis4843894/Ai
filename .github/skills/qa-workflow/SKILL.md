@@ -27,6 +27,8 @@ Run `npm run test:unit`; run Rules tests through the Firebase Emulator; run `npm
 
 Run `npm run verify:environment` before starting services. Use `npm run verify:group-buy` for all isolated Rules, integration and browser suites, and `npm run verify:acceptance` for the complete automated preflight. A failing command is a failing check. Keep suite results and AC-level evidence distinct.
 
+For a system regression, use the full preflight command and record each stage independently. If one stage blocks the chained command, run independent remaining checks so their actual outcomes are available. Record file count, case count, pass/fail/skip, duration, exit code and commit for every applicable suite; `npm run verify:capture -- verify:group-buy` saves a sanitized summary.
+
 ## Safety
 
 Use the configured emulator/demo project for tests; never use live production data or `.env.local` values in test output. Do not modify tests to weaken requirements.
