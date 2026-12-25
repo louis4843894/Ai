@@ -98,6 +98,27 @@ export function isValidPrice(price: number): boolean {
   return Number.isSafeInteger(price) && price >= 0;
 }
 
+export function isValidProductLabel(value: string): boolean {
+  return value.trim().length > 0;
+}
+
+export function productLabelKey(value: string): string {
+  return value.trim().toLowerCase();
+}
+
+// Callers handle missing variants separately so their existing error messages stay specific.
+export function areProductVariantsValid(variants: ReadonlyArray<{ name: string; price: number }>): boolean {
+  const names = new Set<string>();
+  for (const variant of variants) {
+    const key = productLabelKey(variant.name);
+    if (!isValidProductLabel(variant.name) || !isValidPrice(variant.price) || names.has(key)) {
+      return false;
+    }
+    names.add(key);
+  }
+  return true;
+}
+
 export function isValidQuantity(quantity: number): boolean {
   return Number.isSafeInteger(quantity) && quantity > 0;
 }

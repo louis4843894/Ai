@@ -1,13 +1,16 @@
 import { describe, expect, it } from "vitest";
 import {
+  areProductVariantsValid,
   calculateOrderTotal,
   calculateSubtotal,
   createCsv,
   getEffectiveGroupStatus,
   isRegistrationOpen,
   isValidPrice,
+  isValidProductLabel,
   mergeCartItems,
   parseTaiwanDateTimeInput,
+  productLabelKey,
   summarizePurchases,
   toTaiwanDateTimeInput,
   type TimestampValue,
@@ -59,6 +62,20 @@ describe("group-buy domain rules", () => {
     expect(isValidPrice(Number.MAX_SAFE_INTEGER + 1)).toBe(false);
     expect(isValidPrice(Number.NaN)).toBe(false);
     expect(isValidPrice(Number.POSITIVE_INFINITY)).toBe(false);
+  });
+
+  it("US-03 AC03/AC04: validates trimmed product and variant names and integer prices", () => {
+    expect(isValidProductLabel(" \t ")).toBe(false);
+    expect(isValidProductLabel(" 紅茶 ")).toBe(true);
+    expect(productLabelKey(" Large ")).toBe("large");
+    expect(areProductVariantsValid([
+      { name: "大杯", price: 0 }, { name: "Small", price: Number.MAX_SAFE_INTEGER },
+    ])).toBe(true);
+    expect(areProductVariantsValid([{ name: " ", price: 80 }])).toBe(false);
+    expect(areProductVariantsValid([{ name: "Large", price: 80 }, { name: " large ", price: 50 }])).toBe(false);
+    for (const price of [-1, 1.5, NaN, Infinity, Number.MAX_SAFE_INTEGER + 1]) {
+      expect(areProductVariantsValid([{ name: "大杯", price }])).toBe(false);
+    }
   });
 
   it("rejects fractional and non-positive quantities", () => {

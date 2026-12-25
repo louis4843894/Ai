@@ -21,9 +21,12 @@ import {
 } from "firebase/firestore/pipelines";
 import { db, storage } from "@/lib/firebase";
 import {
+  areProductVariantsValid,
   calculateSubtotal,
   isRegistrationOpen,
+  isValidProductLabel,
   mergeCartItems,
+  productLabelKey,
   type CartItem,
   type Group,
   type GroupStatus,
@@ -345,13 +348,9 @@ export async function saveProduct(
 ): Promise<string> {
   const firestore = requireDb();
   const name = input.name.trim();
-  if (!name) throw new Error("請填寫商品名稱。");
+  if (!isValidProductLabel(name)) throw new Error("請填寫商品名稱。");
   if (input.variants.length === 0) throw new Error("每項商品至少需要一個規格。");
-  const normalizedNames = input.variants.map((variant) => variant.name.trim().toLowerCase());
-  if (
-    input.variants.some((variant) => !variant.name.trim() || !Number.isSafeInteger(variant.price) || variant.price < 0) ||
-    new Set(normalizedNames).size !== normalizedNames.length
-  ) {
+  if (!areProductVariantsValid(input.variants)) {
     throw new Error("規格名稱不可空白或重複，價格須為大於或等於零的整數。");
   }
 
@@ -451,25 +450,14 @@ export async function importDraftProducts(
   let variantCount = 0;
   const importEntries = await Promise.all(products.map(async (product) => {
     const name = product.name.trim();
-    const normalizedName = name.toLowerCase();
-    if (!name || productNames.has(normalizedName)) throw new Error("匯入商品名稱不可空白或重複。");
+    const normalizedName = productLabelKey(name);
+    if (!isValidProductLabel(name) || productNames.has(normalizedName)) throw new Error("匯入商品名稱不可空白或重複。");
     productNames.add(normalizedName);
     if (product.variants.length === 0) throw new Error("每項匯入商品至少需要一個規格。");
-    const variantNames = new Set<string>();
-    for (const variant of product.variants) {
-      const variantName = variant.name.trim();
-      const normalizedName = variantName.toLowerCase();
-      if (
-        !variantName ||
-        variantNames.has(normalizedName) ||
-        !Number.isSafeInteger(variant.price) ||
-        variant.price < 0
-      ) {
-        throw new Error("匯入規格名稱不可空白或重複，價格須為大於或等於零的整數。");
-      }
-      variantNames.add(normalizedName);
-      variantCount += 1;
+    if (!areProductVariantsValid(product.variants)) {
+      throw new Error("匯入規格名稱不可空白或重複，價格須為大於或等於零的整數。");
     }
+    variantCount += product.variants.length;
     return { product, productRef: doc(productCollection, await createProductDocumentId(name)) };
   }));
 

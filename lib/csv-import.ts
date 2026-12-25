@@ -1,3 +1,5 @@
+import { isValidPrice, isValidProductLabel, productLabelKey } from "./group-buy-domain";
+
 export interface CsvImportError {
   row: number;
   field: string;
@@ -166,22 +168,22 @@ export function parseProductCsv(csv: string): CsvImportPreview {
     const variantName = rawVariantName.trim();
     const priceText = rawPrice.trim();
 
-    if (!productName) {
+    if (!isValidProductLabel(productName)) {
       errors.push({ row: rowNumber, field: "商品名稱", reason: "商品名稱不可空白。" });
     }
-    if (!variantName) {
+    if (!isValidProductLabel(variantName)) {
       errors.push({ row: rowNumber, field: "規格名稱", reason: "規格名稱不可空白。" });
     }
 
     const price = Number(priceText);
-    if (!/^\d+$/.test(priceText) || !Number.isSafeInteger(price)) {
+    if (!/^\d+$/.test(priceText) || !isValidPrice(price)) {
       errors.push({ row: rowNumber, field: "價格", reason: "價格必須是大於或等於零的整數。" });
       return;
     }
 
-    if (!productName || !variantName || !Number.isSafeInteger(price) || price < 0) return;
+    if (!isValidProductLabel(productName) || !isValidProductLabel(variantName)) return;
 
-    const normalizedVariantName = variantName.toLowerCase();
+    const normalizedVariantName = productLabelKey(variantName);
     const namesForProduct = variantNames.get(productName) ?? new Set<string>();
     if (namesForProduct.has(normalizedVariantName)) {
       errors.push({
