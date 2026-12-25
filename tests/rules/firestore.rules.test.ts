@@ -456,6 +456,11 @@ describe("Firestore authorization rules", () => {
     const db = testEnvironment.authenticatedContext(ownerUid).firestore();
     const groupRef = doc(db, "groups", groupId);
     const publicRef = doc(db, "publicGroups", groupId);
+    const earlyOrdered = writeBatch(db);
+    earlyOrdered.update(groupRef, { status: "ordered", orderEta: "下週三", orderedAt: serverTimestamp(), updatedAt: serverTimestamp() });
+    earlyOrdered.update(publicRef, { status: "ordered", orderEta: "下週三", updatedAt: serverTimestamp() });
+    await assertFails(earlyOrdered.commit());
+    expect((await getDoc(groupRef)).data()?.status).toBe("open");
     await assertFails(updateDoc(groupRef, { status: "closed", updatedAt: serverTimestamp() }));
     const close = writeBatch(db);
     close.update(groupRef, { status: "closed", updatedAt: serverTimestamp() });
@@ -476,5 +481,15 @@ describe("Firestore authorization rules", () => {
     expect(privateData).toMatchObject({ status: "ordered", orderEta: "下週三", progressMessage: "店家確認" });
     expect(privateData?.orderedAt.toMillis()).toBe(privateData?.updatedAt.toMillis());
     expect((await getDoc(publicRef)).data()).toMatchObject({ status: "ordered", orderEta: "下週三", progressMessage: "店家確認" });
+    // An unpaired progress write fails; retry with both mirrors preserves the original ordered event.
+    await assertFails(updateDoc(groupRef, { progressMessage: "未同步", updatedAt: serverTimestamp() }));
+    expect((await getDoc(groupRef)).data()?.progressMessage).toBe("店家確認");
+    const retry = writeBatch(db);
+    retry.update(groupRef, { progressMessage: "可取貨", updatedAt: serverTimestamp() });
+    retry.update(publicRef, { progressMessage: "可取貨", updatedAt: serverTimestamp() });
+    await assertSucceeds(retry.commit());
+    const updated = (await getDoc(groupRef)).data();
+    expect(updated).toMatchObject({ status: "ordered", progressMessage: "可取貨" });
+    expect(updated?.orderedAt.toMillis()).toBe(privateData?.orderedAt.toMillis());
   });
 });

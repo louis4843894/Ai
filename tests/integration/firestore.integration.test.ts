@@ -25,6 +25,7 @@ let groupId: string;
 let ownerUid: string;
 let orderNumber: string;
 let activeOrderTokens = new Set<string>();
+let activeReservationNumbers = new Set<string>();
 
 let testEnvironment: RulesTestEnvironment;
 type TestFirestore = ReturnType<
@@ -38,6 +39,7 @@ function orderBatch(
   itemValues = { unitPrice: 80, quantity: 2, subtotal: 160 },
 ) {
   activeOrderTokens.add(token);
+  activeReservationNumbers.add(orderNumber);
   const batch = writeBatch(db);
   batch.set(doc(db, "orderNumberReservations", orderNumber), {
     groupId,
@@ -159,17 +161,16 @@ async function cleanupTestData() {
       await deleteDoc(orderRef);
     }
 
-    const reservationRef = doc(db, "orderNumberReservations", orderNumber);
-    const reservationSnapshot = await getDoc(reservationRef);
-    if (reservationSnapshot.exists()) {
-      const reservation = reservationSnapshot.data();
-      if (
-        reservation.groupId !== groupId ||
-        !activeOrderTokens.has(reservation.orderToken)
-      ) {
-        throw new Error("Refusing to clean a reservation without matching test ownership.");
+    for (const number of activeReservationNumbers) {
+      const reservationRef = doc(db, "orderNumberReservations", number);
+      const reservationSnapshot = await getDoc(reservationRef);
+      if (reservationSnapshot.exists()) {
+        const reservation = reservationSnapshot.data();
+        if (reservation.groupId !== groupId || !activeOrderTokens.has(reservation.orderToken)) {
+          throw new Error("Refusing to clean a reservation without matching test ownership.");
+        }
+        await deleteDoc(reservationRef);
       }
-      await deleteDoc(reservationRef);
     }
 
     const productRef = doc(db, "groups", groupId, "products", "tea");
@@ -213,6 +214,7 @@ beforeEach(async () => {
   ownerUid = `owner-${runId}`;
   orderNumber = `GB-${crypto.randomUUID().replaceAll("-", "").toUpperCase()}`;
   activeOrderTokens = new Set();
+  activeReservationNumbers = new Set();
   await seedOpenGroup();
 });
 
@@ -327,6 +329,77 @@ describe("Firestore order integration", () => {
     await assertFails(forged.commit());
     expect((await getDoc(ref)).data()?.version).toBe(2);
     expect((await getDoc(itemRef)).data()).toMatchObject({ unitPrice: 80, quantity: 3, subtotal: 240 });
+  });
+
+  it("US-02 AC05: refuses order creation when the private group is a draft even with a stale public mirror", async () => {
+    await seedDraftGroup();
+    const guestDb = testEnvironment.unauthenticatedContext().firestore();
+    const token = crypto.randomUUID().replaceAll("-", "");
+    await assertFails(orderBatch(guestDb, token).commit());
+    await testEnvironment.withSecurityRulesDisabled(async (context) => {
+      const db = context.firestore();
+      expect((await getDoc(doc(db, "groups", groupId, "orders", token))).exists()).toBe(false);
+      expect((await getDoc(doc(db, "orderNumberReservations", orderNumber))).exists()).toBe(false);
+    });
+  });
+
+  it("US-08 AC06/US-10 AC03/AC05: closing races with submission, then all later writes are rejected", async () => {
+    const guestDb = testEnvironment.unauthenticatedContext().firestore();
+    const ownerDb = testEnvironment.authenticatedContext(ownerUid).firestore();
+    const existingToken = crypto.randomUUID().replaceAll("-", "");
+    await assertSucceeds(orderBatch(guestDb, existingToken).commit());
+    orderNumber = `GB-${crypto.randomUUID().replaceAll("-", "").toUpperCase()}`;
+    const token = crypto.randomUUID().replaceAll("-", "");
+    const groupRef = doc(ownerDb, "groups", groupId);
+    const close = writeBatch(ownerDb);
+    close.update(groupRef, { status: "closed", updatedAt: serverTimestamp() });
+    close.update(doc(ownerDb, "publicGroups", groupId), { status: "closed", updatedAt: serverTimestamp() });
+    const [submitted, closed] = await Promise.allSettled([orderBatch(guestDb, token).commit(), close.commit()]);
+    expect(closed.status).toBe("fulfilled");
+    const closedGroup = (await getDoc(groupRef)).data();
+    expect(closedGroup?.status).toBe("closed");
+    const accepted = await getDoc(doc(guestDb, "groups", groupId, "orders", token));
+    expect(accepted.exists()).toBe(submitted.status === "fulfilled");
+    if (accepted.exists()) {
+      expect(accepted.data().createdAt.toMillis()).toBeLessThanOrEqual(closedGroup?.updatedAt.toMillis());
+    }
+    const existingOrder = doc(guestDb, "groups", groupId, "orders", existingToken);
+    await assertFails(updateDoc(existingOrder, { name: "截止後修改", searchName: "截止後修改", version: 2, updatedAt: serverTimestamp() }));
+    await assertFails(updateDoc(existingOrder, { status: "cancelled", version: 2, updatedAt: serverTimestamp() }));
+    expect((await getDoc(existingOrder)).data()).toMatchObject({ name: "整合測試團員", status: "active", version: 1 });
+    orderNumber = `GB-${crypto.randomUUID().replaceAll("-", "").toUpperCase()}`;
+    const later = crypto.randomUUID().replaceAll("-", "");
+    await assertFails(orderBatch(guestDb, later).commit());
+    expect((await getDoc(doc(guestDb, "groups", groupId, "orders", later))).exists()).toBe(false);
+    await testEnvironment.withSecurityRulesDisabled(async (context) => {
+      expect((await getDoc(doc(context.firestore(), "orderNumberReservations", orderNumber))).exists()).toBe(false);
+    });
+  });
+
+  it("US-10 AC03: once the trusted clock reaches deadline, create, edit and cancellation remain unchanged", async () => {
+    const guestDb = testEnvironment.unauthenticatedContext().firestore();
+    const token = crypto.randomUUID().replaceAll("-", "");
+    await assertSucceeds(orderBatch(guestDb, token).commit());
+    await testEnvironment.withSecurityRulesDisabled(async (context) => {
+      const db = context.firestore();
+      const deadline = Timestamp.fromMillis(Date.now() - 1_000);
+      const clock = writeBatch(db);
+      clock.update(doc(db, "groups", groupId), { deadline });
+      clock.update(doc(db, "publicGroups", groupId), { deadline });
+      await clock.commit();
+    });
+    const current = doc(guestDb, "groups", groupId, "orders", token);
+    const prior = (await getDoc(current)).data();
+    await assertFails(updateDoc(current, { name: "逾期修改", searchName: "逾期修改", version: 2, updatedAt: serverTimestamp() }));
+    await assertFails(updateDoc(current, { status: "cancelled", version: 2, updatedAt: serverTimestamp() }));
+    expect((await getDoc(current)).data()).toEqual(prior);
+    orderNumber = `GB-${crypto.randomUUID().replaceAll("-", "").toUpperCase()}`;
+    const next = crypto.randomUUID().replaceAll("-", "");
+    await assertFails(orderBatch(guestDb, next).commit());
+    expect((await getDoc(doc(guestDb, "groups", groupId, "orders", next))).exists()).toBe(false);
+    await testEnvironment.withSecurityRulesDisabled(async (context) => {
+      expect((await getDoc(doc(context.firestore(), "orderNumberReservations", orderNumber))).exists()).toBe(false);
+    });
   });
 
   it("rejects an invalid product import batch without partial writes", async () => {
