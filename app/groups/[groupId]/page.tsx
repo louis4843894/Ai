@@ -442,8 +442,8 @@ function GroupManagementContent() {
             effectiveStatus={effectiveStatus} groupStatus={group.status} summary={summary} busy={busy}
             exportPurchaseCsv={exportPurchaseCsv} exportOrderCsv={exportOrderCsv}
             onClose={() => {
-              if (window.confirm("?????????????????????????")) {
-                void runAction(() => closeGroup(groupId, user!.uid), "??????");
+              if (window.confirm("結單後團員將無法新增、修改或取消訂單，確定結單嗎？")) {
+                void runAction(() => closeGroup(groupId, user!.uid), "團購已結單。");
               }
             }}
           />
