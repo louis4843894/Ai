@@ -7,3 +7,23 @@ This version has breaking changes — APIs, conventions, and file structure may 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->
+
+# Group Buy Project Guidance
+
+- Keep the Next.js App Router UI in `app/`, shared UI in `components/`, domain logic in `lib/group-buy-domain.ts`, and Firebase access in `lib/group-buy-data.ts`.
+- Preserve TypeScript `strict` mode. Do not introduce `any`, privileged server credentials, or Firebase Admin SDK access in browser code.
+- The only permitted Firebase project is `ai-deta-464d4`. Use the Firebase Emulator for tests; never use production data for routine validation.
+- Enforce ownership, registration deadlines, order-token privacy, and order-number uniqueness in Firestore Security Rules and atomic writes, not only in UI code.
+- Keep user-facing text in Traditional Chinese using Taiwanese terminology. Preserve Asia/Taipei time display and integer New Taiwan dollar calculations.
+- Never read, print, commit, or copy `.env.local` or service-account credentials. Do not commit, push, open a PR, merge, or deploy unless the user explicitly authorizes that specific action.
+- Before claiming a check passed, run it and report its actual result. Distinguish files created, tests written, tests run, and tests passed.
+- Read the installed Next.js guide under `node_modules/next/dist/docs/` before changing Next.js APIs or configuration.
+- Prefer focused tests for the changed behavior. Run `npm run lint`, `npm run typecheck`, `npm run test:unit`, `npm run test:rules`, `npm run test:e2e`, and `npm run build` when applicable.

@@ -1,4 +1,3 @@
-import { Timestamp } from "firebase/firestore";
 import { describe, expect, it } from "vitest";
 import {
   calculateOrderTotal,
@@ -6,16 +5,36 @@ import {
   createCsv,
   getEffectiveGroupStatus,
   isRegistrationOpen,
+  isValidPrice,
   mergeCartItems,
+  parseTaiwanDateTimeInput,
   summarizePurchases,
+  toTaiwanDateTimeInput,
+  type TimestampValue,
 } from "./group-buy-domain";
+
+function timestampValue(milliseconds: number): TimestampValue {
+  return {
+    toMillis: () => milliseconds,
+    toDate: () => new Date(milliseconds),
+  };
+}
 
 describe("group-buy domain rules", () => {
   it("uses the deadline boundary as closed", () => {
-    const group = { status: "open" as const, deadline: Timestamp.fromMillis(1000) };
+    const group = { status: "open" as const, deadline: timestampValue(1000) };
     expect(isRegistrationOpen(group, 999)).toBe(true);
     expect(isRegistrationOpen(group, 1000)).toBe(false);
     expect(getEffectiveGroupStatus(group, 1000)).toBe("closed");
+  });
+
+  it("round-trips Taiwan local deadlines and rejects normalized invalid dates", () => {
+    const parsed = parseTaiwanDateTimeInput("2026-02-28T23:59");
+    const timestamp = timestampValue(parsed.getTime());
+    expect(toTaiwanDateTimeInput(timestamp)).toBe("2026-02-28T23:59");
+    expect(parsed.toISOString()).toBe("2026-02-28T15:59:00.000Z");
+    expect(() => parseTaiwanDateTimeInput("2026-02-31T12:00")).toThrow("有效的截止時間");
+    expect(() => parseTaiwanDateTimeInput("2026-02-28")).toThrow("有效的截止時間");
   });
 
   it("merges repeated variants and computes integer subtotals", () => {
@@ -24,14 +43,49 @@ describe("group-buy domain rules", () => {
       { productId: "tea", variantId: "large", quantity: 1 },
       { productId: "tea", variantId: "small", quantity: 1 },
     ]);
-    expect(items).toHaveLength(2);
-    expect(items[0].quantity).toBe(3);
+    expect(items).toEqual([
+      { productId: "tea", variantId: "large", quantity: 3 },
+      { productId: "tea", variantId: "small", quantity: 1 },
+    ]);
     expect(calculateSubtotal(80, 3)).toBe(240);
+  });
+
+  it("accepts only non-negative safe integer prices", () => {
+    expect(isValidPrice(0)).toBe(true);
+    expect(isValidPrice(80)).toBe(true);
+    expect(isValidPrice(Number.MAX_SAFE_INTEGER)).toBe(true);
+    expect(isValidPrice(-1)).toBe(false);
+    expect(isValidPrice(1.5)).toBe(false);
+    expect(isValidPrice(Number.MAX_SAFE_INTEGER + 1)).toBe(false);
+    expect(isValidPrice(Number.NaN)).toBe(false);
+    expect(isValidPrice(Number.POSITIVE_INFINITY)).toBe(false);
   });
 
   it("rejects fractional and non-positive quantities", () => {
     expect(() => mergeCartItems([{ productId: "tea", variantId: "large", quantity: 0 }])).toThrow();
     expect(() => calculateSubtotal(80, 1.5)).toThrow();
+    expect(() => calculateSubtotal(Number.MAX_SAFE_INTEGER, 2)).toThrow("可計算範圍");
+  });
+
+  it("rejects totals that exceed JavaScript safe integer precision", () => {
+    const item = (id: string, quantity: number) => ({
+      id,
+      productId: "tea",
+      productName: "紅茶",
+      variantId: "large",
+      variantName: "大瓶",
+      unitPrice: 1,
+      quantity,
+      subtotal: quantity,
+    });
+    expect(() => calculateOrderTotal([
+      item("large", Number.MAX_SAFE_INTEGER),
+      item("small", 1),
+    ])).toThrow("可計算範圍");
+    expect(() => summarizePurchases([{
+      order: { status: "active" as const },
+      items: [item("one", Number.MAX_SAFE_INTEGER), item("two", 1)],
+    }])).toThrow("可計算範圍");
   });
 
   it("excludes cancelled orders from purchase summaries", () => {

@@ -6,21 +6,23 @@ The planned product is a group-buying system: an organizer creates a group and s
 
 ## Technology Stack and Current Status
 
-The repository currently contains an early Next.js application, not the completed group-buying workflow.
+The repository implements the MVP workflow through US-13, with live Firebase and emulator checks still requiring a compatible local runtime.
 
 | Area | Present in the repository | Status |
 |---|---|---|
-| Web application | Next.js `16.4.3`, React `19.3.0`, TypeScript `5`, Tailwind CSS `4` | Configured |
+| Web application | Next.js `16.5.3`, React `19.3.0`, TypeScript `5.9.3`, Tailwind CSS `4` | Configured |
 | Routing/rendering | Next.js App Router under `app/` | Configured |
 | Authentication | Firebase Authentication Client SDK; email/password and Google popup flows are present | Implemented on the sign-in/profile page |
-| Database | Firebase Cloud Firestore Client SDK and `firestore.rules` | User profile read/write only; groups and orders are not implemented |
-| Server-side Firebase | No Firebase Admin SDK dependency or server-side Firebase data layer found | Planned / not configured |
+| Database | Firebase Cloud Firestore Client SDK and `firestore.rules` | Groups, products, public mirrors, orders, snapshots, and authorization are implemented |
+| Server-side Firebase | No Firebase Admin SDK dependency or server-side Firebase data layer found | Client SDK plus trusted Security Rules and transactions are used |
 | Lint/build | ESLint `9`; package scripts `lint` and `build` | Configured |
-| Unit tests | Vitest dependency/configuration and `lib/profile-values.test.ts` | Configured; covers existing profile input normalization only |
-| E2E tests | Playwright configuration and `tests/e2e/registration-validation.spec.ts` | Configured; one local E2E test has passed |
-| CI | No GitHub Actions workflow found in this repository | Planned / not configured |
+| Unit tests | Vitest configuration and `lib/**/*.test.ts` | Covers profile normalization, domain rules, CSV parsing, and formula-safe export |
+| Rules tests | Firebase Emulator and `tests/rules/firestore.rules.test.ts` | Covers ownership, public/private isolation, deadlines, bearer credentials, unique reservations, and draft writes |
+| Integration tests | Firebase Emulator and `tests/integration/firestore.integration.test.ts` | Covers atomic reservation/order/item persistence, rollback, private reservation reads, and concurrent reservation collisions |
+| E2E tests | Playwright configuration and `tests/e2e/registration-validation.spec.ts` | Configured for browser-native registration validation |
+| CI | `.github/workflows/ci.yml` | Local workflow file configured for lint, typecheck, production audit, unit tests, rules tests, build, and E2E on Node 20; remote execution has not been verified |
 
-The implemented UI supports registration and sign-in with email/password or Google, profile display-name updates, and persistence of a user's profile. It does not currently implement group creation, shared-link ordering, totals, deadlines, or organizer order management.
+The implemented UI supports authentication, organizer group management, CSV import, public ordering, member order management, summaries, exports, deadline closure, and vendor-order progress.
 
 ## Folder Structure and Responsibilities
 
@@ -28,14 +30,15 @@ Current repository structure:
 
 | Path | Current responsibility |
 |---|---|
-| `app/` | App Router root layout, global styles, and the current sign-in/profile page |
+| `app/` | App Router pages for authentication, organizer management, public ordering, and member order management |
 | `components/` | Shared React components; currently contains the Firebase auth context/provider |
-| `lib/` | Shared infrastructure; currently contains Firebase Client SDK initialization |
+| `lib/` | Firebase initialization, domain rules, data access, CSV import parsing, and tests |
 | `public/` | Static assets |
 | `firestore.rules` | Firestore authorization rules |
+| `tests/rules/` | Firebase Emulator authorization tests |
 | `firebase.json`, `.firebaserc` | Firebase CLI configuration and selected project |
 
-There are no group domain, data-access, or E2E-test directories yet. Unit tests currently live beside pure profile-value helpers in `lib/`. As group features are implemented, keep route/UI code in `app/` and reusable UI in `components/`, business rules in domain modules, and Firebase reads/writes behind data-access modules under `lib/`. Create these modules when needed rather than putting business rules and database operations in page components.
+Keep route/UI code in `app/` and reusable UI in `components/`, business rules in domain modules, and Firebase reads/writes behind data-access modules under `lib/`. Do not place database operations or authorization decisions in page components.
 
 ## Authentication and Firebase SDK Boundaries
 
@@ -47,39 +50,35 @@ There are no group domain, data-access, or E2E-test directories yet. Unit tests 
 
 ## Current Data Model, Ownership, and Access Control
 
-The only implemented Firestore document is `users/{userId}`. The current page writes fields including `uid`, `displayName`, `email`, and timestamps (`createdAt`/`updatedAt`). The rules allow an authenticated user to read their own user document and create/update it only when its `uid` matches their auth UID and `displayName` is a string no longer than 50 characters. Deletion is denied. All other documents are denied by the catch-all rule.
-
-There is no group, membership, or order schema or corresponding access rules yet. Treat the following as requirements for that future model, not as existing collections or verified behavior:
-
-- Every group must have an explicit organizer/owner UID. Only that owner may create or manage the group.
-- Group membership must be represented and checked before a member can read or submit an order.
-- Every order must identify its group and submitting member. A member may create or update only their own order, and must not modify another member's order.
-- An organizer may review group totals and orders only for groups they own; one organizer must not manage another organizer's group.
-- Authorization must be enforced by Firestore Security Rules or a trusted server-side data-access boundary. UI visibility or disabled controls alone are not authorization.
-- Apply deadline checks at that trusted write boundary using a trusted time source; a client-side deadline check is insufficient. Verify both before-deadline acceptance and after-deadline rejection.
-- The exact collections, quantity limits, deadline behavior, and whether organizers can edit a member's submitted order remain to be designed and tested.
+- `users/{uid}` stores private profile fields and is readable/writable only by its owner.
+- `groups/{groupId}` stores organizer-only group metadata. Only the owner may manage it.
+- `groups/{groupId}/products/{productId}` and nested variants are public after publication, but draft-only writes are owner-only.
+- `groups/{groupId}/orders/{orderToken}` stores private order data. A random 128-bit token is the bearer credential; the human-readable order number is not an access credential.
+- `publicGroups/{groupId}` exposes only approved public fields and excludes owner UID and order data.
+- `orderNumberReservations/{orderNumber}` atomically reserves a separate, random display number; clients cannot read reservation documents.
+- Deadline checks use `request.time` in Security Rules. Order writes and updates are transactionally constrained to an open group.
+- Order updates use a version check to prevent stale clients from overwriting newer state.
+- CSV import revalidates draft status, ownership, data shape, and name conflicts inside a transaction. Deterministic product IDs make concurrent same-name imports conflict atomically.
 
 ## Testing Strategy
 
-Vitest is configured for unit testing. The initial unit suite covers the existing behavior only:
+Vitest is configured for unit testing:
 
 | Test file | Coverage |
 |---|---|
-| `lib/profile-values.test.ts` | Email trimming without case changes; profile display-name trimming including blank values; registration's existing `團購會員` fallback. Executed locally: 3 tests passed. |
+| `lib/profile-values.test.ts` | Email and display-name normalization |
+| `lib/group-buy-domain.test.ts` | Deadline boundary, totals, quantities, cancellation summaries, and CSV formula protection |
+| `lib/csv-import.test.ts` | UTF-8 CSV parsing, grouping, malformed input, row-specific validation, and non-negative safe-integer price boundaries |
 
-Playwright is configured to start the Next.js development server through `webServer`. `tests/e2e/registration-validation.spec.ts` visits the existing login/registration page, verifies its heading and sign-in controls, and checks that the browser rejects a password shorter than the page's existing six-character minimum. The E2E server receives placeholder Firebase Web configuration so the form can render; the test does not submit valid credentials or contact Firebase. This UI test does not verify Firebase authentication.
+Playwright is configured to start the Next.js development server through `webServer`. `tests/e2e/registration-validation.spec.ts` verifies browser-native registration validation without contacting Firebase.
 
-The E2E test was executed locally and passed using an installed Chrome browser. The Playwright-managed Chromium download was blocked by a DNS resolution failure in the current environment. On Windows, the config prefers an explicitly set `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH`, then checks standard Google Chrome install locations under `ProgramFiles`, `ProgramFiles(x86)`, and `LOCALAPPDATA`, and otherwise uses Playwright's default Chromium. On other platforms it uses an explicit path if set and otherwise defaults to Playwright Chromium.
-
-Latest local verification: `npm run typecheck` passed, `npm run lint` passed, `npm run test:unit` passed (3 tests), and `npm run test:e2e` passed (1 test using installed Chrome). `npm run build` was not run. The Playwright browser download was attempted but could not resolve `cdn.playwright.dev`; using the installed Chrome allowed the E2E test to run.
-
-No order, quantity, total, or deadline business logic exists in the current application, so those rules cannot yet be tested without inventing requirements. Add domain tests alongside the implementation once those requirements are defined. The following broader coverage remains planned:
+The configured CI runs the full verification set. Local verification must be reported separately for each command; a failed or unavailable check must not be described as passing.
 
 | Test type | Planned location | Required coverage |
 |---|---|---|
-| Unit | `lib/**/*.test.ts` | Once defined and implemented: order totals, quantity validation, deadline decisions, and data transformations |
-| E2E | `tests/e2e/*.spec.ts` | Login/authentication behavior, group creation, ordering through a shared link, organizer summaries, and persistence after page reload |
-| Authorization/rules | Planned; location and runner not configured | Use the Firebase Emulator to verify a member cannot modify another member's order, a user cannot manage another organizer's group, and deadline enforcement occurs at the trusted data-access boundary |
+| Unit | `lib/**/*.test.ts` | Domain rules, CSV parsing, and data transformations |
+| E2E | `tests/e2e/*.spec.ts` | Login/authentication, group creation, shared-link ordering, organizer summaries, and persistence |
+| Authorization/rules | `tests/rules/**/*.test.ts` | Ownership isolation, deadline enforcement, bearer credentials, and draft-only imports |
 
 ### Commands
 
@@ -87,8 +86,10 @@ These are the scripts currently declared in `package.json`:
 
 - `npm run lint` — configured (`eslint`).
 - `npm run build` — configured (`next build`).
-- `npm run typecheck` — configured (`tsc --noEmit`).
+- `npm run typecheck` — generates current Next.js route types, then runs `tsc --noEmit`.
 - `npm run test:unit` — configured (`vitest run`).
+- `npm run test:rules` — runs rules tests against the Firestore Emulator.
+- `npm run test:integration` — runs Firestore Emulator integration tests.
 - `npm run test:e2e` — configured (`playwright test`); Playwright starts the app server from its configuration.
 - `npm run dev` and `npm run start` — configured development and production server commands.
 
@@ -96,17 +97,19 @@ These are the scripts currently declared in `package.json`:
 
 ### Emulator and Live-Firebase Use
 
-Current unit tests are pure TypeScript and current E2E tests use only the page's browser-native validation; neither connects to Firebase or uses real user data. The proposed future strategy is Firebase Emulator for Firestore authorization tests and isolated live Firebase accounts/data only for later E2E flows that require real Firebase behavior. Emulator setup, authorization tests, and those account/data arrangements remain unconfigured.
+Unit tests are pure TypeScript. The current E2E case validates browser-native form behavior using placeholder Firebase configuration and does not submit credentials. Rules tests use the Firestore Emulator. Live E2E flows require isolated accounts and data before they can be enabled.
 
 ## GitHub Actions CI Requirements
 
-There is no workflow configured yet. Planned CI should run on pull requests and pushes to the repository's relevant branches and should:
+`.github/workflows/ci.yml` runs on pull requests and pushes and:
 
-1. Use a supported Node.js version and install the lockfile-defined dependencies with `npm ci`.
-2. Run lint, type checking, unit tests, the production build, and the configured E2E/authorization tests. Add scripts only when they invoke actual tools and checks.
-3. Use the Firebase Emulator for authorization tests. Later E2E tests may use only isolated live Firebase accounts and data, with secrets withheld from untrusted fork PRs.
+1. Uses Node.js 20 and installs lockfile-defined dependencies with `npm ci`.
+2. Runs lint, type checking, unit tests, rules tests, the production build, and E2E tests.
+3. Uses the Firebase Emulator for authorization tests. Later E2E tests may use only isolated live Firebase accounts and data, with secrets withheld from untrusted fork PRs.
 4. Require the relevant checks to pass before merge through repository branch protection.
 5. Store required CI credentials in GitHub Actions Secrets. Never expose secrets to untrusted fork pull requests; fork PR jobs must run without privileged credentials.
+
+The PR template asks reviewers to map changes and tests to User Story acceptance criteria, check negative and boundary cases, and list only checks that actually ran.
 
 ## Environment Variables and Test Data Safety
 
@@ -118,12 +121,13 @@ There is no workflow configured yet. Planned CI should run on pull requests and 
 
 ## Remaining Setup Tasks and Known Limitations
 
-1. Design and implement group, membership, order, totals, quantity, and deadline behavior and corresponding Firestore Rules.
-2. Extract business logic and data access from the current page into focused modules.
-3. Configure the Firebase Emulator and authorization tests; provision isolated live Firebase accounts/data before any later live E2E tests.
-4. Add unit tests for group totals, quantity rules, and deadline boundaries once those business requirements and logic exist; add Playwright and E2E tests.
-5. Add GitHub Actions workflows; configure branch protection and safe CI secrets.
-6. Confirm the Firestore product/edition and whether any pipeline API is available before adopting an edition-specific data-access requirement.
+1. Provision isolated live Firebase accounts and test data before live E2E flows.
+2. Configure branch protection so the CI checks are required before merge.
+3. Continue expanding E2E coverage for authentication, group creation, ordering, management, and CSV import.
+4. The data-access module currently uses Firestore pipeline queries. `firebase.json` declares the Enterprise edition locally, but the deployed edition/API availability was not independently verified; confirm it before release or replace those queries with a supported standard query path.
+5. Latest validation in the original OneDrive worktree passed 17 unit tests, 1 limited Playwright registration-validation test, lint, `next typegen` + strict typecheck, production build, and four production route-shell HTTP 200 probes. Firebase Emulator startup remains blocked by an OS read error in `node_modules/exegesis`; no Rules or integration case ran in this validation. Earlier temporary-copy results are historical and are not current-worktree passes. See `docs/acceptance-report.md` and `docs/acceptance-matrix.md`.
+6. `npm audit --omit=dev` reports 0 vulnerabilities; full `npm audit` has 15 findings (14 moderate, 1 high). The high `tar` advisories require a major-version remediation path; see `docs/acceptance-report.md` and `docs/final-cve-report.json`.
+7. The `requirements-reviewer`, `qa-reviewer`, and `architecture-reviewer` agent files and ten project skills exist locally; actual discovery/loading and successful triggering in the user's VS Code session have not been verified.
 
 ### Review of the “MANDATORY PIPELINE ARCHITECTURE” Instruction
 

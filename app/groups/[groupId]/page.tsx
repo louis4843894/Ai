@@ -6,8 +6,10 @@ import { useParams, useRouter } from "next/navigation";
 import { useAuth } from "@/components/auth-provider";
 import {
   closeGroup,
+  createProductDocumentId,
   deleteProduct,
   getOwnedGroup,
+  importDraftProducts,
   listOrdersWithItems,
   listProducts,
   markGroupOrdered,
@@ -19,6 +21,11 @@ import {
   removeProductImage,
   type GroupInput,
 } from "@/lib/group-buy-data";
+import {
+  createProductCsvTemplate,
+  parseProductCsv,
+  type CsvImportPreview,
+} from "@/lib/csv-import";
 import {
   calculateOrderTotal,
   createCsv,
@@ -85,6 +92,8 @@ function GroupManagementContent() {
   const [productImageUrl, setProductImageUrl] = useState("");
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [variants, setVariants] = useState<ProductFormVariant[]>([{ name: "單一規格", price: "0" }]);
+  const [importPreview, setImportPreview] = useState<CsvImportPreview | null>(null);
+  const [importFileName, setImportFileName] = useState("");
   const [orderSearch, setOrderSearch] = useState("");
   const [orderFilter, setOrderFilter] = useState<"all" | OrderStatus>("all");
   const [shareLink, setShareLink] = useState("");
@@ -143,10 +152,7 @@ function GroupManagementContent() {
     () => orders.filter(({ order }) => order.status === "active"),
     [orders],
   );
-  const groupTotal = activeOrders.reduce(
-    (total, entry) => total + calculateOrderTotal(entry.items),
-    0,
-  );
+  const groupTotal = calculateOrderTotal(activeOrders.flatMap((entry) => entry.items));
   const visibleOrders = orders.filter(({ order }) => {
     const matchesStatus = orderFilter === "all" || order.status === orderFilter;
     const term = orderSearch.trim().toLocaleLowerCase();
@@ -156,16 +162,23 @@ function GroupManagementContent() {
     return matchesStatus && matchesSearch;
   });
 
-  async function runAction(action: () => Promise<void>, successMessage: string) {
+  async function runAction(action: () => Promise<void>, successMessage?: string): Promise<boolean> {
     setBusy(true);
     setError("");
     setMessage("");
     try {
       await action();
-      await loadData();
-      setMessage(successMessage);
+      try {
+        await loadData();
+      } catch {
+        throw new Error("操作已完成，但重新載入團購資料失敗，請重新整理確認。");
+      }
+      if (successMessage) setMessage(successMessage);
+      return true;
     } catch (actionError) {
+      setMessage("");
       setError(actionError instanceof Error ? actionError.message : "操作失敗，請稍後重試。");
+      return false;
     } finally {
       setBusy(false);
     }
@@ -225,10 +238,55 @@ function GroupManagementContent() {
     setVariants([{ name: "單一規格", price: "0" }]);
   }
 
+  function downloadImportTemplate() {
+    const blob = new Blob([createProductCsvTemplate()], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "團購商品匯入範本.csv";
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  async function previewImport(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    setImportPreview(null);
+    setImportFileName(file?.name ?? "");
+    setError("");
+    setMessage("");
+    if (!file) return;
+    if (!file.name.toLocaleLowerCase().endsWith(".csv")) {
+      setError("請上傳 .csv 檔案。");
+      return;
+    }
+    try {
+      const bytes = await file.arrayBuffer();
+      const csv = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+      setImportPreview(parseProductCsv(csv));
+    } catch {
+      setError("CSV 無法解析或不是有效的 UTF-8 檔案，請重新上傳。");
+    }
+  }
+
+  async function confirmImport() {
+    if (!user || !importPreview || importPreview.errors.length > 0 || importPreview.products.length === 0) return;
+    let importedMessage = "";
+    const succeeded = await runAction(async () => {
+      const result = await importDraftProducts(groupId, user.uid, importPreview.products);
+      importedMessage = `已匯入 ${result.productCount} 項商品及 ${result.variantCount} 個規格。`;
+    });
+    if (succeeded || importedMessage) {
+      setImportPreview(null);
+      setImportFileName("");
+    }
+    if (importedMessage && !succeeded) setMessage(`${importedMessage}請重新整理頁面確認清單。`);
+    else if (importedMessage) setMessage(importedMessage);
+  }
+
   async function saveProductForm(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!user) return;
-    const id = productId || crypto.randomUUID().replaceAll("-", "");
+    const id = productId || await createProductDocumentId(productName);
     let uploadedImageUrl = "";
     let productSaved = false;
     let cleanupWarning = "";
@@ -239,7 +297,7 @@ function GroupManagementContent() {
       if (imageFile) uploadedImageUrl = await uploadProductImage(groupId, id, imageFile);
       const nextImageUrl = uploadedImageUrl || productImageUrl;
       await saveProduct(groupId, user.uid, {
-        id,
+        ...(productId ? { id: productId } : {}),
         name: productName,
         description: productDescription,
         imageUrl: nextImageUrl,
@@ -441,6 +499,65 @@ function GroupManagementContent() {
           </section>
 
           {isDraft && (
+            <section className="panel space-y-4">
+              <div>
+                <h2 className="text-xl font-bold">批次匯入商品</h2>
+                <p className="mt-1 text-sm text-slate-600">
+                  使用 UTF-8 CSV；每列代表一個規格，同名商品會在預覽中合併。
+                </p>
+              </div>
+              <button type="button" className="button-secondary" onClick={downloadImportTemplate}>
+                下載 CSV 範本
+              </button>
+              <div>
+                <label htmlFor="product-csv">上傳商品 CSV</label>
+                <input id="product-csv" type="file" accept=".csv,text/csv" onChange={(event) => void previewImport(event)} />
+              </div>
+              {importFileName && <p className="text-sm text-slate-600">已選擇：{importFileName}</p>}
+              {importPreview?.errors.length ? (
+                <div className="rounded-xl bg-red-50 p-4 text-sm text-red-900">
+                  <p className="font-bold">請修正以下資料後重新上傳：</p>
+                  <ul className="mt-2 list-disc space-y-1 pl-5">
+                    {importPreview.errors.map((item, index) => (
+                      <li key={`${item.row}-${item.field}-${index}`}>
+                        第 {item.row} 列／{item.field}：{item.reason}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : importPreview ? (
+                <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4">
+                  <p className="font-bold">
+                    預覽：{importPreview.products.length} 項商品、{importPreview.variantCount} 個規格
+                  </p>
+                  <div className="mt-3 space-y-3 text-sm">
+                    {importPreview.products.map((product) => (
+                      <div key={product.name}>
+                        <p className="font-semibold">{product.name}</p>
+                        <p className="mt-1 text-slate-700">
+                          {product.variants.map((variant) => `${variant.name}（${formatTwd(variant.price)}）`).join("、")}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                  <p className="mt-3 text-xs text-slate-600">確認前尚未寫入；確認後會一次建立所有商品與規格。</p>
+                  <div className="mt-4 flex flex-wrap gap-3">
+                    <button type="button" className="button-primary" disabled={busy} onClick={() => void confirmImport()}>
+                      確認匯入
+                    </button>
+                    <button type="button" className="button-secondary" disabled={busy} onClick={() => {
+                      setImportPreview(null);
+                      setImportFileName("");
+                    }}>
+                      取消
+                    </button>
+                  </div>
+                </div>
+              ) : null}
+            </section>
+          )}
+
+          {isDraft && (
             <form className="panel space-y-4" onSubmit={saveProductForm}>
               <div className="flex items-center justify-between gap-3">
                 <h2 className="text-xl font-bold">{productId ? "編輯商品" : "新增商品"}</h2>
@@ -590,6 +707,7 @@ function GroupManagementContent() {
           {(group.status === "closed" || group.status === "ordered") && (
             <form className="panel space-y-4" onSubmit={(event) => {
               event.preventDefault();
+              if (group.status === "closed" && !window.confirm("確認已向店家下單，並通知團員目前進度嗎？")) return;
               void runAction(
                 () => markGroupOrdered(groupId, user!.uid, orderEta, progressMessage),
                 "團購進度已更新。",

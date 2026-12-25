@@ -42,6 +42,18 @@ function PublicGroupContent() {
   const [now, setNow] = useState(0);
   const submissionToken = useRef<string | null>(null);
 
+  function getSubmissionToken(): string {
+    if (submissionToken.current) return submissionToken.current;
+    const storageKey = `group-buy-order-submission:${groupId}`;
+    const savedToken = window.sessionStorage.getItem(storageKey);
+    const token = savedToken && /^[0-9a-f]{32}$/.test(savedToken)
+      ? savedToken
+      : crypto.randomUUID().replaceAll("-", "");
+    window.sessionStorage.setItem(storageKey, token);
+    submissionToken.current = token;
+    return token;
+  }
+
   useEffect(() => {
     let active = true;
     Promise.all([getPublicGroup(groupId), listProducts(groupId)])
@@ -136,19 +148,20 @@ function PublicGroupContent() {
     setBusy(true);
     setError("");
     setMessage("");
-    submissionToken.current ??= crypto.randomUUID().replaceAll("-", "");
     try {
-      const result = await submitOrder(groupId, submissionToken.current, {
+      const token = getSubmissionToken();
+      const result = await submitOrder(groupId, token, {
         name,
         email,
         phone,
         note,
         items: cart,
       });
-      setOrderNumber(result.orderNumber);
-      setManageUrl(`/orders/${groupId}/${submissionToken.current}`);
-      setMessage("訂單已成功送出，請保存專屬管理連結。");
+      window.sessionStorage.removeItem(`group-buy-order-submission:${groupId}`);
       submissionToken.current = null;
+      setOrderNumber(result.orderNumber);
+      setManageUrl(`/orders/${groupId}/${token}`);
+      setMessage("訂單已成功送出，請保存專屬管理連結。");
     } catch (submitError) {
       setError(submitError instanceof Error ? submitError.message : "訂單送出失敗，請保留資料後重試。");
     } finally {

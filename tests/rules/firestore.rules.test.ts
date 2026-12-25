@@ -1,0 +1,399 @@
+import { readFileSync } from "node:fs";
+import {
+  assertFails,
+  assertSucceeds,
+  initializeTestEnvironment,
+  type RulesTestEnvironment,
+} from "@firebase/rules-unit-testing";
+import {
+  Timestamp,
+  collection,
+  deleteDoc,
+  doc,
+  getDocs,
+  getDoc,
+  serverTimestamp,
+  setDoc,
+  updateDoc,
+  writeBatch,
+} from "firebase/firestore";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+
+const projectId = "demo-group-buy";
+const rules = readFileSync("firestore.rules", "utf8");
+const runId = crypto.randomUUID();
+
+let groupId: string;
+let ownerUid: string;
+let token: string;
+let otherToken: string;
+let reservationNumbers: string[] = [];
+let orderTokens: string[] = [];
+let testEnvironment: RulesTestEnvironment;
+
+function groupData(
+  status: "draft" | "open" | "closed" | "ordered",
+  deadline: Timestamp,
+) {
+  const now = Timestamp.now();
+  return {
+    ownerUid,
+    name: "測試團購",
+    description: "測試說明",
+    deadline,
+    pickupInfo: "測試取貨",
+    contactInfo: "owner@example.test",
+    status,
+    orderEta: "",
+    progressMessage: "",
+    createdAt: now,
+    updatedAt: now,
+  };
+}
+
+function publicGroupData(status: "open" | "closed" | "ordered", deadline: Timestamp) {
+  const now = Timestamp.now();
+  return {
+    name: "測試團購",
+    description: "測試說明",
+    deadline,
+    pickupInfo: "測試取貨",
+    contactInfo: "owner@example.test",
+    status,
+    orderEta: "",
+    progressMessage: "",
+    updatedAt: now,
+  };
+}
+
+async function seedPublishedGroup(deadline: Timestamp) {
+  await testEnvironment.withSecurityRulesDisabled(async (context) => {
+    const db = context.firestore();
+    const batch = writeBatch(db);
+    batch.set(doc(db, "groups", groupId), groupData("open", deadline));
+    batch.set(doc(db, "publicGroups", groupId), publicGroupData("open", deadline));
+    batch.set(doc(db, "groups", groupId, "products", "product-1"), {
+      name: "紅茶",
+      description: "",
+      imageUrl: "",
+      createdAt: Timestamp.now(),
+      updatedAt: Timestamp.now(),
+    });
+    batch.set(doc(db, "groups", groupId, "products", "product-1", "variants", "variant-1"), {
+      name: "大杯",
+      price: 80,
+      createdAt: Timestamp.now(),
+      updatedAt: Timestamp.now(),
+    });
+    await batch.commit();
+  });
+}
+
+function makeOrderNumber(): string {
+  const number = `GB-${crypto.randomUUID().replaceAll("-", "").toUpperCase()}`;
+  reservationNumbers.push(number);
+  return number;
+}
+
+async function cleanupTestData() {
+  await testEnvironment.withSecurityRulesDisabled(async (context) => {
+    const db = context.firestore();
+    const groupRef = doc(db, "groups", groupId);
+    const groupSnapshot = await getDoc(groupRef);
+    if (!groupSnapshot.exists()) return;
+    if (
+      groupSnapshot.data().ownerUid !== ownerUid ||
+      !groupId.startsWith(`group-${runId}-`)
+    ) {
+      throw new Error("Refusing to clean Rules-test data without matching owner and test-run ID.");
+    }
+
+    for (const orderToken of orderTokens) {
+      const orderRef = doc(db, "groups", groupId, "orders", orderToken);
+      const orderSnapshot = await getDoc(orderRef);
+      if (!orderSnapshot.exists()) continue;
+      if (orderSnapshot.data().groupId !== groupId || orderSnapshot.data().note !== runId) {
+        throw new Error("Refusing to clean an order without matching group and test-run ID.");
+      }
+      const items = await getDocs(collection(orderRef, "items"));
+      for (const item of items.docs) {
+        if (item.data().groupId !== groupId) {
+          throw new Error("Refusing to clean an order item outside the test group.");
+        }
+        await deleteDoc(item.ref);
+      }
+      await deleteDoc(orderRef);
+    }
+
+    for (const number of reservationNumbers) {
+      const reservationRef = doc(db, "orderNumberReservations", number);
+      const reservationSnapshot = await getDoc(reservationRef);
+      if (!reservationSnapshot.exists()) continue;
+      const reservation = reservationSnapshot.data();
+      if (
+        reservation.groupId !== groupId ||
+        !orderTokens.includes(reservation.orderToken)
+      ) {
+        throw new Error("Refusing to clean a reservation without matching test ownership.");
+      }
+      await deleteDoc(reservationRef);
+    }
+
+    const products = await getDocs(collection(groupRef, "products"));
+    for (const product of products.docs) {
+      if (product.data().name !== "紅茶") {
+        throw new Error("Refusing to clean a product not created by this Rules test.");
+      }
+      const variants = await getDocs(collection(product.ref, "variants"));
+      for (const variant of variants.docs) {
+        if (variant.data().name !== "大杯" || variant.data().price !== 80) {
+          throw new Error("Refusing to clean a variant not created by this Rules test.");
+        }
+        await deleteDoc(variant.ref);
+      }
+      await deleteDoc(product.ref);
+    }
+
+    const publicRef = doc(db, "publicGroups", groupId);
+    const publicSnapshot = await getDoc(publicRef);
+    if (publicSnapshot.exists()) {
+      if (publicSnapshot.data().name !== groupSnapshot.data().name) {
+        throw new Error("Refusing to clean a public mirror that does not match the test group.");
+      }
+      await deleteDoc(publicRef);
+    }
+    await deleteDoc(groupRef);
+  });
+}
+
+beforeAll(async () => {
+  testEnvironment = await initializeTestEnvironment({
+    projectId,
+    firestore: { rules },
+  });
+});
+
+beforeEach(async () => {
+  groupId = `group-${runId}-${crypto.randomUUID()}`;
+  ownerUid = `owner-${runId}`;
+  token = crypto.randomUUID().replaceAll("-", "");
+  otherToken = crypto.randomUUID().replaceAll("-", "");
+  reservationNumbers = [];
+  orderTokens = [];
+});
+
+afterEach(async () => {
+  await cleanupTestData();
+});
+
+afterAll(async () => {
+  await testEnvironment.cleanup();
+});
+
+describe("Firestore authorization rules", () => {
+  it("allows only the organizer to read private group data", async () => {
+    await seedPublishedGroup(Timestamp.fromMillis(Date.now() + 60_000));
+    const ownerDb = testEnvironment.authenticatedContext(ownerUid).firestore();
+    const otherDb = testEnvironment.authenticatedContext(`${ownerUid}-other`).firestore();
+    const guestDb = testEnvironment.unauthenticatedContext().firestore();
+
+    await assertSucceeds(getDoc(doc(ownerDb, "groups", groupId)));
+    await assertFails(getDoc(doc(otherDb, "groups", groupId)));
+    await assertFails(getDoc(doc(guestDb, "groups", groupId)));
+    await assertSucceeds(getDoc(doc(guestDb, "publicGroups", groupId)));
+  });
+
+  it("prevents another organizer or member from updating a group", async () => {
+    await seedPublishedGroup(Timestamp.fromMillis(Date.now() + 60_000));
+    const otherDb = testEnvironment.authenticatedContext(`${ownerUid}-other`).firestore();
+    const memberDb = testEnvironment.authenticatedContext(`${ownerUid}-member`).firestore();
+
+    await assertFails(setDoc(doc(otherDb, "groups", groupId), {
+      ...groupData("open", Timestamp.fromMillis(Date.now() + 60_000)),
+      description: "未授權修改",
+    }));
+    await assertFails(updateDoc(doc(memberDb, "groups", groupId), {
+      status: "closed",
+      updatedAt: serverTimestamp(),
+    }));
+  });
+
+  it("accepts an order and item only before the trusted deadline", async () => {
+    await seedPublishedGroup(Timestamp.fromMillis(Date.now() + 60_000));
+    const guestDb = testEnvironment.unauthenticatedContext().firestore();
+    const batch = writeBatch(guestDb);
+    const orderNumber = makeOrderNumber();
+    orderTokens.push(token);
+    batch.set(doc(guestDb, "orderNumberReservations", orderNumber), {
+      groupId,
+      orderToken: token,
+      createdAt: serverTimestamp(),
+    });
+    batch.set(doc(guestDb, "groups", groupId, "orders", token), {
+      groupId,
+      orderNumber,
+      name: "甲",
+      email: "member@example.test",
+      phone: "",
+      note: runId,
+      searchName: "甲",
+      status: "active",
+      version: 1,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+    batch.set(doc(
+      guestDb,
+      "groups",
+      groupId,
+      "orders",
+      token,
+      "items",
+      "product-1_variant-1",
+    ), {
+      groupId,
+      productId: "product-1",
+      productName: "紅茶",
+      variantId: "variant-1",
+      variantName: "大杯",
+      unitPrice: 80,
+      quantity: 2,
+      subtotal: 160,
+      createdAt: serverTimestamp(),
+    });
+
+    await assertSucceeds(batch.commit());
+    await assertSucceeds(getDoc(doc(guestDb, "groups", groupId, "orders", token)));
+    await assertFails(getDoc(doc(guestDb, "groups", groupId, "orders", otherToken)));
+    await assertFails(getDocs(collection(guestDb, "groups", groupId, "orders")));
+    await assertFails(getDoc(doc(guestDb, "orderNumberReservations", orderNumber)));
+  });
+
+  it("rejects order creation at or after the deadline", async () => {
+    await seedPublishedGroup(Timestamp.fromMillis(Date.now() - 1_000));
+    const guestDb = testEnvironment.unauthenticatedContext().firestore();
+    const orderNumber = makeOrderNumber();
+    orderTokens.push(token);
+    const batch = writeBatch(guestDb);
+    batch.set(doc(guestDb, "orderNumberReservations", orderNumber), {
+      groupId,
+      orderToken: token,
+      createdAt: serverTimestamp(),
+    });
+    batch.set(doc(guestDb, "groups", groupId, "orders", token), {
+      groupId,
+      orderNumber,
+      name: "甲",
+      email: "",
+      phone: "0912345678",
+      note: runId,
+      searchName: "甲",
+      status: "active",
+      version: 1,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+
+    await assertFails(batch.commit());
+  });
+
+  it("allows draft product writes only to the owner", async () => {
+    await testEnvironment.withSecurityRulesDisabled(async (context) => {
+      await setDoc(
+        doc(context.firestore(), "groups", groupId),
+        groupData("draft", Timestamp.fromMillis(Date.now() + 60_000)),
+      );
+    });
+    const ownerDb = testEnvironment.authenticatedContext(ownerUid).firestore();
+    const otherDb = testEnvironment.authenticatedContext(`${ownerUid}-other`).firestore();
+    const product = {
+      name: "紅茶",
+      description: "",
+      imageUrl: "",
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    };
+
+    const ownerBatch = writeBatch(ownerDb);
+    ownerBatch.update(doc(ownerDb, "groups", groupId), { updatedAt: serverTimestamp() });
+    ownerBatch.set(doc(ownerDb, "groups", groupId, "products", "product-1"), product);
+    await assertSucceeds(ownerBatch.commit());
+    await assertFails(setDoc(doc(otherDb, "groups", groupId, "products", "product-2"), product));
+  });
+
+  it("rejects expired draft deadlines at the Firestore boundary", async () => {
+    await testEnvironment.withSecurityRulesDisabled(async (context) => {
+      await setDoc(
+        doc(context.firestore(), "groups", groupId),
+        groupData("draft", Timestamp.fromMillis(Date.now() + 60_000)),
+      );
+    });
+      const ownerDb = testEnvironment.authenticatedContext(ownerUid).firestore();
+
+    await assertFails(updateDoc(doc(ownerDb, "groups", groupId), {
+      deadline: Timestamp.fromMillis(Date.now() - 1_000),
+      updatedAt: serverTimestamp(),
+    }));
+  });
+
+  it("does not allow reusing an existing order-number reservation", async () => {
+    await seedPublishedGroup(Timestamp.fromMillis(Date.now() + 60_000));
+    const guestDb = testEnvironment.unauthenticatedContext().firestore();
+    const orderNumber = makeOrderNumber();
+    const firstToken = token;
+    const secondToken = otherToken;
+    orderTokens.push(firstToken, secondToken);
+    const firstBatch = writeBatch(guestDb);
+    firstBatch.set(doc(guestDb, "orderNumberReservations", orderNumber), {
+      groupId,
+      orderToken: firstToken,
+      createdAt: serverTimestamp(),
+    });
+    firstBatch.set(doc(guestDb, "groups", groupId, "orders", firstToken), {
+      groupId,
+      orderNumber,
+      name: "甲",
+      email: "",
+      phone: "0912345678",
+      note: runId,
+      searchName: "甲",
+      status: "active",
+      version: 1,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+    await assertSucceeds(firstBatch.commit());
+
+    const collisionBatch = writeBatch(guestDb);
+    collisionBatch.set(doc(guestDb, "orderNumberReservations", orderNumber), {
+      groupId,
+      orderToken: secondToken,
+      createdAt: serverTimestamp(),
+    });
+    collisionBatch.set(doc(guestDb, "groups", groupId, "orders", secondToken), {
+      groupId,
+      orderNumber,
+      name: "乙",
+      email: "",
+      phone: "0987654321",
+      note: runId,
+      searchName: "乙",
+      status: "active",
+      version: 1,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+    await assertFails(collisionBatch.commit());
+  });
+
+  it("does not expose private order data to a general public-group read", async () => {
+    await seedPublishedGroup(Timestamp.fromMillis(Date.now() + 60_000));
+    const guestDb = testEnvironment.unauthenticatedContext().firestore();
+
+    await assertFails(getDoc(doc(guestDb, "groups", groupId, "orders", token)));
+    const publicSnapshot = await getDoc(doc(guestDb, "publicGroups", groupId));
+    expect(publicSnapshot.exists()).toBe(true);
+    expect(publicSnapshot.data()).not.toHaveProperty("ownerUid");
+    expect(publicSnapshot.data()).not.toHaveProperty("orders");
+  });
+});

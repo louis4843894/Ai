@@ -1,0 +1,31 @@
+---
+name: scaffold-feature
+description: Adds a group-buy feature using the repository's App Router, domain, Firebase data-access, and test boundaries.
+---
+
+# Scaffold Feature
+
+## Use when
+
+Adding or extending an organizer, member, or public group-buy workflow.
+
+## Workflow
+
+1. Identify the target US/AC, current route, domain rules, and existing data-access helper before editing.
+2. Keep page-level code in `app/`, shared UI in `components/`, pure business rules in `lib/group-buy-domain.ts`, and Firestore/Storage operations in `lib/group-buy-data.ts`.
+3. Validate input at the UI boundary for helpful feedback and again at the data-access/Firestore Rules boundary for trust.
+4. Preserve private order data, organizer ownership, request-time deadlines, integer pricing, atomic mirror/order writes, and stale-version protection.
+5. Add a focused regression test in the existing Vitest, Rules, or Playwright suite.
+6. Run targeted checks, then the relevant regression set; report actual results.
+
+## Project constraints
+
+- TypeScript strict mode; do not add `any`.
+- User-facing strings use Traditional Chinese and Taiwanese terminology.
+- Firebase project `ai-deta-464d4` only. Use emulators for tests.
+- Never expose Admin SDK credentials to browser code or `NEXT_PUBLIC_` variables.
+- Do not commit, push, deploy, or make unapproved major upgrades.
+
+## Completion evidence
+
+List changed routes/domain/data/rules/tests, mapped AC, commands and results, and any manual or remote verification still required.

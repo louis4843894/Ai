@@ -1,34 +1,37 @@
-import { Timestamp } from "firebase/firestore";
-
 export type GroupStatus = "draft" | "open" | "closed" | "ordered";
 export type OrderStatus = "active" | "cancelled";
+
+export interface TimestampValue {
+  toMillis(): number;
+  toDate(): Date;
+}
 
 export interface Group {
   id: string;
   ownerUid: string;
   name: string;
   description: string;
-  deadline: Timestamp;
+  deadline: TimestampValue;
   pickupInfo: string;
   contactInfo: string;
   status: GroupStatus;
   orderEta: string;
   progressMessage: string;
-  createdAt: Timestamp;
-  updatedAt: Timestamp;
+  createdAt: TimestampValue;
+  updatedAt: TimestampValue;
 }
 
 export interface PublicGroup {
   id: string;
   name: string;
   description: string;
-  deadline: Timestamp;
+  deadline: TimestampValue;
   pickupInfo: string;
   contactInfo: string;
   status: Exclude<GroupStatus, "draft">;
   orderEta: string;
   progressMessage: string;
-  updatedAt: Timestamp;
+  updatedAt: TimestampValue;
 }
 
 export interface Product {
@@ -43,7 +46,7 @@ export interface Variant {
   id: string;
   name: string;
   price: number;
-  createdAt?: Timestamp;
+  createdAt?: TimestampValue;
 }
 
 export interface Order {
@@ -57,8 +60,8 @@ export interface Order {
   searchName: string;
   status: OrderStatus;
   version: number;
-  createdAt: Timestamp;
-  updatedAt: Timestamp;
+  createdAt: TimestampValue;
+  updatedAt: TimestampValue;
 }
 
 export interface OrderItem {
@@ -154,8 +157,13 @@ export function summarizePurchases(
       const key = `${item.productName}\u0000${item.variantName}\u0000${item.unitPrice}`;
       const current = rows.get(key);
       if (current) {
-        current.quantity += item.quantity;
-        current.subtotal += item.subtotal;
+        const quantity = current.quantity + item.quantity;
+        const subtotal = current.subtotal + item.subtotal;
+        if (!Number.isSafeInteger(quantity) || !Number.isSafeInteger(subtotal)) {
+          throw new Error("彙整數量或金額超出可計算範圍。");
+        }
+        current.quantity = quantity;
+        current.subtotal = subtotal;
       } else {
         rows.set(key, {
           productName: item.productName,
@@ -184,7 +192,7 @@ export function formatTwd(value: number): string {
   }).format(value);
 }
 
-export function formatTaiwanDate(value: Timestamp): string {
+export function formatTaiwanDate(value: TimestampValue): string {
   return new Intl.DateTimeFormat("zh-TW", {
     dateStyle: "medium",
     timeStyle: "short",
@@ -192,7 +200,7 @@ export function formatTaiwanDate(value: Timestamp): string {
   }).format(value.toDate());
 }
 
-export function toTaiwanDateTimeInput(value: Timestamp): string {
+function formatTaiwanDateTimeInput(value: Date): string {
   const parts = new Intl.DateTimeFormat("en-CA", {
     year: "numeric",
     month: "2-digit",
@@ -201,15 +209,27 @@ export function toTaiwanDateTimeInput(value: Timestamp): string {
     minute: "2-digit",
     hourCycle: "h23",
     timeZone: "Asia/Taipei",
-  }).formatToParts(value.toDate());
+  }).formatToParts(value);
   const part = (type: Intl.DateTimeFormatPartTypes) =>
     parts.find((entry) => entry.type === type)?.value ?? "";
   return `${part("year")}-${part("month")}-${part("day")}T${part("hour")}:${part("minute")}`;
 }
 
+export function toTaiwanDateTimeInput(value: TimestampValue): string {
+  return formatTaiwanDateTimeInput(value.toDate());
+}
+
 export function parseTaiwanDateTimeInput(value: string): Date {
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)) {
+    throw new Error("請輸入有效的截止時間。");
+  }
   const parsed = new Date(`${value}:00+08:00`);
-  if (Number.isNaN(parsed.getTime())) throw new Error("請輸入有效的截止時間。");
+  if (
+    Number.isNaN(parsed.getTime()) ||
+    formatTaiwanDateTimeInput(parsed) !== value
+  ) {
+    throw new Error("請輸入有效的截止時間。");
+  }
   return parsed;
 }
 
