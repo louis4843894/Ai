@@ -424,7 +424,7 @@ service cloud.firestore {
       // separate human-readable orderNumber is never an access credential.
       match /orders/{orderToken} {
         allow get: if validOrderToken(orderToken)
-          && resource.data.groupId == groupId;
+          && (resource == null || resource.data.groupId == groupId);
         allow list: if ownsGroup(groupId);
         allow create: if validNewOrder(groupId, orderToken);
         allow update: if validOrderUpdate(groupId, orderToken);
@@ -437,14 +437,13 @@ service cloud.firestore {
               && get(/databases/$(database)/documents/groups/$(groupId)/orders/$(orderToken)).data.groupId == groupId
             )
             || ownsGroup(groupId);
-          allow create: if validOrderItemWrite(
+          allow create, update: if validOrderItemWrite(
             groupId,
             orderToken,
             request.resource.data.productId,
             request.resource.data.variantId,
             itemId
           );
-          allow update: if false;
           allow delete: if validOrderToken(orderToken)
             && isRegistrationOpen(groupId)
             && existsAfter(/databases/$(database)/documents/groups/$(groupId)/orders/$(orderToken))

@@ -266,7 +266,8 @@ describe("Firestore authorization rules", () => {
 
     await assertSucceeds(batch.commit());
     await assertSucceeds(getDoc(doc(guestDb, "groups", groupId, "orders", token)));
-    await assertFails(getDoc(doc(guestDb, "groups", groupId, "orders", otherToken)));
+    expect((await assertSucceeds(getDoc(doc(guestDb, "groups", groupId, "orders", otherToken)))).exists()).toBe(false);
+    await assertFails(getDoc(doc(guestDb, "groups", groupId, "orders", "invalid-token")));
     await assertFails(getDocs(collection(guestDb, "groups", groupId, "orders")));
     await assertFails(getDoc(doc(guestDb, "orderNumberReservations", orderNumber)));
   });
@@ -392,7 +393,7 @@ describe("Firestore authorization rules", () => {
     await seedPublishedGroup(Timestamp.fromMillis(Date.now() + 60_000));
     const guestDb = testEnvironment.unauthenticatedContext().firestore();
 
-    await assertFails(getDoc(doc(guestDb, "groups", groupId, "orders", token)));
+    expect((await assertSucceeds(getDoc(doc(guestDb, "groups", groupId, "orders", token)))).exists()).toBe(false);
     const publicSnapshot = await getDoc(doc(guestDb, "publicGroups", groupId));
     expect(publicSnapshot.exists()).toBe(true);
     expect(publicSnapshot.data()).not.toHaveProperty("ownerUid");

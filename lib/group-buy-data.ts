@@ -828,7 +828,6 @@ export async function submitOrder(
   const items = mergeCartItems(input.items);
   if (!items.length) throw new Error("請先選擇至少一項商品。");
 
-  const groupRef = doc(firestore, "groups", groupId);
   const publicRef = doc(firestore, "publicGroups", groupId);
   const orderRef = doc(firestore, "groups", groupId, "orders", token);
   const orderNumber = makeOrderNumber();
@@ -838,13 +837,9 @@ export async function submitOrder(
     const existing = await transaction.get(orderRef);
     if (existing.exists()) return;
 
-    const [groupSnapshot, publicSnapshot] = await Promise.all([
-      transaction.get(groupRef),
-      transaction.get(publicRef),
-    ]);
-    if (!groupSnapshot.exists() || !publicSnapshot.exists()) throw new Error("找不到這個團購。");
-    const group = parseGroup(groupId, groupSnapshot.data());
-    if (!isRegistrationOpen(group)) throw new Error("團購已截止，無法送出訂單。");
+    const publicSnapshot = await transaction.get(publicRef);
+    if (!publicSnapshot.exists()) throw new Error("找不到這個團購。");
+    // The mirrored public fields are sufficient for a guest; Rules enforce both group states and server time.
     if (!isRegistrationOpen(parsePublicGroup(groupId, publicSnapshot.data()))) {
       throw new Error("團購已截止，無法送出訂單。");
     }
@@ -928,7 +923,7 @@ export async function updateMemberOrder(
   if (!email && !phone) throw new Error("請至少填寫電子郵件或電話其中一項聯絡方式。");
   if (!items.length) throw new Error("訂單至少需要一項商品。");
 
-  const groupRef = doc(firestore, "groups", groupId);
+  const groupRef = doc(firestore, "publicGroups", groupId);
   const orderRef = doc(firestore, "groups", groupId, "orders", token);
   const itemCollection = collection(orderRef, "items");
   const oldItemsSnapshot = await getDocs(itemCollection);
@@ -939,7 +934,7 @@ export async function updateMemberOrder(
     ]);
     if (!orderSnapshot.exists() || !groupSnapshot.exists()) throw new Error("找不到這筆訂單。");
     const order = parseOrder(orderSnapshot.id, orderSnapshot.data());
-    const group = parseGroup(groupId, groupSnapshot.data());
+    const group = parsePublicGroup(groupId, groupSnapshot.data());
     if (order.status !== "active") throw new Error("已取消的訂單不能修改。");
     if (order.version !== expectedVersion) throw new Error("訂單已在其他頁面更新，請重新載入後再修改。");
     if (!isRegistrationOpen(group)) throw new Error("團購已截止，無法修改訂單。");
@@ -960,7 +955,10 @@ export async function updateMemberOrder(
       variantSnapshots.set(`${item.productId}:${item.variantId}`, snapshot.data());
     }
 
-    for (const oldItem of oldItemsSnapshot.docs) transaction.delete(oldItem.ref);
+    const nextItemIds = new Set(items.map((item) => `${item.productId}_${item.variantId}`));
+    for (const oldItem of oldItemsSnapshot.docs) {
+      if (!nextItemIds.has(oldItem.id)) transaction.delete(oldItem.ref);
+    }
     transaction.update(orderRef, {
       name,
       email,
@@ -989,7 +987,7 @@ export async function cancelMemberOrder(
   expectedVersion: number,
 ): Promise<void> {
   const firestore = requireDb();
-  const groupRef = doc(firestore, "groups", groupId);
+  const groupRef = doc(firestore, "publicGroups", groupId);
   const orderRef = doc(firestore, "groups", groupId, "orders", token);
   await runTransaction(firestore, async (transaction) => {
     const [currentOrder, group] = await Promise.all([
@@ -1000,7 +998,7 @@ export async function cancelMemberOrder(
     const order = parseOrder(currentOrder.id, currentOrder.data());
     if (order.status !== "active") throw new Error("這筆訂單已取消。");
     if (order.version !== expectedVersion) throw new Error("訂單已在其他頁面更新，請重新載入。");
-    if (!isRegistrationOpen(parseGroup(groupId, group.data()))) {
+    if (!isRegistrationOpen(parsePublicGroup(groupId, group.data()))) {
       throw new Error("團購已截止，無法取消訂單。");
     }
     transaction.update(orderRef, {

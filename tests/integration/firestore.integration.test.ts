@@ -35,6 +35,7 @@ function orderBatch(
   db: TestFirestore,
   token: string,
   reservationToken = token,
+  itemValues = { unitPrice: 80, quantity: 2, subtotal: 160 },
 ) {
   activeOrderTokens.add(token);
   const batch = writeBatch(db);
@@ -62,9 +63,7 @@ function orderBatch(
     productName: "紅茶",
     variantId: "large",
     variantName: "大杯",
-    unitPrice: 80,
-    quantity: 2,
-    subtotal: 160,
+    ...itemValues,
     createdAt: serverTimestamp(),
   });
   return batch;
@@ -280,6 +279,54 @@ describe("Firestore order integration", () => {
       expect(Number(firstOrder.exists()) + Number(secondOrder.exists())).toBe(1);
       expect((await getDoc(doc(db, "orderNumberReservations", orderNumber))).exists()).toBe(true);
     });
+  });
+
+  it("US-07 AC02: rejects a forged price or quantity without order or reservation writes", async () => {
+    const guestDb = testEnvironment.unauthenticatedContext().firestore();
+    const token = crypto.randomUUID().replaceAll("-", "");
+    await assertFails(orderBatch(guestDb, token, token, { unitPrice: 1, quantity: 2, subtotal: 2 }).commit());
+    await assertFails(orderBatch(guestDb, token, token, { unitPrice: 80, quantity: 0, subtotal: 0 }).commit());
+    await testEnvironment.withSecurityRulesDisabled(async (context) => {
+      const db = context.firestore();
+      expect((await getDoc(doc(db, "groups", groupId, "orders", token))).exists()).toBe(false);
+      expect((await getDoc(doc(db, "orderNumberReservations", orderNumber))).exists()).toBe(false);
+    });
+  });
+
+  it("US-08 AC04/AC05/AC07: rejects a stale update and preserves cancelled order snapshots", async () => {
+    const guestDb = testEnvironment.unauthenticatedContext().firestore();
+    const token = crypto.randomUUID().replaceAll("-", "");
+    await assertSucceeds(orderBatch(guestDb, token).commit());
+    const ref = doc(guestDb, "groups", groupId, "orders", token);
+    const itemRef = doc(ref, "items", "tea_large");
+    await assertSucceeds(updateDoc(ref, { name: "更新名稱", searchName: "更新名稱", version: 2, updatedAt: serverTimestamp() }));
+    await assertFails(updateDoc(ref, { name: "過時名稱", version: 2, updatedAt: serverTimestamp() }));
+    expect((await getDoc(ref)).data()).toMatchObject({ name: "更新名稱", version: 2, status: "active" });
+    await assertSucceeds(updateDoc(ref, { status: "cancelled", version: 3, updatedAt: serverTimestamp() }));
+    await assertFails(updateDoc(ref, { status: "active", version: 4, updatedAt: serverTimestamp() }));
+    expect((await getDoc(ref)).data()).toMatchObject({ status: "cancelled", version: 3 });
+    expect((await getDoc(itemRef)).data()).toMatchObject({ unitPrice: 80, quantity: 2, subtotal: 160 });
+  });
+
+  it("US-08 AC02/AC03: updates item snapshots only with a valid order-version increment", async () => {
+    const guestDb = testEnvironment.unauthenticatedContext().firestore();
+    const token = crypto.randomUUID().replaceAll("-", "");
+    await assertSucceeds(orderBatch(guestDb, token).commit());
+    const ref = doc(guestDb, "groups", groupId, "orders", token);
+    const itemRef = doc(ref, "items", "tea_large");
+    await assertFails(updateDoc(itemRef, { quantity: 3, subtotal: 240, createdAt: serverTimestamp() }));
+    const edit = writeBatch(guestDb);
+    edit.update(ref, { version: 2, updatedAt: serverTimestamp() });
+    edit.update(itemRef, { quantity: 3, subtotal: 240, createdAt: serverTimestamp() });
+    await assertSucceeds(edit.commit());
+    expect((await getDoc(ref)).data()?.version).toBe(2);
+    expect((await getDoc(itemRef)).data()).toMatchObject({ unitPrice: 80, quantity: 3, subtotal: 240 });
+    const forged = writeBatch(guestDb);
+    forged.update(ref, { version: 3, updatedAt: serverTimestamp() });
+    forged.update(itemRef, { unitPrice: 1, quantity: 3, subtotal: 3, createdAt: serverTimestamp() });
+    await assertFails(forged.commit());
+    expect((await getDoc(ref)).data()?.version).toBe(2);
+    expect((await getDoc(itemRef)).data()).toMatchObject({ unitPrice: 80, quantity: 3, subtotal: 240 });
   });
 
   it("rejects an invalid product import batch without partial writes", async () => {
