@@ -333,7 +333,16 @@ export async function uploadProductImage(
     `group-images/${groupId}/${productId}/${crypto.randomUUID()}`,
   );
   await uploadBytes(objectRef, file, { contentType: file.type });
-  return getDownloadURL(objectRef);
+  try {
+    return await getDownloadURL(objectRef);
+  } catch (error) {
+    try {
+      await deleteObject(objectRef);
+    } catch {
+      throw new Error("無法取得新圖片網址，而且暫存圖片未能清理。請稍後檢查 Storage。", { cause: error });
+    }
+    throw error;
+  }
 }
 
 export async function removeProductImage(imageUrl: string): Promise<void> {
