@@ -404,7 +404,7 @@ service cloud.firestore {
           allow create: if ownsGroup(groupId)
             && get(groupPath(groupId)).data.status == 'draft'
             && getAfter(groupPath(groupId)).data.updatedAt == request.time
-            && exists(/databases/$(database)/documents/groups/$(groupId)/products/$(productId))
+            && existsAfter(/databases/$(database)/documents/groups/$(groupId)/products/$(productId))
             && validVariant(request.resource.data)
             && request.resource.data.createdAt == request.time
             && request.resource.data.updatedAt == request.time;

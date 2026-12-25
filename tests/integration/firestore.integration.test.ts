@@ -331,4 +331,35 @@ describe("Firestore order integration", () => {
       expect((await getDoc(groupRef)).data()?.updatedAt.toMillis()).toBe(updatedAtBefore);
     });
   });
+
+  it("US-13 AC05: atomically creates a new product and its variants in one draft batch", async () => {
+    await seedDraftGroup();
+    const ownerDb = testEnvironment.authenticatedContext(ownerUid).firestore();
+    const groupRef = doc(ownerDb, "groups", groupId);
+    const name = `匯入商品-${runId}`;
+    const productRef = doc(groupRef, "products", `import-${runId}`);
+    const variantRef = doc(productRef, "variants", "standard");
+    const batch = writeBatch(ownerDb);
+    batch.update(groupRef, { updatedAt: serverTimestamp() });
+    batch.set(productRef, { name, description: "", imageUrl: "", createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+    batch.set(variantRef, { name: "標準", price: 0, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+    try {
+      await assertSucceeds(batch.commit());
+      expect((await getDoc(productRef)).data()?.name).toBe(name);
+      expect((await getDoc(variantRef)).data()).toMatchObject({ name: "標準", price: 0 });
+    } finally {
+      await testEnvironment.withSecurityRulesDisabled(async (context) => {
+        const db = context.firestore();
+        const ref = doc(db, "groups", groupId, "products", `import-${runId}`);
+        const snapshot = await getDoc(ref);
+        if (!snapshot.exists()) return;
+        const owningGroup = await getDoc(doc(db, "groups", groupId));
+        if (owningGroup.data()?.ownerUid !== ownerUid || snapshot.data().name !== name) {
+          throw new Error("Refusing to clean unrelated product data.");
+        }
+        await deleteDoc(doc(ref, "variants", "standard"));
+        await deleteDoc(ref);
+      });
+    }
+  });
 });

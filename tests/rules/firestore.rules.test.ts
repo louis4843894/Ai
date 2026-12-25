@@ -12,9 +12,11 @@ import {
   doc,
   getDocs,
   getDoc,
+  query,
   serverTimestamp,
   setDoc,
   updateDoc,
+  where,
   writeBatch,
 } from "firebase/firestore";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -395,5 +397,83 @@ describe("Firestore authorization rules", () => {
     expect(publicSnapshot.exists()).toBe(true);
     expect(publicSnapshot.data()).not.toHaveProperty("ownerUid");
     expect(publicSnapshot.data()).not.toHaveProperty("orders");
+    expect(Object.keys(publicSnapshot.data() ?? {}).sort()).toEqual([
+      "contactInfo", "deadline", "description", "name", "orderEta", "pickupInfo", "progressMessage", "status", "updatedAt",
+    ].sort());
+  });
+
+  it("US-02 AC03/AC05: creates a private draft with server timestamps", async () => {
+    const ownerDb = testEnvironment.authenticatedContext(ownerUid).firestore();
+    const guestDb = testEnvironment.unauthenticatedContext().firestore();
+    const groupRef = doc(ownerDb, "groups", groupId);
+    const deadline = Timestamp.fromMillis(Date.now() + 60_000);
+    await assertSucceeds(setDoc(groupRef, {
+      ...groupData("draft", deadline), createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
+    }));
+    const draft = (await getDoc(groupRef)).data();
+    expect(draft).toMatchObject({ ownerUid, status: "draft", name: "測試團購" });
+    expect(draft?.createdAt.toMillis()).toBe(draft?.updatedAt.toMillis());
+    await assertFails(getDoc(doc(guestDb, "groups", groupId)));
+    await assertFails(getDoc(doc(guestDb, "publicGroups", groupId)));
+    await assertFails(getDocs(collection(guestDb, "groups", groupId, "products")));
+  });
+
+  it("US-01 AC06/US-09 AC01: rejects broad group queries and permits the owner's filtered query", async () => {
+    await seedPublishedGroup(Timestamp.fromMillis(Date.now() + 60_000));
+    const ownerDb = testEnvironment.authenticatedContext(ownerUid).firestore();
+    const otherDb = testEnvironment.authenticatedContext(`${ownerUid}-other`).firestore();
+    const owned = await getDocs(query(collection(ownerDb, "groups"), where("ownerUid", "==", ownerUid)));
+    expect(owned.docs.map((snapshot) => snapshot.id)).toContain(groupId);
+    expect(owned.docs.every((snapshot) => snapshot.data().ownerUid === ownerUid)).toBe(true);
+    await assertFails(getDocs(collection(ownerDb, "groups")));
+    await assertFails(getDocs(query(collection(otherDb, "groups"), where("ownerUid", "==", ownerUid))));
+  });
+
+  it("US-03 AC07/US-04 AC06: rejects edits, deletions and deadline changes after publish", async () => {
+    await seedPublishedGroup(Timestamp.fromMillis(Date.now() + 60_000));
+    const db = testEnvironment.authenticatedContext(ownerUid).firestore();
+    const groupRef = doc(db, "groups", groupId);
+    const productRef = doc(groupRef, "products", "product-1");
+    const variantRef = doc(productRef, "variants", "variant-1");
+    const before = (await getDoc(groupRef)).data();
+    const edit = writeBatch(db);
+    edit.update(groupRef, { updatedAt: serverTimestamp() });
+    edit.update(variantRef, { price: 1, updatedAt: serverTimestamp() });
+    await assertFails(edit.commit());
+    const remove = writeBatch(db);
+    remove.update(groupRef, { updatedAt: serverTimestamp() });
+    remove.delete(productRef);
+    await assertFails(remove.commit());
+    await assertFails(updateDoc(groupRef, { deadline: Timestamp.fromMillis(Date.now() + 120_000), updatedAt: serverTimestamp() }));
+    expect((await getDoc(variantRef)).data()?.price).toBe(80);
+    expect((await getDoc(productRef)).data()?.name).toBe("紅茶");
+    expect((await getDoc(groupRef)).data()?.deadline.toMillis()).toBe(before?.deadline.toMillis());
+  });
+
+  it("US-10 AC02/AC06 and US-12 AC01/AC02: requires atomic close and ordered transitions", async () => {
+    await seedPublishedGroup(Timestamp.fromMillis(Date.now() + 60_000));
+    const db = testEnvironment.authenticatedContext(ownerUid).firestore();
+    const groupRef = doc(db, "groups", groupId);
+    const publicRef = doc(db, "publicGroups", groupId);
+    await assertFails(updateDoc(groupRef, { status: "closed", updatedAt: serverTimestamp() }));
+    const close = writeBatch(db);
+    close.update(groupRef, { status: "closed", updatedAt: serverTimestamp() });
+    close.update(publicRef, { status: "closed", updatedAt: serverTimestamp() });
+    await assertSucceeds(close.commit());
+    expect((await getDoc(groupRef)).data()?.status).toBe("closed");
+    expect((await getDoc(publicRef)).data()?.status).toBe("closed");
+    const reopen = writeBatch(db);
+    reopen.update(groupRef, { status: "open", updatedAt: serverTimestamp() });
+    reopen.update(publicRef, { status: "open", updatedAt: serverTimestamp() });
+    await assertFails(reopen.commit());
+    const progress = { status: "ordered", orderEta: "下週三", progressMessage: "店家確認", updatedAt: serverTimestamp() };
+    const ordered = writeBatch(db);
+    ordered.update(groupRef, { ...progress, orderedAt: serverTimestamp() });
+    ordered.update(publicRef, progress);
+    await assertSucceeds(ordered.commit());
+    const privateData = (await getDoc(groupRef)).data();
+    expect(privateData).toMatchObject({ status: "ordered", orderEta: "下週三", progressMessage: "店家確認" });
+    expect(privateData?.orderedAt.toMillis()).toBe(privateData?.updatedAt.toMillis());
+    expect((await getDoc(publicRef)).data()).toMatchObject({ status: "ordered", orderEta: "下週三", progressMessage: "店家確認" });
   });
 });
