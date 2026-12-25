@@ -55,7 +55,7 @@
 | AC | 尚缺的驗證 |
 |---|---|
 | US-01 AC01 | 已在 Auth Emulator 實測 Google provider 成功與取消。仍需專用帳號在正式 Google OAuth 設定下成功進入「我的團購」。 |
-| US-03 AC01 | 已實測兩份草稿的同名商品互不影響，涵蓋新增、修改、刪除。草稿圖片上傳、下載網址及公開圖片讀取也各有證據。正式 Storage 與命名 Firestore 的相容性及完整上傳、保存、讀回流程尚待確認。 |
+| US-03 AC01 | 已實測兩份草稿的同名商品互不影響，涵蓋新增、修改、刪除。草稿圖片上傳、下載網址及公開圖片讀取也各有證據。正式 Storage 與命名 Firestore 的相容性及完整上傳、保存、讀回流程尚待確認。 Storage Emulator 回傳 HTTP 圖片網址，Firestore 商品資料只接受 HTTPS。 |
 | US-10 AC01 | 已實測伺服器截止前與逾期，單元測試精確對到截止相等。仍缺將 Rules 的可信任 `request.time` 固定到與 deadline 完全相等的獨立執行證據。 |
 
 ## D. Agents／Skills 成果
@@ -75,13 +75,12 @@
 - 基準 `b71772d2ecf254d921c35996b8bc93e3685409d4`；R3 前測 `488a50c`，R3 重構 `2892f88`，商品修復 `e8f2f21`，訂單修復 `42a9ead`。
 - 已推送功能分支，遠端 SHA 與本機核對一致。第一個 [CI run 51754408225](https://github.com/louis4843894/Ai/actions/runs/51754408225) 已完成 success，`checks` 所有步驟均 success，實際下載 Artifact `verification-summaries`（ID 17835599262）並核對該版本 27 Unit、12 Rules、8 Integration、3 E2E 通過、4 路由 HTTP 200。後續提交以最新 run 為準。
 - `eb023e0` 的 [push 驗證](https://github.com/louis4843894/Ai/actions/runs/51760390314) 與 [PR 驗證](https://github.com/louis4843894/Ai/actions/runs/51760395198) 都已完成，`checks` 結果為 success。後續的草稿圖片修復及其精確 SHA、案例與 Artifact 以 [PR Checks](https://github.com/louis4843894/Ai/pull/14/checks) 及 PR 描述為準。
-- `eb023e0` 的 [push 驗證](https://github.com/louis4843894/Ai/actions/runs/51760390314) 與 [PR 驗證](https://github.com/louis4843894/Ai/actions/runs/51760395198) 都已完成，`checks` 結果為 success。後續的草稿圖片修復及其精確 SHA、案例與 Artifact 以 [PR Checks](https://github.com/louis4843894/Ai/pull/14/checks) 及 PR 描述為準。
 - 原 Issue [#1](https://github.com/louis4843894/Ai/issues/1) 與 [#2](https://github.com/louis4843894/Ai/issues/2) 已讀取、保留原內容並補齊 AC；已新增 [#3～#13](https://github.com/louis4843894/Ai/issues)。已透過 API 核對 13 個 Issue 均為 OPEN 且包含 Acceptance Criteria。原需求正文見 [user-story-v1.1.md](user-story-v1.1.md)。
 - 已建立 [Draft PR #14](https://github.com/louis4843894/Ai/pull/14)，來源 `copilot/acceptance-readiness-20261225`、目標 `main`，狀態 OPEN。使用者已授權的 GitHub 專案帳號為 `louis4843894`；最終合併仍待真人決定。
 - 第一關：規格有 13 US／84 GWT，81 AC 已完整、3 未完整，**部分完成**。
 - 第二關：有實際單元、Rules、Integration、雙角色瀏覽器及 CSV 斷言，部分 AC 未完全覆蓋，**部分完成**。
 - 第三關：本機整套必要測試通過；遠端最初 `77c83f4` run 已完成 success。最新版請在 [PR Checks](https://github.com/louis4843894/Ai/pull/14/checks) 核對目前 SHA 與測試摘要。
-- 第四關：資料權限、交易原子性及介面完成本機驗證，必要的人工審查、遠端 CI 與未完成 AC 尚待確認，**Request Changes／PENDING REVIEW**。
+- 第四關：資料權限、交易原子性及介面完成本機驗證，必要的人工審查與未完成 AC 尚待確認，最新遠端 CI 以 PR Checks 為準，**Request Changes／PENDING REVIEW**。
 
 ## F. 重構成果與風險
 
