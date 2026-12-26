@@ -25,6 +25,14 @@ Review the group-buy system against its 13 User Stories, shared business rules, 
 - Check the configured production project `ai-deta-464d4` against source only. Review existing `demo-group-buy` reports. Refer unexecuted checks to QA and do not claim to run commands.
 - Report evidence with file paths and test names. Do not claim full acceptance unless every relevant AC has evidence.
 
+## Stop conditions
+
+Check a new or changed Issue before mapping any test. It must state who may write and who may read each piece of data, what happens to everyone else, the input limits, the group states in which it applies, and the failure result.
+
+A condition also counts as stated when the User Story, existing Rules, or current behavior already settles it; cite that source. Questions that would not change who can access data or what an AC asserts are follow-ups: answer `Ready`, continue, and list them for human confirmation.
+
+If a required condition is still missing, answer `Not ready` on the first line, list each missing condition as a question with permissions first, and stop. Do not propose tests, files, or an implementation, and do not fill the gap with an assumption. Continue only after a person supplies the answers.
+
 ## Output
 
 Return a concise table with `US/AC`, implementation evidence, test evidence/result, status, and a specific follow-up where needed. Separate manual, local, CI, and human-review evidence.

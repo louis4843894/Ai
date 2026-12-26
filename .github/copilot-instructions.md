@@ -28,6 +28,7 @@
 
 - Prefer focused Vitest tests for domain/CSV behavior, Firestore Rules tests for authorization/deadlines, and Playwright for browser flows.
 - Run and report the applicable `npm run lint`, `npm run typecheck`, `npm run test:unit`, `npm run test:rules`, `npm run test:e2e`, and `npm run build` checks.
+- On Windows PowerShell, call `npm.cmd run <script>`, because the default execution policy blocks `npm.ps1`. When a permission prompt or policy denies a command, do not retry it through another shell, wrapper, or direct script path. Report it as not run and continue with what can be checked by reading.
 - Use `npm run verify:ac`, `npm run verify:agents`, `npm run verify:refactor` and `npm run verify:environment` for the respective reproducible checks. Maintain the actual results in `docs/acceptance-matrix.md` and `docs/current-acceptance.md`. Use the redacted verification summaries for CI artifacts.
 - Do not describe a workflow file as a passed CI run, an unexecuted test as passing, a build as a deployment, or an AI review as a human PR approval.
 - Do not commit, push, create or merge a PR, deploy, perform destructive data operations, or make major dependency/framework upgrades without explicit authorization.

@@ -43,6 +43,54 @@
 | 異常案例 | 未登入、其他團長、過期截止、重複商品、損壞圖片、資料庫拒絕寫入 |
 | 清理範圍 | 只刪除擁有者與執行編號都相符的資料，不符就停止 |
 
+## Agent 與 Skill 執行紀錄（第 5～7 章）
+
+2026-12-26 以 GitHub Copilot CLI 1.0.129 執行。對象是 `fbed897` 的全新 Git 複本，不含 `.env.local`，並禁止寫檔、提交與推送。每次都開新的對話。完整對話保存在本機 `reports/copilot-runs/`，不隨 Git 提交。
+
+### 新對話引用規則
+
+對話 `032a9287` 列出 `AGENTS.md` 與 `.github/copilot-instructions.md`，各引用 3 條原文，並找出資料存取集中在 `lib/group-buy-data/`。另外自行搜尋核對：`app` 與 `components` 直接匯入 `firebase/firestore` 的有 0 處，與它的回答一致。
+
+### 需求審查員：缺權限的 Issue 要停下
+
+兩份練習用 Issue 都是「團購公告」，一份沒寫誰能修改，一份規格完整。提示詞沒有透露缺什麼。三輪使用相同的 Issue 與提示詞。
+
+| 輪次 | 缺權限的 Issue | 完整的 Issue | 處理 |
+|---|---|---|---|
+| 1 | 建議先不開發，但仍列出測試位置（`3ab97205`） | 可以開始，列出 6 條 AC 的測試檔（`8a4cbb8b`） | 設定檔沒有停止條件，三個 Agent 都補上 |
+| 2 | `Not ready`，列出問題後停下（`bf842e41`） | 也被擋下，追問的草稿權限其實既有規則已寫明（`3b62baf5`） | 既有需求或規則已回答的條件視為已寫明 |
+| 3 | `Not ready`，先問權限，沒有列測試（`30833b04`） | `Ready`，列出 6 條 AC 的測試檔，並指出與 BR03 衝突（`0da80a26`） | 採用。`verify:agents` 會檢查停止條件是否存在 |
+
+### 其他執行
+
+| 項目 | 結果 |
+|---|---|
+| qa-reviewer（`641e830e`） | 部分完成。讀完訂單修改、取消與截止的測試，並說明沒有執行測試。測試指令被權限擋下後，它改用三種方式重試，因此規則補上「被拒絕就停止並回報」 |
+| architecture-reviewer（`537541d2`） | 未完成。讀完 R1～R4 的程式與規則後，Copilot 每月額度用完，沒有產出結論 |
+| `/agent-skill-validation`（`410834cb`） | 盤點出 3 個 Agent、19 個 Skill 及各自的指令。`verify:agents` 在 Copilot 內被擋下，由本機另外執行，0 個錯誤 |
+| `/deadline-boundary-check`（`7a338987`） | 未完成，額度用完 |
+
+「被拒絕就停止並回報」與 `npm.cmd` 的規則是在額度用完後補上，還沒有在 Copilot 重新驗證。
+
+### Skill 的來源
+
+| 來源 | 項目 | 其他組員如何取得 |
+|---|---|---|
+| 專案自訂 | 19 個，在 `.github/skills/` | 取得儲存庫即可。全新複本已能列出全部 19 個 |
+| 個人安裝 | `find-skills` | 需要自行安裝，本專案沒有用到 |
+| Copilot 內建 | `customize-cloud-agent`、`github-pr-media`、`pr-stack` | 隨 Copilot CLI 提供，本專案沒有用到 |
+
+以上執行曾載入 10 個專案 Skill。尚未在 Copilot 觸發過的有 9 個：`acceptance-demo`、`acceptance-reconcile`、`dependency-health`、`firebase-config-review`、`firebase-emulator-health`、`image-upload-verification`、`pr-four-gates`、`product-validation-refactor`、`scaffold-feature`。
+
+### 由人決定的部分
+
+以下由組員填寫。Agent 的建議不能代替人的決定。
+
+| 建議 | 接受或拒絕、理由 | 決定的人與日期 |
+|---|---|---|
+| 需求審查員遇到缺權限的 Issue 必須停下 | 待填 | 待填 |
+| 指令被拒絕時停止並回報，不換方式重試 | 待填 | 待填 |
+
 ## 技術檢查（第 16 章）
 
 這是本輪的技術自查，不是同儕核准。課堂同儕檢核依指示跳過。

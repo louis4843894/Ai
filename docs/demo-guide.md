@@ -64,7 +64,7 @@ npm.cmd run dev -- --hostname 127.0.0.1 --port 3100
 
 ## 現場 Agent／Skill 驗收
 
-Windows 可執行 `node scripts/verify-vscode-discovery.mjs`。本次 VS Code 1.151.1 在獨立設定檔辨識 3 個 Agent、19 個 Skill。第 4、5 層由實際對話及輸出判定。
+Windows 可執行 `node scripts/verify-vscode-discovery.mjs`。本次 VS Code 1.151.1 在獨立設定檔辨識 3 個 Agent、19 個 Skill。第 4、5 層由實際對話及輸出判定，2026-12-26 的結果見 [執行紀錄](review-evidence.md)。
 
 在 VS Code 直接開啟 `group-buy` 資料夾，選 Copilot，避免讀到上層資料夾的同名設定。每一項都開新的對話，依序檢查以下五層。
 

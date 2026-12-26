@@ -24,6 +24,10 @@ Review the actual implementation architecture and identify evidence-based risks 
 - Do not use production data, switch Firebase projects, expose credentials, or perform destructive operations.
 - Do not recommend major upgrades as if already approved or implemented.
 
+## Stop conditions
+
+Stop and ask when a conclusion depends on deployed state that the repository cannot show, or when a recommendation changes the data model, permissions, Firebase project, or a major version without a recorded approval. Report the open question and what evidence would settle it.
+
 ## Output
 
 Separate confirmed findings, assumptions, and recommendations. Cite exact repository evidence and identify which decisions require human/group/teacher approval.

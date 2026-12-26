@@ -26,6 +26,10 @@ Assess whether tests exercise real group-buy requirements: organizer/member isol
 - Do not read `.env.local`, service-account credentials, or unrelated user files.
 - Do not commit, push, deploy, or modify production Firebase configuration.
 
+## Stop conditions
+
+Stop and report when a command would leave the emulator or local environment, when a prerequisite such as Java, a port, or a browser is missing, or when an AC has no observable result to assert. State which cases were not run. Do not retry with a weaker assertion or a different project. When a command is denied, do not retry it through another shell, wrapper, or script path.
+
 ## Output
 
 Report test file/case, AC mapping, assertion intent, actual run status, failure evidence, and untested edge cases. Keep “written,” “executed,” and “passed” distinct.

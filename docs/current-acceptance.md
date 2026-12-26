@@ -17,7 +17,7 @@
 | 圖片 | 上傳到 Storage，正式環境會被規則擋下 | 瀏覽器壓縮後與商品存在同一筆 Firestore 資料，可更換與移除，發布後鎖定 | `lib/product-image.ts`、Firestore Rules、Integration、Playwright |
 | 登入與訂單 | Google 模擬成功及取消、單筆訂單資料流 | 加驗 Google 斷線、重整、登出、重新登入以及兩位團員並行而有不同訂單及正確金額 | Auth E2E、Firestore Integration |
 | 截止 | 單元相等、實際截止前後 | 以實際 Rules 引擎跑原比較式的可信毫秒邊界 | Firestore Rules、Unit |
-| AI 工具 | 3 Agents、12 Skills | 3 Agents、19 Skills，檢查允許工具、指令、路徑與 frontmatter | `npm run verify:agents`，介面尚待人工觸發 |
+| AI 工具 | 3 Agents、12 Skills | 3 Agents、19 Skills，檢查允許工具、指令、路徑與 frontmatter | `npm run verify:agents`，Copilot CLI 部分實跑 |
 
 ## B. 驗收條件
 
@@ -65,7 +65,7 @@ US-10 AC01 的完整訂單流程在截止前通過、截止後拒絕。精確相
 ## E. 依賴、AI 與口試
 
 - 完整 npm audit 經 CLI 16.0.1 更新從 14 項降至 7 項，均為中度。正式相依稽核為 0 項。經授權升級 CLI 後，tar 為 8.2.1，高風險 0。 [稽核明細](dependency-audit.md)
-- Requirements、QA、Architecture 三個 Agent 與 19 個 Skills 的設定均經靜態檢查，部分流程已由命令執行。VS Code 1.151.1 已實測辨識全部 22 項，觸發與輸出待在 Copilot Chat 驗證。 [逐項提示詞、30 步驟、3／5／10 分鐘腳本及 30 題口試](demo-guide.md)
+- Requirements、QA、Architecture 三個 Agent 與 19 個 Skills 的設定均經靜態檢查，部分流程已由命令執行。VS Code 1.151.1 已實測辨識全部 22 項。Copilot CLI 已實際觸發三個 Agent，需求審查完成，測試審查部分完成，架構審查因額度用完而中斷，見 [執行紀錄](review-evidence.md)。 [逐項提示詞、30 步驟、3／5／10 分鐘腳本及 30 題口試](demo-guide.md)
 - 依本輪證據已可用隔離環境做現場 Demo 與技術說明。合併仍以本人在正式網站實測及真人審查為前提。
 
 ## F. 變更檔案查閱與回復
@@ -82,9 +82,9 @@ US-10 AC01 的完整訂單流程在截止前通過、截止後拒絕。精確相
 | 02 分工表 | 待人工確認 | 個人工作、檢查責任與貢獻度由組員本人填寫 |
 | 03 環境與版本 | 已完成 | README、`verify:environment`、最新功能分支與 Actions |
 | 04 Prompt、Context 與執行環境 | 部分完成 | 專案 Instructions 與 [Demo 指南](demo-guide.md) 的可複製提示詞，課堂執行畫面待確認 |
-| 05 指令檔與專案憲法 | 已完成檔案 | `AGENTS.md`、`.github/copilot-instructions.md`、`verify:agents` |
-| 06 Agents | 部分完成 | 3 個設定檔與 SOP 產出，VS Code runtime 待確認 |
-| 07 Skills | 部分完成 | 19 個設定檔及 `verify:*` 實跑，VS Code runtime 待確認 |
+| 05 指令檔與專案憲法 | 已完成，待組員確認同一版 | `AGENTS.md`、`.github/copilot-instructions.md`、`verify:agents`、新對話引用規則的紀錄 |
+| 06 Agents | 部分完成 | 需求審查員已實跑三輪並修正停止條件。架構審查未完成，人的決定待填 |
+| 07 Skills | 部分完成 | 19 個設定檔及 `verify:*` 實跑。10 個曾在 Copilot 載入，9 個尚未觸發 |
 | 08 常用指令 | 已完成 | README 的驗證指令與本機實跑摘要 |
 | 09 User Story 到 Issue | 已完成追溯 | [PRD](prd.md)、原需求正文、84 條矩陣、實作路徑及 GitHub #1～#13 |
 | 10 資料庫、登入、權限 | 部分完成 | 隔離 Google／Email、Firestore Rules、跨角色交易，正式 Google 登入已由本人確認，正式下單待本人實測 |
@@ -105,7 +105,7 @@ US-10 AC01 的完整訂單流程在截止前通過、截止後拒絕。精確相
 
 | 分類 | 具體完成方式 |
 |---|---|
-| 使用者登入或操作 | 保存 Google 登入截圖。依 Demo 指南實際觸發 VS Code Agents／Skills，保留輸入及輸出。 |
+| 使用者登入或操作 | 保存 Google 登入截圖。Copilot 額度恢復後，依 Demo 指南補跑架構審查員與截止邊界 Skill。用 Gemini 或 ChatGPT 檢查需求，見 [需求審查](requirements-review.md)。 |
 | 小組填寫 | 由實際參與者填姓名、分工、貢獻、觀摩及老師驗收。 |
 | 額外授權 | 圖片改存 Firestore、規則與網站部署已於 2026-12-26 獲同意。CLI 16 升級依紀錄為已授權，請本人在審查 PR 時確認。 |
 | 外部服務 | 授權網域已含 `localhost` 與 `group-buy-steel.vercel.app`。Storage 跨服務查詢不支援命名資料庫，圖片因此改存 Firestore。 |

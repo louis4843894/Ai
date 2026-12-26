@@ -36,6 +36,7 @@ function checkDefinition(file, content) {
     if (!allowed || !tools || tools.length !== allowed.length || !allowed.every((tool) => tools.includes(tool))) {
       errors.push(`${file}: invalid review tool allowlist`);
     }
+    if (!/^## Stop conditions\s+[^#\s]/m.test(content)) errors.push(`${file}: missing stop conditions`);
   } else if (!/\bnpm(?:\.cmd)? run [a-z]/.test(content)) {
     errors.push(`${file}: missing project verification command`);
   }
