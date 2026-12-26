@@ -224,7 +224,7 @@ GitHub Issue 已實際建立與更新，各 US 使用對應連結： [US-01 #1](
 
 | AC | 本輪結果 | 自動覆蓋 | 證據與未完成條件 |
 |---|---|---|---|
-| US-01 AC01 | NOT RUN | 部分 | Auth Emulator 的 Google popup 驗證取消、斷線仍為登出、成功導向我的團購、重整持久性、登出後拒絕及同帳號重新登入。正式 Google OAuth 需由本人使用授權帳號驗收。 |
+| US-01 AC01 | NOT RUN | 部分 | Auth Emulator 的 Google popup 驗證取消、斷線仍為登出、成功導向我的團購、重整持久性、登出後拒絕及同帳號重新登入。唯讀查核確認正式專案的 Google provider 未啟用，需啟用後由本人驗收。 |
 | US-01 AC02 | PASS | 完整 | auth.spec 實際登出後顯示登入表單。 |
 | US-01 AC03 | PASS | 完整 | auth.spec 未登入管理頁提供登入按鈕，Rules 拒絕訪客操作。 |
 | US-01 AC04 | PASS | 完整 | auth.spec 實際關閉 Auth Emulator Google popup，檢查錯誤提示與重試可用，再透過合成 Google 身分成功登入；另驗錯誤 Email 密碼登入。 |
@@ -236,7 +236,7 @@ GitHub Issue 已實際建立與更新，各 US 使用對應連結： [US-01 #1](
 | US-02 AC04 | PASS | 完整 | lifecycle 重整後比對團購資料。 |
 | US-02 AC05 | PASS | 完整 | lifecycle 拒絕公開草稿；Integration 模擬草稿與過時公開鏡像，拒絕訂單和 Reservation 寫入。 |
 | US-02 AC06 | PASS | 完整 | lifecycle 過期截止儲存失敗，逐一比對五項已填值並修正後成功保存。 |
-| US-03 AC01 | BLOCKED | 部分 | 瀏覽器驗商品增修刪除、取消圖片選擇與失敗清理。整合測試實跑圖片上傳、查回、置換與刪除，測試將 Emulator 網址的 HTTP 方案轉成 Firestore 可保存的 HTTPS。正式 named database 與 Storage 跨服務相容性待查，完整正式流程待授權驗證。 |
+| US-03 AC01 | BLOCKED | 部分 | 瀏覽器驗商品增修刪除、取消圖片選擇與失敗清理。整合測試實跑圖片上傳、查回、置換與刪除，測試將 Emulator 網址的 HTTP 方案轉成 Firestore 可保存的 HTTPS。正式專案只有 named database，不符合 Storage 跨服務查詢的官方條件，完整正式流程待授權驗證。另以 product-image.spec 驗證實際位元、替換及公開讀取，後端原型另有四項模擬器測試。 |
 | US-03 AC02 | PASS | 完整 | lifecycle 驗證初始單一規格名稱與最後一個規格不可移除，再成功儲存。 |
 | US-03 AC03 | PASS | 完整 | lifecycle 手動 Large／large 重複規格遭拒且未新增商品，domain 及 CSV 驗證相同規則。 |
 | US-03 AC04 | PASS | 完整 | lifecycle 實際拒絕空白名稱、負數、小數與超出安全整數的價格，且未新增商品；零元與正整數儲存成功。Domain／CSV 另驗安全整數上限。 |

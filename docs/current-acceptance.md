@@ -1,5 +1,7 @@
 # 2026-12-26 團購系統本輪驗收
 
+本次接續自乾淨的 0fc5e6f，前測 66/66。Firebase CLI 16.0.1 搭配 Java 25.0.5.1，最新回歸涵蓋 14 個檔案、74 個測試。實際使用 localhost:3000 點 Google 登入，在選帳號前收到 auth/operation-not-allowed。
+
 ## A. 起始版本與變更
 
 本機 `081b29f` 是實作基準。重跑 Windows 原工作區前測時，Node 24.14.0、npm 11.9.0、Java 24.0.1、Firebase CLI 15.40.0。前測 59 個案例通過，`npm.cmd run verify:capture -- verify:acceptance` 耗時約 115 秒，exit 0。前測摘要保存於 `reports/baseline-081b29f/`。上一輪原始證據可從 [基準版本報告](https://github.com/louis4843894/Ai/blob/081b29feff83769783593886c8f3041667f281aa/docs/current-acceptance.md) 查閱。
@@ -33,8 +35,10 @@
 
 | 剩餘 AC | 已取得證據與完成方式 |
 |---|---|
-| US-01 AC01 | NOT RUN。模擬器已實測 Google popup 成功、取消、斷線、重整、登出及重新登入。由本人在正式驗收網址用授權 Google 帳號登入，確認顯示「我的團購」。 |
-| US-03 AC01 | BLOCKED。實際上傳、讀回、替換與清理已在 Storage 和 Firestore Emulator 驗證，交界的 HTTP 傳輸網址在整合測試轉成 HTTPS 後寫入。正式命名 Firestore 與 Storage 跨服務條件需要在 Firebase Console 核對，並取得正式試寫許可或決定相容架構。 |
+| US-01 AC01 | NOT RUN。模擬器已實測 Google popup 成功、取消、斷線、重整、登出及重新登入。正式專案的 Google 與 Email／密碼登入皆未啟用。啟用後由本人在正式驗收網址用授權 Google 帳號登入，確認顯示「我的團購」。 |
+| US-03 AC01 | BLOCKED。實際上傳、讀回、替換與清理已在 Storage 和 Firestore Emulator 驗證，交界的 HTTP 傳輸網址在整合測試轉成 HTTPS 後寫入。已查證正式專案只有命名資料庫 `group-buy`，沒有官方跨服務查詢所需的預設資料庫，線上規則也是 2026-11-16 版本。需決定相容架構並取得部署及試寫許可。 |
+
+正式環境目前無法供團員下單，因為線上 Firestore 規則落後版本庫。矩陣中的 PASS 來自隔離模擬器，不代表正式網站可用。唯讀查核結果與處理順序見 [正式 Firebase 現況](manual-acceptance.md#正式-firebase-現況)，可用 `npm.cmd run verify:firebase-live` 重查。
 
 US-10 AC01 的完整訂單流程在截止前通過、截止後拒絕。精確相等使用隔離的 Rules 測試路徑，以同次請求的服務端 timestamp 驗證原比較式。這兩種證據合併支持原 AC，固定既有團購文件的 deadline 並讓完整送單請求恰好同毫秒仍非本輪的測法。[人工操作、設定選項及限制](manual-acceptance.md)
 
@@ -42,12 +46,12 @@ US-10 AC01 的完整訂單流程在截止前通過、截止後拒絕。精確相
 
 | 測試 | 檔案數 | 案例數 | 通過 | 失敗 | 跳過 | Exit | 證據 |
 |---|---:|---:|---:|---:|---:|---:|---|
-| Unit | 3 | 30 | 30 | 0 | 0 | 0 | `test-unit.json`，含台灣跨日月年和精確截止 |
+| Unit | 4 | 32 | 32 | 0 | 0 | 0 | `test-unit.json`，含台灣跨日月年和精確截止 |
 | Firestore Rules | 1 | 13 | 13 | 0 | 0 | 0 | `verify-group-buy.json`，精確 request.time 比較式及實際權限 |
 | Storage Rules | 1 | 1 | 1 | 0 | 0 | 0 | 同上，單一案例含多角色、檔型、大小及下載讀回 |
-| Integration | 2 | 16 | 16 | 0 | 0 | 0 | 同上，含圖片替換與兩位團員並行 |
-| Playwright | 4 | 6 | 6 | 0 | 0 | 0 | 同上，Chromium，含 Google 斷線及完整購物流程 |
-| 合計 | 11 | 66 | 66 | 0 | 0 | 0 | 規則和整合使用本機合成資料 |
+| Integration | 3 | 20 | 20 | 0 | 0 | 0 | 同上，含圖片替換與兩位團員並行 |
+| Playwright | 5 | 8 | 8 | 0 | 0 | 0 | 同上，Chromium，含 Google 斷線及完整購物流程 |
+| 合計 | 14 | 74 | 74 | 0 | 0 | 0 | 規則和整合使用本機合成資料 |
 | Production smoke | — | 4 路由 | 4 | 0 | 0 | 0 | `verify-smoke.json`，四條本機正式建置路由均 HTTP 200 |
 
 完整驗收命令為 `npm.cmd run verify:capture -- verify:acceptance`。其中包括環境檢查、AI 設定與矩陣、lint、strict typecheck、全部測試、正式建置、本機 HTTP 檢查及正式相依稽核。時間、命令、工作樹、exit code、檔案與案例摘要寫入 `reports/verify-acceptance.json`。CI 的分項摘要可在該次 Actions 的 `verification-summaries` 下載。用 `npm.cmd run verify:delivery -- reports --aggregate` 核對本機摘要與本報告。Rules 及瀏覽器使用 `demo-group-buy`，CI 使用 Linux／Node 24／Java 25。
@@ -60,8 +64,8 @@ US-10 AC01 的完整訂單流程在截止前通過、截止後拒絕。精確相
 
 ## E. 依賴、AI 與口試
 
-- 完整 npm audit 的開發工具警示從 15 降至 14（13 moderate、1 high）。正式相依稽核為 0 項。相容修補只更動原 lockfile 範圍內的相依路徑。剩餘 `tar` 警示的原廠修補跨 major。 [稽核明細](dependency-audit.md)
-- Requirements、QA、Architecture 三個 Agent 與 19 個 Skills 的設定均經靜態檢查，部分流程已由命令執行。使用者的 VS Code 未提供可操作介面，辨識、觸發與輸出檢查留待依提示詞實測。 [逐項提示詞、30 步驟、3／5／10 分鐘腳本及 30 題口試](demo-guide.md)
+- 完整 npm audit 經 CLI 16.0.1 更新從 14 項降至 7 項，均為中度。正式相依稽核為 0 項。經授權升級 CLI 後，tar 為 8.2.1，高風險 0。 [稽核明細](dependency-audit.md)
+- Requirements、QA、Architecture 三個 Agent 與 19 個 Skills 的設定均經靜態檢查，部分流程已由命令執行。VS Code 1.151.1 已實測辨識全部 22 項，觸發與輸出待在 Copilot Chat 驗證。 [逐項提示詞、30 步驟、3／5／10 分鐘腳本及 30 題口試](demo-guide.md)
 - 依本輪證據已可用隔離環境做現場 Demo 與技術說明。完整正式驗收及合併仍以兩條剩餘 AC、正式圖片架構及真人審查為前提。
 
 ## F. 變更檔案查閱與回復
@@ -80,7 +84,7 @@ US-10 AC01 的完整訂單流程在截止前通過、截止後拒絕。精確相
 | 04 Prompt、Context 與執行環境 | 部分完成 | 專案 Instructions 與 [Demo 指南](demo-guide.md) 的可複製提示詞，課堂執行畫面待確認 |
 | 05 指令檔與專案憲法 | 已完成檔案 | `AGENTS.md`、`.github/copilot-instructions.md`、`verify:agents` |
 | 06 Agents | 部分完成 | 3 個設定檔與 SOP 產出，VS Code runtime 待確認 |
-| 07 Skills | 部分完成 | 12 個設定檔及 `verify:*` 實跑，VS Code runtime 待確認 |
+| 07 Skills | 部分完成 | 19 個設定檔及 `verify:*` 實跑，VS Code runtime 待確認 |
 | 08 常用指令 | 已完成 | README 的驗證指令與本機實跑摘要 |
 | 09 User Story 到 Issue | 已完成追溯 | 原需求正文、84 條矩陣、實作路徑及 GitHub #1～#13 |
 | 10 資料庫、登入、權限 | 部分完成 | 隔離 Google／Email、Firestore Rules、跨角色交易，正式 Google OAuth 與部分 AC 待確認 |
@@ -93,7 +97,7 @@ US-10 AC01 的完整訂單流程在截止前通過、截止後拒絕。精確相
 | 17 重構準備 | 部分完成 | R3 基準與前測提交；重構前的所有 Firebase 路徑未完成前測 |
 | 18 重構與觀摩 | 部分完成 | R1～R4 有程式、追溯及前後證據。老師確認依使用者回報，觀摩欄位保留。 |
 | 19 現場講解 | 部分完成 | 30 步 Demo 與備用證據，實際組員口試需現場操作 |
-| 20 Agent 實作提示 | 已完成文字 | Demo 指南逐一提供 3 Agents、12 Skills 使用提示與成效判斷 |
+| 20 Agent 實作提示 | 已完成文字 | Demo 指南逐一提供 3 Agents、19 Skills 使用提示與成效判斷 |
 | 21 驗收紀錄單 | 待人工確認 | 原 HTML 人工備註與核對欄位已實驗保存，填寫者提供簽核與實際結果 |
 | 22 教材索引及複核 | 已完成 | 原連結保留，最新實測證據附於新增的驗收章 |
 
@@ -103,7 +107,7 @@ US-10 AC01 的完整訂單流程在截止前通過、截止後拒絕。精確相
 |---|---|
 | 使用者登入或操作 | 按 [Google 驗收](manual-acceptance.md#us-01-ac01-google-登入) 以自己的授權帳號操作，保存去識別畫面與版本。依 Demo 指南實際觸發 VS Code Agents／Skills，保留輸入及輸出。 |
 | 小組填寫 | 由實際參與者填姓名、分工、貢獻、觀摩及老師驗收。 |
-| 額外授權 | 核對實際 Firebase 部署、必要的正式圖片試寫或架構變更。重大 CLI 版本升級需由本人另行決定。 |
-| 外部服務 | 正式 Google OAuth 授權網域及 Firebase 多資料庫的 Storage 跨服務設定需要以正式環境驗證。 |
+| 額外授權 | 部署目前的 Firestore／Storage 規則、必要的正式圖片試寫或架構變更。CLI 16 升級依紀錄為已授權，請本人在審查 PR 時確認。 |
+| 外部服務 | 授權網域已含 `localhost`。Google 與 Email／密碼登入需由本人在 Console 啟用。Storage 跨服務查詢不支援命名資料庫。 |
 | 人工審查 | 本人檢查 Draft PR #14 的最新 CI、風險與兩條缺口，再決定恢復審查或合併。 |
 | 依指示跳過 | 課堂同儕檢核。真人裁決及觀摩欄位保留給實際紀錄。 |

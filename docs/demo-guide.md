@@ -10,7 +10,7 @@ npm.cmd run verify:environment
 npm.cmd run verify:group-buy
 ```
 
-若要人工操作隔離網站，第一個終端機執行 `npx.cmd firebase emulators:start --project demo-group-buy --only auth,firestore,storage`，第二個終端機設定下列測試環境後啟動 Next.js。結束時分別以 Ctrl+C 停止這兩個自己啟動的終端機服務。
+手動呼叫 Firebase CLI 前先以 `java -version` 確認目前終端機使用 Java 25 或以上。Windows 的自動驗收指令也會尋找 VS Code 隨附的 Java 25。若要人工操作隔離網站，第一個終端機執行 `npx.cmd firebase emulators:start --project demo-group-buy --only auth,firestore,storage`，第二個終端機設定下列測試環境後啟動 Next.js。結束時分別以 Ctrl+C 停止這兩個自己啟動的終端機服務。
 
 ```powershell
 $env:NEXT_PUBLIC_GROUP_BUY_EMULATOR='1'
@@ -24,6 +24,8 @@ npm.cmd run dev -- --hostname 127.0.0.1 --port 3100
 ```
 
 開啟 `http://127.0.0.1:3100`。使用自行註冊的 `@example.test` 合成帳號，另一個無痕視窗代表團員。下列每項有備用證據可在現場展示；仍未驗證的項目應明確說明。
+
+展示正式網站前先執行 `npm.cmd run verify:firebase-live`。出現 TODO 時請改用上述模擬器展示，並依 [正式 Firebase 現況](manual-acceptance.md#正式-firebase-現況) 處理。測試指令請在 PowerShell 執行。Git Bash 若以小寫 `c:` 啟動，Vitest 會找不到測試。
 
 ## 30 步驟口試流程
 
@@ -62,32 +64,51 @@ npm.cmd run dev -- --hostname 127.0.0.1 --port 3100
 
 ## 現場 Agent／Skill 驗收
 
-在 VS Code 開啟完整 Git repository，進入 Chat Agent 選單並確認名稱與路徑。輸入下表提示詞。保存名稱顯示、提示詞、實際執行結果與 commit 的畫面，避免截入敏感資料。靜態驗證指令 `npm.cmd run verify:agents` 只能確認檔案與必要欄位。
+Windows 可執行 `node scripts/verify-vscode-discovery.mjs`。本次 VS Code 1.151.1 在獨立設定檔辨識 3 個 Agent、19 個 Skill。第 4、5 層由實際對話及輸出判定。
+
+在 VS Code 直接開啟 `group-buy` 資料夾，選 Copilot，避免讀到上層資料夾的同名設定。每一項都開新的對話，依序檢查以下五層。
+
+1. **有檔案**　Agent 的路徑為 `.github/agents/名稱.agent.md`，Skill 的路徑為 `.github/skills/名稱/SKILL.md`。
+2. **靜態檢查**　執行 `npm.cmd run verify:agents`，確認名稱、必要欄位、Agent 工具清單、專案路徑、npm 指令和下表提示詞一致。這個指令只涵蓋前兩層。
+3. **編輯器辨識**　按 Ctrl+Shift+P 執行 `Chat: Open Customizations`，核對來源為本專案。前三項在 Agent 選單找名稱，其餘在聊天框輸入 `/` 找 Skill。找不到就記下項目、版本與錯誤，不推測執行結果。
+4. **實際觸發**　選好 Agent 再貼提示詞。測試 Skill 時切回一般 Agent，貼完整的斜線指令，確認選到對應 Skill。檢查工具活動與讀取的檔案，記錄能證明使用該設定的畫面。只照文件手動跑指令時，記為「手動依 SOP」。
+5. **輸出核對**　依右欄對照程式、實際指令與報告。需求和架構審查只能讀取及搜尋，QA 另可執行核准的本機測試。演練不修改程式、推送 GitHub、部署或存取正式資料。每次測試結束再開下一個模擬器。
+
+每項可複製以下欄位填寫。缺乏直接證據的欄位保留「未驗」，截圖請先遮蔽帳號、憑證與完整管理連結。
+
+```text
+日期、VS Code 與 Copilot 版本、Git 提交：
+名稱、來源路徑、提示詞：
+檔案／靜態檢查／辨識／觸發／輸出：未驗／未驗／未驗／未驗／未驗
+實際工具與結果、差異、去識別證據位置：
+```
+
+操作依據見 VS Code 的 [自訂 Agent 驗證方式](https://code.visualstudio.com/docs/agent-customization/custom-agents#_verify-your-custom-agent) 和 [Skill 呼叫及驗證方式](https://code.visualstudio.com/docs/agent-customization/agent-skills#_verify-a-skill)。
 
 | 名稱 | 可直接貼上的提示詞 | 預期輸出與成功判準 |
 |---|---|---|
 | requirements-reviewer | 逐條核對 US-07 的 Given-When-Then 和目前測試斷言，列出缺口。 | 對應 AC 與實際檔案，不推測通過。 |
-| qa-reviewer | 審查訂單修改、取消與截止測試，執行隔離測試並讀取結果。 | 真實測試名稱、斷言、案例數與退出碼。 |
+| qa-reviewer | 僅執行核准的隔離測試，審查訂單修改、取消與截止證據。 | 真實測試名稱、斷言、案例數與退出碼。 |
 | architecture-reviewer | 檢查 R1～R4 的模組、Rules 與交易邊界。 | 標記實際變更、未處理項目與理由。 |
-| qa-workflow | 使用測試流程核對 CSV 邊界與匯入資料。 | 執行 unit／Emulator 並提供真實結果。 |
-| scaffold-feature | 依既有架構規劃 US-13 的測試改善；先讀現有功能，不重複建立。 | 正確的路徑、型別與驗收條件。 |
-| firestore-rules | 核對團員不得列出私人訂單、驗證失敗不寫入。 | Rules／Integration 證據與錯誤原因。 |
-| pr-preflight | 核對功能分支的 PR 前檢查與尚缺的證據。 | status、diff、測試與敏感檔案檢查。 |
-| ac-evidence-map | 執行 verify:ac，找出 US-08 未完整覆蓋的 Then。 | 84 條 ID 一致、狀態統計正確、缺驗細節。 |
-| group-buy-journeys | 執行 verify:group-buy，核對跨角色、CSV 與訂單一致性。 | 三組真正測試結果及失敗時診斷。 |
-| pr-four-gates | 依老師四關審查目前 PR 或分支；附遠端 Run 證據。 | 四關各項實際狀態與人工合併待確認。 |
-| refactor-decision | 讀取 R1～R4 決策，核對老師已確認的範圍及前後提交。 | 正確的決策、未採用理由。 |
-| product-validation-refactor | 執行 verify:refactor，比對 488a50c 與 2892f88 的商品驗證差異。 | 前後案例、原子性與錯誤格式，避免混入 bug fix。 |
-| acceptance-reconcile | 核對驗收矩陣、最新文件與 HTML 勾選資料。 | 數字一致、下載重開、紙本保留備註。 |
-| firebase-emulator-health | 執行 verify:environment，確認依賴、Java、端口與隔離設定。 | 每個健康條件及實際測試退出碼。 |
-| acceptance-demo | 依 demo-guide.md 演練 US-02 至 US-13，若有缺漏列出證據。 | 可操作指令、講稿與實際結果。 |
-| firebase-config-review | 檢查 named database、Storage Rules、Auth 與 Emulator 設定差異。 | 設定表、官方文件限制與需人工確認項目。 |
-| auth-flow-verification | 驗證 Google popup、取消、登入持久性、登出及管理頁保護。 | 真實隔離測試與正式登入待驗紀錄。 |
-| image-upload-verification | 檢查圖片上傳、保存、替換、失敗清理及公開讀取。 | Storage 規則、瀏覽器案例及正式相容性缺口。 |
-| deadline-boundary-check | 核對截止前 1 毫秒、相等、後 1 毫秒與伺服器時間。 | 可重複 domain/Rules 證據與工具限制。 |
-| dependency-health | 執行完整 audit，追蹤 tar 及其上游相依套件。 | 版本、Advisory、修補結果與剩餘風險。 |
-| architecture-consistency | 核對 R1/R2 的資料流、匯入介面及交易邊界。 | 源碼、架構文件、模組關係和測試一致。 |
-| agent-skill-validation | 執行 verify:agents 並逐一盤點專案 Agents 與 Skills 的可用命令。 | 格式、連結、命令及 IDE runtime 狀態。 |
+| qa-workflow | /qa-workflow 使用測試流程核對 CSV 邊界與匯入資料。 | 執行 unit／Emulator 並提供真實結果。 |
+| scaffold-feature | /scaffold-feature 讀取現有功能，依既有架構規劃 US-13 的測試改善，不改檔案。 | 正確的路徑、型別與驗收條件。 |
+| firestore-rules | /firestore-rules 檢查目前規則與案例，核對團員不得列出私人訂單、驗證失敗不寫入，不改規則。 | Rules／Integration 證據與錯誤原因。 |
+| pr-preflight | /pr-preflight 核對功能分支的 PR 前檢查與尚缺的證據。 | status、diff、測試與敏感檔案檢查。 |
+| ac-evidence-map | /ac-evidence-map 執行 verify:ac，列出 US-01 AC01 和 US-03 AC01 尚缺的正式證據，不改狀態。 | 84 條 ID 一致、狀態統計正確、缺驗細節。 |
+| group-buy-journeys | /group-buy-journeys 執行 verify:group-buy，核對跨角色、CSV 與訂單一致性。 | 三組真正測試結果及失敗時診斷。 |
+| pr-four-gates | /pr-four-gates 唯讀審查 PR #14 的四關，附遠端 Run 證據，不更新 GitHub。 | 四關各項實際狀態與人工合併待確認。 |
+| refactor-decision | /refactor-decision 唯讀核對 R1～R4 的決策、老師已確認的範圍及前後提交。 | 正確的決策、未採用理由。 |
+| product-validation-refactor | /product-validation-refactor 執行 verify:refactor 與 verify:r3-history，比對 488a50c 與 2892f88 的商品驗證差異。 | 前後案例、原子性與錯誤格式，避免混入 bug fix。 |
+| acceptance-reconcile | /acceptance-reconcile 核對驗收矩陣、最新文件與 HTML 勾選資料，僅驗證，不覆寫原件。 | 數字一致、下載重開、PDF 保留備註。 |
+| firebase-emulator-health | /firebase-emulator-health 執行 verify:environment，確認依賴、Java、連接埠與隔離設定，不重裝套件。 | 逐項說明環境檢查結果與退出碼。 |
+| acceptance-demo | /acceptance-demo 依 demo-guide.md 演練 US-02 至 US-13，若有缺漏列出證據。 | 可操作指令、講稿與實際結果。 |
+| firebase-config-review | /firebase-config-review 檢查 named database、Storage Rules、Auth 與 Emulator 設定差異。 | 設定表、官方文件限制與需人工確認項目。 |
+| auth-flow-verification | /auth-flow-verification 驗證 Google popup、取消、登入持久性、登出及管理頁保護。 | 真實隔離測試與正式登入待驗紀錄。 |
+| image-upload-verification | /image-upload-verification 執行隔離測試，檢查圖片上傳、保存、替換、失敗清理及公開讀取，不改檔案。 | Storage 規則、瀏覽器案例及正式相容性缺口。 |
+| deadline-boundary-check | /deadline-boundary-check 核對截止前 1 毫秒、相等、後 1 毫秒與伺服器時間。 | 可重複 domain/Rules 證據與工具限制。 |
+| dependency-health | /dependency-health 執行完整 audit，追蹤 tar 及其上游相依套件，不變更相依版本。 | 版本、Advisory、修補選項與剩餘風險。 |
+| architecture-consistency | /architecture-consistency 核對 R1/R2 的資料流、匯入介面及交易邊界。 | 源碼、架構文件、模組關係和測試一致。 |
+| agent-skill-validation | /agent-skill-validation 執行 verify:agents 並逐一盤點專案 Agents 與 Skills 的可用命令。 | 格式、連結、命令及 IDE runtime 狀態。 |
 
 ## 限時展示路線
 

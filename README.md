@@ -24,9 +24,9 @@
 - 索引：`firestore.indexes.json`
 - 權限：`firestore.rules`、`storage.rules`
 
-`.env.local` 使用 Firebase Console 的 Web App 公開設定值。變數名稱列於 [Firebase 初始化](lib/firebase.ts)，Emulator 的合成設定見 [Demo 指南](docs/demo-guide.md#現場操作環境)。`.env.local` 與任何 service-account 金鑰皆應留在 Git 之外。
+`.env.local` 使用 Firebase Console 的 Web App 公開設定值。可從 [公開設定範本](docs/firebase-web.example) 建立本機設定。變數名稱列於 [Firebase 初始化](lib/firebase.ts)，Emulator 的合成設定見 [Demo 指南](docs/demo-guide.md#現場操作環境)。`.env.local` 與任何 service-account 金鑰皆應留在 Git 之外。
 
-部署狀態、Authentication Provider 與 Storage bucket 是否已在 Firebase Console 啟用，尚需人工確認。在 Firebase Console 確認 Authentication 已啟用 Google 與 Email／密碼登入，並將本機開發網域 `localhost` 加入授權網域。圖片上傳需在 Firebase Console 建立／啟用 Storage bucket，且 `NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET` 必須指向該 bucket；建議選擇鄰近資料庫的台灣區域。
+執行 `npm.cmd run verify:firebase-live` 可唯讀檢查正式專案的登入方式、授權網域與 Firestore 規則版本。2026-12-26 的結果為 Google 與 Email／密碼登入皆未啟用，線上規則仍是 2026-11-16 的版本，處理步驟見 [正式 Firebase 現況](docs/manual-acceptance.md#正式-firebase-現況)。在 Firebase Console 確認 Authentication 已啟用 Google 與 Email／密碼登入，並將本機開發網域 `localhost` 加入授權網域。圖片上傳需在 Firebase Console 建立／啟用 Storage bucket，且 `NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET` 必須指向該 bucket；建議選擇鄰近資料庫的台灣區域。
 
 ## 本機啟動
 
@@ -39,13 +39,13 @@ npm.cmd run dev
 
 ## Firebase 部署
 
-確認 Firebase CLI 登入並選定 `ai-deta-464d4` 後：
+正式部署需另獲授權。確認 Firebase CLI 登入並選定 `ai-deta-464d4` 後：
 
 ```powershell
 firebase deploy --only firestore:rules,firestore:indexes,storage --project ai-deta-464d4
 ```
 
-已部署的 Firestore 規則只公開發布後的團購內容；團員聯絡資料與訂單只供該團長及持有高熵管理連結者讀取。Security Rules 是重要安全邊界；公開分享前仍應檢視規則並以獨立測試帳號／Firebase Emulator 驗證權限。
+版本庫內的 Firestore 規則只公開發布後的團購內容；團員聯絡資料與訂單只供該團長及持有高熵管理連結者讀取。Security Rules 是重要安全邊界；公開分享前仍應檢視規則並以獨立測試帳號／Firebase Emulator 驗證權限。
 
 ## 驗證指令
 
@@ -65,7 +65,7 @@ npm.cmd run verify:delivery -- reports --aggregate
 
 Rules、integration、完整 Playwright 測試透過 `npm run verify:group-buy` 啟動 Auth、Firestore Enterprise、Storage Emulator，使用 `demo-group-buy`，測完由 CLI 停止服務。瀏覽器測試網址為 `127.0.0.1:3100`。`npm run verify:acceptance` 可執行整套檢查。`npm run verify:capture -- verify:group-buy` 會保存去識別化測試摘要。
 
-`npm audit --omit=dev` 的正式依賴稽核為 0 項。完整稽核結果、相容修補與 Firebase CLI 重大升級待決策事項見 [依賴與資料防護稽核](docs/dependency-audit.md)。
+`npm audit --omit=dev` 的正式依賴稽核為 0 項。完整稽核結果、相容修補與 Firebase CLI 16 升級紀錄見 [依賴與資料防護稽核](docs/dependency-audit.md)。
 
 `npm run typecheck` 先產生 Next.js 路由型別，再執行 TypeScript strict 檢查。完整 AC 狀態、實際修復、測試限制與前後比較見 [最新驗收證據](./docs/current-acceptance.md)、[84 條 AC 矩陣](./docs/acceptance-matrix.md)、[重構決策](./docs/refactor-decision.md) 及 [現場 Demo 指南](./docs/demo-guide.md)。遠端 [Issues](https://github.com/louis4843894/Ai/issues) 與 [Draft PR #14](https://github.com/louis4843894/Ai/pull/14) 供後續審查。
 
