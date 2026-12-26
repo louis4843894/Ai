@@ -394,96 +394,114 @@ function GroupManagementContent() {
   const effectiveStatus = getEffectiveGroupStatus(group);
 
   return (
-    <main className="mx-auto max-w-6xl px-4 py-8 sm:px-8 sm:py-12">
-      <Link className="text-sm font-semibold text-emerald-800 underline" href="/">← 我的團購</Link>
-      <header className="mb-8 mt-5 flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-3xl font-bold">{group.name || "團購草稿"}</h1>
-            <span className={`status status-${effectiveStatus}`}>{statusNames[effectiveStatus]}</span>
+    <main className="pb-24">
+      <header className="band band-lift">
+        <div className="page-width pt-6">
+          <Link className="text-sm font-semibold text-emerald-50 underline underline-offset-4" href="/">← 我的團購</Link>
+          <div className="mt-4 flex flex-wrap items-end justify-between gap-4">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-3">
+                <h1 className="min-w-0 text-3xl font-bold sm:text-4xl">{group.name || "團購草稿"}</h1>
+                <span className={`status status-${effectiveStatus}`}>{statusNames[effectiveStatus]}</span>
+              </div>
+              <p className="mt-2 text-emerald-50/85">截止時間：{formatTaiwanDate(group.deadline)}</p>
+            </div>
+            {group.status !== "draft" && (
+              <button type="button" className="button-accent" onClick={copyShareLink}>複製團購連結</button>
+            )}
           </div>
-          <p className="mt-2 text-sm text-slate-600">截止時間：{formatTaiwanDate(group.deadline)}</p>
+          {isDraft && (
+            <ol className="steps mt-6" aria-label="開團步驟">
+              {([
+                ["填好並儲存團購資訊", Boolean(group.name && group.description && group.pickupInfo && group.contactInfo)],
+                ["至少加入一項商品", products.length > 0],
+                ["發布並分享連結", false],
+              ] as const).map(([label, done], index) => (
+                <li key={label} data-done={done}><span aria-hidden="true">{done ? "✓" : index + 1}</span>{label}{done && <em className="sr-only">（完成）</em>}</li>
+              ))}
+            </ol>
+          )}
         </div>
-        {group.status !== "draft" && (
-          <button type="button" className="button-secondary" onClick={copyShareLink}>複製團購連結</button>
-        )}
       </header>
 
-      {error && <p role="alert" className="notice-error mb-4">{error}</p>}
-      {message && <p role="status" className="notice mb-4">{message}</p>}
-      {shareLink && <input aria-label="團購分享連結" className="mb-5" readOnly value={shareLink} onFocus={(event) => event.target.select()} />}
+      <div className="page-width lift">
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,0.65fr)]">
-        <section className="space-y-6">
-          <GroupInformationForm
-            isDraft={isDraft} busy={busy} fields={{ name, description, deadline, pickupInfo, contactInfo }}
-            setName={setName} setDescription={setDescription} setDeadline={setDeadline}
-            setPickupInfo={setPickupInfo} setContactInfo={setContactInfo} saveGroup={saveGroup} publish={publish}
-          />
-          <ProductList products={products} isDraft={isDraft} busy={busy} beginEditProduct={beginEditProduct} removeExistingProduct={removeExistingProduct} />
-          {isDraft && (
-            <>
-              <ProductCsvPanel
-                busy={busy} importFileName={importFileName} importPreview={importPreview}
-                downloadImportTemplate={downloadImportTemplate} previewImport={previewImport} confirmImport={confirmImport}
-                cancelImport={() => {
-                  setImportPreview(null);
-                  setImportFileName("");
-                }}
-              />
-              <ProductEditor
-                busy={busy} productId={productId} productName={productName} productDescription={productDescription}
-                  imageFile={imageFile} variants={variants} setProductName={setProductName} setProductDescription={setProductDescription}
-                setImageFile={setImageFile} setVariants={setVariants} resetProductForm={resetProductForm} saveProductForm={saveProductForm}
-              />
-            </>
-          )}
-        </section>
+        {error && <p role="alert" className="notice-error mb-4">{error}</p>}
+        {message && <p role="status" className="notice mb-4">{message}</p>}
+        {shareLink && <input aria-label="團購分享連結" className="mb-5" readOnly value={shareLink} onFocus={(event) => event.target.select()} />}
 
-        <aside className="space-y-6">
-          <OrderOverview
-            activeOrderCount={activeOrders.length} orderCount={orders.length} groupTotal={groupTotal}
-            effectiveStatus={effectiveStatus} groupStatus={group.status} summary={summary} busy={busy}
-            exportPurchaseCsv={exportPurchaseCsv} exportOrderCsv={exportOrderCsv}
-            onClose={() => {
-              if (window.confirm("結單後團員將無法新增、修改或取消訂單，確定結單嗎？")) {
-                void runAction(() => closeGroup(groupId, user!.uid), "團購已結單。");
-              }
-            }}
-          />
-          <PurchaseSummaryTable summary={summary} />
-          <OrderList
-            visibleOrders={visibleOrders} orderSearch={orderSearch} orderFilter={orderFilter}
-            setOrderSearch={setOrderSearch} setOrderFilter={setOrderFilter}
-          />
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(19rem,0.6fr)]">
+          <section className="min-w-0 space-y-6">
+            <GroupInformationForm
+              isDraft={isDraft} busy={busy} fields={{ name, description, deadline, pickupInfo, contactInfo }}
+              setName={setName} setDescription={setDescription} setDeadline={setDeadline}
+              setPickupInfo={setPickupInfo} setContactInfo={setContactInfo} saveGroup={saveGroup} publish={publish}
+            />
+            <ProductList products={products} isDraft={isDraft} busy={busy} beginEditProduct={beginEditProduct} removeExistingProduct={removeExistingProduct} />
+            {isDraft && (
+              <>
+                <ProductCsvPanel
+                  busy={busy} importFileName={importFileName} importPreview={importPreview}
+                  downloadImportTemplate={downloadImportTemplate} previewImport={previewImport} confirmImport={confirmImport}
+                  cancelImport={() => {
+                    setImportPreview(null);
+                    setImportFileName("");
+                  }}
+                />
+                <ProductEditor
+                  busy={busy} productId={productId} productName={productName} productDescription={productDescription}
+                    imageFile={imageFile} variants={variants} setProductName={setProductName} setProductDescription={setProductDescription}
+                  setImageFile={setImageFile} setVariants={setVariants} resetProductForm={resetProductForm} saveProductForm={saveProductForm}
+                />
+              </>
+            )}
+          </section>
 
-          {(group.status === "closed" || group.status === "ordered") && (
-            <form className="panel space-y-4" onSubmit={(event) => {
-              event.preventDefault();
-              if (group.status === "closed" && !window.confirm("確認已向店家下單，並通知團員目前進度嗎？")) return;
-              void runAction(
-                () => markGroupOrdered(groupId, user!.uid, orderEta, progressMessage),
-                "團購進度已更新。",
-              );
-            }}>
-              <div>
-                <h2 className="text-xl font-bold">{group.status === "ordered" ? "更新到貨進度" : "標記已向店家下單"}</h2>
-                <p className="mt-1 text-sm text-slate-600">團員可以在公開頁查看最新進度。</p>
-              </div>
-              <div>
-                <label htmlFor="order-eta">預計到貨時間</label>
-                <input id="order-eta" maxLength={120} value={orderEta} onChange={(event) => setOrderEta(event.target.value)} placeholder="例如：下週三" />
-              </div>
-              <div>
-                <label htmlFor="progress-message">到貨及取貨說明</label>
-                <textarea id="progress-message" maxLength={1000} rows={3} value={progressMessage} onChange={(event) => setProgressMessage(event.target.value)} />
-              </div>
-              <button type="submit" className="button-primary w-full" disabled={busy}>
-                {group.status === "ordered" ? "儲存進度" : "確認已向店家下單"}
-              </button>
-            </form>
-          )}
-        </aside>
+          <aside className="min-w-0 space-y-6">
+            <OrderOverview
+              activeOrderCount={activeOrders.length} orderCount={orders.length} groupTotal={groupTotal}
+              effectiveStatus={effectiveStatus} groupStatus={group.status} summary={summary} busy={busy}
+              exportPurchaseCsv={exportPurchaseCsv} exportOrderCsv={exportOrderCsv}
+              onClose={() => {
+                if (window.confirm("結單後團員將無法新增、修改或取消訂單，確定結單嗎？")) {
+                  void runAction(() => closeGroup(groupId, user!.uid), "團購已結單。");
+                }
+              }}
+            />
+            <PurchaseSummaryTable summary={summary} />
+            <OrderList
+              visibleOrders={visibleOrders} orderSearch={orderSearch} orderFilter={orderFilter}
+              setOrderSearch={setOrderSearch} setOrderFilter={setOrderFilter}
+            />
+
+            {(group.status === "closed" || group.status === "ordered") && (
+              <form className="panel space-y-4" onSubmit={(event) => {
+                event.preventDefault();
+                if (group.status === "closed" && !window.confirm("確認已向店家下單，並通知團員目前進度嗎？")) return;
+                void runAction(
+                  () => markGroupOrdered(groupId, user!.uid, orderEta, progressMessage),
+                  "團購進度已更新。",
+                );
+              }}>
+                <div>
+                  <h2 className="text-xl font-bold">{group.status === "ordered" ? "更新到貨進度" : "標記已向店家下單"}</h2>
+                  <p className="mt-1 text-sm text-slate-600">團員可以在公開頁查看最新進度。</p>
+                </div>
+                <div>
+                  <label htmlFor="order-eta">預計到貨時間</label>
+                  <input id="order-eta" maxLength={120} value={orderEta} onChange={(event) => setOrderEta(event.target.value)} placeholder="例如：下週三" />
+                </div>
+                <div>
+                  <label htmlFor="progress-message">到貨及取貨說明</label>
+                  <textarea id="progress-message" maxLength={1000} rows={3} value={progressMessage} onChange={(event) => setProgressMessage(event.target.value)} />
+                </div>
+                <button type="submit" className="button-primary w-full" disabled={busy}>
+                  {group.status === "ordered" ? "儲存進度" : "確認已向店家下單"}
+                </button>
+              </form>
+            )}
+          </aside>
+        </div>
       </div>
     </main>
   );

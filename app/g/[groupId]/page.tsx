@@ -3,6 +3,7 @@
 import { userMessage } from "@/lib/user-message";
 import { FormEvent, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { MarketBasket } from "@/components/market-basket";
 import { useParams } from "next/navigation";
 import { getPublicGroup, listProducts, submitOrder } from "@/lib/group-buy-data";
 import {
@@ -172,10 +173,9 @@ function PublicGroupContent() {
 
   if (error && !group) {
     return (
-      <main className="mx-auto grid min-h-screen max-w-2xl place-items-center px-4 py-10">
+      <main className="mx-auto grid min-h-[70vh] max-w-2xl place-items-center px-4 py-10">
         <section className="panel w-full text-center">
-          <p className="text-4xl" aria-hidden="true">🔎</p>
-          <h1 className="mt-4 text-2xl font-bold">目前無法查看這個團購</h1>
+          <h1 className="text-2xl font-bold">目前無法查看這個團購</h1>
           <p role="alert" className="mt-3 text-slate-600">{error}</p>
           <Link className="button-secondary mt-6" href="/">回到首頁</Link>
         </section>
@@ -187,7 +187,7 @@ function PublicGroupContent() {
 
   if (orderNumber && manageUrl) {
     return (
-      <main className="mx-auto grid min-h-screen max-w-2xl place-items-center px-4 py-10">
+      <main className="mx-auto grid min-h-[70vh] max-w-2xl place-items-center px-4 py-10">
         <section className="panel w-full">
           <p className="eyebrow">登記完成</p>
           <h1 className="mt-2 text-3xl font-bold">謝謝你一起團購！</h1>
@@ -203,141 +203,149 @@ function PublicGroupContent() {
   }
 
   return (
-    <main className="mx-auto max-w-5xl px-4 py-6 sm:px-8 sm:py-10">
-      <header className="panel mb-6 overflow-hidden bg-gradient-to-br from-white to-emerald-50">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="max-w-3xl">
-            <p className="eyebrow">團購好朋友</p>
-            <h1 className="mt-3 text-3xl font-bold sm:text-4xl">{group.name}</h1>
-            <p className="mt-4 whitespace-pre-wrap leading-7 text-slate-700">{group.description}</p>
+    <main className="pb-24">
+      <header>
+        <div className="band band-lift overflow-hidden">
+          <div className="page-width grid items-end gap-6 pt-8 md:grid-cols-[minmax(0,1fr)_17rem]">
+            <div className="min-w-0 md:pb-8">
+              <span className={`status status-${status}`}>{statusLabel}</span>
+              <h1 className="mt-4 text-3xl font-bold sm:text-5xl">{group.name}</h1>
+              <p className="mt-4 max-w-2xl whitespace-pre-wrap break-words text-emerald-50/90 sm:text-lg">{group.description}</p>
+            </div>
+            <MarketBasket className="hidden w-full md:block" />
           </div>
-          <span className={`status status-${status}`}>{statusLabel}</span>
         </div>
-        <div className="mt-6 grid gap-4 border-t border-emerald-100 pt-5 sm:grid-cols-3">
-          <div><p className="text-xs font-semibold text-slate-500">收單截止</p><p className="mt-1 font-semibold">{formatTaiwanDate(group.deadline)}</p></div>
-          <div><p className="text-xs font-semibold text-slate-500">取貨方式</p><p className="mt-1 whitespace-pre-wrap text-sm">{group.pickupInfo}</p></div>
-          <div><p className="text-xs font-semibold text-slate-500">團長聯絡</p><p className="mt-1 whitespace-pre-wrap text-sm">{group.contactInfo}</p></div>
-        </div>
-        {group.status === "ordered" && (group.orderEta || group.progressMessage) && (
-          <div className="mt-5 rounded-xl bg-blue-50 p-4 text-sm text-blue-950">
-            <p className="font-bold">團購進度</p>
-            {group.orderEta && <p className="mt-1">預計到貨：{group.orderEta}</p>}
-            {group.progressMessage && <p className="mt-1 whitespace-pre-wrap">{group.progressMessage}</p>}
+        <div className="page-width lift">
+          <div className="panel">
+            <div className="grid gap-5 sm:grid-cols-3">
+              <div><p className="text-sm font-semibold text-[var(--green)]">收單截止</p><p className="mt-1 font-semibold">{formatTaiwanDate(group.deadline)}</p></div>
+              <div><p className="text-sm font-semibold text-[var(--green)]">取貨方式</p><p className="mt-1 whitespace-pre-wrap text-sm">{group.pickupInfo}</p></div>
+              <div><p className="text-sm font-semibold text-[var(--green)]">團長聯絡</p><p className="mt-1 whitespace-pre-wrap text-sm">{group.contactInfo}</p></div>
+            </div>
+            {group.status === "ordered" && (group.orderEta || group.progressMessage) && (
+              <div className="mt-5 rounded-xl bg-blue-50 p-4 text-sm text-blue-950">
+                <p className="font-bold">團購進度</p>
+                {group.orderEta && <p className="mt-1">預計到貨：{group.orderEta}</p>}
+                {group.progressMessage && <p className="mt-1 whitespace-pre-wrap">{group.progressMessage}</p>}
+              </div>
+            )}
           </div>
-        )}
+        </div>
       </header>
 
-      {error && <p role="alert" className="notice-error mb-4">{error}</p>}
-      {message && <p role="status" className="notice mb-4">{message}</p>}
+      <div className="page-width mt-10">
 
-      <section>
-        <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <h2 className="text-2xl font-bold">這次有哪些好物？</h2>
-            <p className="mt-1 text-sm text-slate-600">選擇規格加入清單，價格以新臺幣計算。</p>
-          </div>
-          {registrationOpen && <span className="text-sm font-semibold text-emerald-800">剩餘時間以截止時間為準</span>}
-        </div>
-        {products.length === 0 ? (
-          <p className="panel text-slate-600">目前沒有可選購的商品。</p>
-        ) : (
-          <div className="grid gap-4 sm:grid-cols-2">
-            {products.map((product) => {
-              const selectedVariant = product.variants.find((variant) => variant.id === selectedVariants[product.id]);
-              return (
-                <article key={product.id} className="panel flex flex-col">
-                  {product.imageUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={product.imageUrl} alt={product.name} className="mb-4 h-48 w-full rounded-xl object-cover" />
-                  ) : (
-                    <div className="mb-4 grid h-36 place-items-center rounded-xl bg-emerald-50 text-5xl" aria-hidden="true">🧺</div>
-                  )}
-                  <h3 className="text-xl font-bold">{product.name}</h3>
-                  {product.description && <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-slate-600">{product.description}</p>}
-                  <div className="mt-4">
-                    <label htmlFor={`variant-${product.id}`}>選擇規格</label>
-                    <select id={`variant-${product.id}`} className="w-full rounded-xl border border-slate-300 bg-white px-3 py-3" value={selectedVariants[product.id] ?? ""} onChange={(event) => setSelectedVariants((current) => ({ ...current, [product.id]: event.target.value }))}>
-                      {product.variants.map((variant) => (
-                        <option key={variant.id} value={variant.id}>{variant.name} — {formatTwd(variant.price)}</option>
-                      ))}
-                    </select>
-                  </div>
-                  <div className="mt-4 flex items-center justify-between gap-3">
-                    <span className="font-semibold">{selectedVariant ? formatTwd(selectedVariant.price) : "尚無規格"}</span>
-                    <button type="button" className="button-primary" disabled={!registrationOpen || !selectedVariant} onClick={() => addToCart(product)}>
-                      加入清單
-                    </button>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
-        )}
-      </section>
+        {error && <p role="alert" className="notice-error mb-4">{error}</p>}
+        {message && <p role="status" className="notice mb-6">{message}</p>}
 
-      <section className="mt-8 grid gap-6 lg:grid-cols-[1fr_0.85fr]">
-        <div className="panel">
-          <div className="flex items-center justify-between gap-3">
+        <section>
+          <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
             <div>
-              <h2 className="text-xl font-bold">我的選購清單</h2>
-              <p className="mt-1 text-sm text-slate-600">同商品、同規格會合併數量。</p>
+              <h2 className="text-2xl font-bold">這次有哪些好物？</h2>
+              <p className="mt-1 text-sm text-slate-600">選擇規格加入清單，價格以新臺幣計算。</p>
             </div>
-            <button type="button" className="text-sm font-semibold text-slate-600 underline" disabled={!cart.length} onClick={() => setCart([])}>清空</button>
           </div>
-          {cartDetails.length === 0 ? (
-            <p className="mt-5 rounded-xl bg-slate-50 p-4 text-sm text-slate-600">尚未選擇商品。</p>
+          {products.length === 0 ? (
+            <p className="panel text-slate-600">目前沒有可選購的商品。</p>
           ) : (
-            <div className="mt-4 space-y-3">
-              {cartDetails.map((item) => (
-                <div key={`${item.productId}-${item.variantId}`} className="grid grid-cols-[1fr_5.5rem_auto] items-center gap-3 border-b border-slate-100 pb-3">
-                  <div>
-                    <p className="font-semibold">{item.productName}</p>
-                    <p className="text-xs text-slate-500">{item.variantName} · {formatTwd(item.unitPrice)}／份</p>
-                    <p className="mt-1 text-sm font-semibold">{formatTwd(item.subtotal)}</p>
-                  </div>
-                  <div>
-                    <label className="sr-only" htmlFor={`quantity-${item.productId}-${item.variantId}`}>數量</label>
-                    <input id={`quantity-${item.productId}-${item.variantId}`} type="number" min={1} step={1} value={item.quantity || ""} onChange={(event) => updateQuantity(item.productId, item.variantId, event.target.value)} />
-                  </div>
-                  <button type="button" aria-label={`移除 ${item.productName}`} className="rounded-lg border px-3 py-2 text-sm" onClick={() => removeCartItem(item.productId, item.variantId)}>移除</button>
-                </div>
-              ))}
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {products.map((product) => {
+                const selectedVariant = product.variants.find((variant) => variant.id === selectedVariants[product.id]);
+                return (
+                  <article key={product.id} className="panel flex flex-col">
+                    {product.imageUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={product.imageUrl} alt={product.name} className="-mx-[1.15rem] -mt-[1.15rem] mb-4 h-52 w-[calc(100%+2.3rem)] max-w-none rounded-t-[1.2rem] object-cover sm:-mx-[1.6rem] sm:-mt-[1.6rem] sm:w-[calc(100%+3.2rem)]" />
+                    ) : (
+                      <div className="-mx-[1.15rem] -mt-[1.15rem] mb-4 grid h-36 place-items-center rounded-t-[1.2rem] bg-[var(--leaf)] text-6xl sm:-mx-[1.6rem] sm:-mt-[1.6rem]" aria-hidden="true">🧺</div>
+                    )}
+                    <h3 className="text-xl font-bold">{product.name}</h3>
+                    {product.description && <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-slate-600">{product.description}</p>}
+                    <div className="mt-4">
+                      <label htmlFor={`variant-${product.id}`}>選擇規格</label>
+                      <select id={`variant-${product.id}`} value={selectedVariants[product.id] ?? ""} onChange={(event) => setSelectedVariants((current) => ({ ...current, [product.id]: event.target.value }))}>
+                        {product.variants.map((variant) => (
+                          <option key={variant.id} value={variant.id}>{variant.name} — {formatTwd(variant.price)}</option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="mt-auto flex items-center justify-between gap-3 pt-4">
+                      <span className="text-xl font-bold tabular-nums">{selectedVariant ? formatTwd(selectedVariant.price) : "尚無規格"}</span>
+                      <button type="button" className="button-primary" disabled={!registrationOpen || !selectedVariant} onClick={() => addToCart(product)}>
+                        加入清單
+                      </button>
+                    </div>
+                  </article>
+                );
+              })}
             </div>
           )}
-          <div className="mt-5 flex items-center justify-between border-t border-slate-200 pt-4 text-lg font-bold">
-            <span>總金額</span><span>{formatTwd(total)}</span>
-          </div>
-        </div>
+        </section>
 
-        <form className="panel space-y-4" onSubmit={placeOrder}>
-          <div>
-            <h2 className="text-xl font-bold">填寫登記資料</h2>
-            <p className="mt-1 text-sm text-slate-600">姓名及至少一項聯絡方式必填。</p>
+        <section className="mt-8 grid items-start gap-6 lg:grid-cols-[1fr_0.85fr]">
+          <div className="panel">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <h2 className="text-xl font-bold">我的選購清單</h2>
+                <p className="mt-1 text-sm text-slate-600">同商品、同規格會合併數量。</p>
+              </div>
+              <button type="button" className="button-quiet" disabled={!cart.length} onClick={() => setCart([])}>清空</button>
+            </div>
+            {cartDetails.length === 0 ? (
+              <p className="empty mt-5">尚未選擇商品。</p>
+            ) : (
+              <div className="mt-4 space-y-3">
+                {cartDetails.map((item) => (
+                  <div key={`${item.productId}-${item.variantId}`} className="grid grid-cols-[1fr_5.5rem_auto] items-center gap-3 border-b border-slate-100 pb-3">
+                    <div>
+                      <p className="font-semibold">{item.productName}</p>
+                      <p className="text-xs text-slate-500">{item.variantName} · {formatTwd(item.unitPrice)}／份</p>
+                      <p className="mt-1 text-sm font-semibold">{formatTwd(item.subtotal)}</p>
+                    </div>
+                    <div>
+                      <label className="sr-only" htmlFor={`quantity-${item.productId}-${item.variantId}`}>數量</label>
+                      <input id={`quantity-${item.productId}-${item.variantId}`} type="number" min={1} step={1} value={item.quantity || ""} onChange={(event) => updateQuantity(item.productId, item.variantId, event.target.value)} />
+                    </div>
+                    <button type="button" aria-label={`移除 ${item.productName}`} className="button-quiet danger" onClick={() => removeCartItem(item.productId, item.variantId)}>移除</button>
+                  </div>
+                ))}
+              </div>
+            )}
+            <div className="mt-5 flex items-center justify-between border-t border-slate-200 pt-4 text-lg font-bold">
+              <span>總金額</span><span>{formatTwd(total)}</span>
+            </div>
           </div>
-          <div>
-            <label htmlFor="member-name">姓名 *</label>
-            <input id="member-name" required maxLength={80} autoComplete="name" value={name} onChange={(event) => setName(event.target.value)} />
-          </div>
-          <div>
-            <label htmlFor="member-phone">電話（Email／電話至少填一項）</label>
-            <input id="member-phone" type="tel" maxLength={40} autoComplete="tel" value={phone} onChange={(event) => setPhone(event.target.value)} />
-          </div>
-          <div>
-            <label htmlFor="member-email">電子郵件</label>
-            <input id="member-email" type="email" maxLength={254} autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} />
-          </div>
-          <div>
-            <label htmlFor="member-note">備註（選填）</label>
-            <textarea id="member-note" maxLength={500} rows={3} value={note} onChange={(event) => setNote(event.target.value)} />
-          </div>
-          {error && <p role="alert" className="notice-error">{error}</p>}
-          {message && <p role="status" className="notice">{message}</p>}
-          <button type="submit" className="button-primary w-full" disabled={busy || !registrationOpen || cartDetails.length === 0}>
-            {busy ? "送出中…" : registrationOpen ? `確認並送出 ${formatTwd(total)}` : "已截止，停止收單"}
-          </button>
-          <p className="text-xs leading-5 text-slate-500">訂單成功後會提供專屬管理連結，請自行保存且勿轉傳。系統不會收取線上付款。</p>
-        </form>
-      </section>
+
+          <form className="panel space-y-4" onSubmit={placeOrder}>
+            <div>
+              <h2 className="text-xl font-bold">填寫登記資料</h2>
+              <p className="mt-1 text-sm text-slate-600">姓名及至少一項聯絡方式必填。</p>
+            </div>
+            <div>
+              <label htmlFor="member-name">姓名 *</label>
+              <input id="member-name" required maxLength={80} autoComplete="name" value={name} onChange={(event) => setName(event.target.value)} />
+            </div>
+            <div>
+              <label htmlFor="member-phone">電話（Email／電話至少填一項）</label>
+              <input id="member-phone" type="tel" maxLength={40} autoComplete="tel" value={phone} onChange={(event) => setPhone(event.target.value)} />
+            </div>
+            <div>
+              <label htmlFor="member-email">電子郵件</label>
+              <input id="member-email" type="email" maxLength={254} autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} />
+            </div>
+            <div>
+              <label htmlFor="member-note">備註（選填）</label>
+              <textarea id="member-note" maxLength={500} rows={3} value={note} onChange={(event) => setNote(event.target.value)} />
+            </div>
+            {error && <p role="alert" className="notice-error">{error}</p>}
+            {message && <p role="status" className="notice">{message}</p>}
+            <button type="submit" className="button-primary w-full" disabled={busy || !registrationOpen || cartDetails.length === 0}>
+              {busy ? "送出中…" : registrationOpen ? `確認並送出 ${formatTwd(total)}` : "已截止，停止收單"}
+            </button>
+            <p className="text-xs leading-5 text-slate-500">訂單成功後會提供專屬管理連結，請自行保存且勿轉傳。系統不會收取線上付款。</p>
+          </form>
+        </section>
+      </div>
     </main>
   );
 }

@@ -41,6 +41,7 @@ export function parseGroup(id: string, input: unknown): Group {
     status: status as GroupStatus,
     orderEta: typeof input.orderEta === "string" ? input.orderEta : "",
     progressMessage: typeof input.progressMessage === "string" ? input.progressMessage : "",
+    hidden: input.hidden === true,
     createdAt: timestampValue(input, "createdAt"),
     updatedAt: timestampValue(input, "updatedAt"),
   };

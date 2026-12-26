@@ -10,7 +10,7 @@
 |---|---|---|
 | Firestore 資料庫 | 只有命名資料庫 `group-buy`（Enterprise、`asia-east1`，2026-11-16 建立），沒有 `(default)` | Console 要切換到 `group-buy` 才看得到 |
 | 集合（資料表） | 0 個 | 集合會在第一筆資料寫入時自動出現。自動測試的資料只寫入本機模擬器，結束即清除 |
-| ★ Google 登入 | 已由本人啟用 | `localhost` 可進行 US-01 AC01 驗收 |
+| ★ Google 登入 | 已由本人啟用 | 本人已登入成功，US-01 AC01 通過 |
 | ★ Email／密碼登入 | 已由本人啟用 | 可註冊與登入，正式環境待實測 |
 | ★ 授權網域 | 已含 `localhost` 與 `group-buy-steel.vercel.app` | 兩個網址都能開啟 Google 選帳號畫面。不要用 `127.0.0.1` |
 | ★ Firestore 規則 | 已部署，取回後與 `ec66a5f` 逐字相同。先前為 `11426f4`（2026-11-16） | 舊規則造成的送單阻擋已解除。正式環境的完整下單流程尚未實測 |
@@ -62,6 +62,6 @@
 
 | AC | 日期 | 環境 | 版本 | 操作步驟 | 預期結果 | 實際結果 | 證據（去識別） | 狀態 |
 |---|---|---|---|---|---|---|---|---|
-| US-01 AC01 | | | | | | | | NOT RUN |
+| US-01 AC01 | 2026-12-26 | 正式 Firebase 專案，截圖未含網址 | 待本人補填 | 使用 Google 登入 | 顯示「我的團購」與本人的團購 | 顯示「我的團購」與四個草稿 | 截圖由本人保存 | PASS |
 | US-03 AC01 | | | | | | | | BLOCKED |
 | US-10 AC01 | 2026-12-26 | Firebase Emulator | 本輪驗證提交 | 伺服器時間和截止比較，另驗實際下單 | 早於通過，相等或晚於拒絕 | 五個邊界均符合，比較式與交易分別執行 | `tests/rules/firestore.rules.test.ts`、`tests/integration/firestore.integration.test.ts` | PASS |

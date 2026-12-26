@@ -55,7 +55,7 @@ export function SupportChat() {
 
   if (!open) {
     return (
-      <button type="button" className="button-primary fixed bottom-4 right-4 z-40 shadow-lg" onClick={() => setOpen(true)}>
+      <button type="button" className="button-accent fixed bottom-4 right-4 z-40 shadow-lg" onClick={() => setOpen(true)}>
         AI 客服
       </button>
     );
@@ -69,7 +69,7 @@ export function SupportChat() {
     >
       <header className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
         <h2 className="font-bold">AI 客服</h2>
-        <button type="button" className="text-sm underline" onClick={() => setOpen(false)}>關閉客服</button>
+        <button type="button" className="button-quiet" onClick={() => setOpen(false)}>關閉客服</button>
       </header>
       <div ref={log} role="log" aria-live="polite" className="min-h-40 flex-1 space-y-3 overflow-y-auto p-4 text-sm leading-6">
         <p className="rounded-xl bg-slate-50 p-3">你好，可以問我怎麼開團、下單、改單或取消。我看不到訂單資料，請不要輸入個人資料或管理連結。</p>

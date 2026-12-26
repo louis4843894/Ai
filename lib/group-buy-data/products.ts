@@ -320,7 +320,3 @@ export async function listProducts(groupId: string): Promise<Product[]> {
     ),
   })));
 }
-
-export async function deleteProductIfPresent(imageUrl: string): Promise<void> {
-  if (imageUrl) await removeProductImage(imageUrl);
-}

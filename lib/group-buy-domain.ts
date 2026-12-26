@@ -17,6 +17,7 @@ export interface Group {
   status: GroupStatus;
   orderEta: string;
   progressMessage: string;
+  hidden: boolean;
   createdAt: TimestampValue;
   updatedAt: TimestampValue;
 }

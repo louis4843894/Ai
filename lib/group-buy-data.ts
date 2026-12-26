@@ -12,6 +12,7 @@ export {
   updatePublicDetails,
   closeGroup,
   markGroupOrdered,
+  setGroupHidden,
   removeDraftGroup,
 } from "./group-buy-data/groups";
 export {
@@ -23,7 +24,6 @@ export {
   importDraftProducts,
   deleteProduct,
   listProducts,
-  deleteProductIfPresent,
 } from "./group-buy-data/products";
 export {
   type MemberOrderInput,

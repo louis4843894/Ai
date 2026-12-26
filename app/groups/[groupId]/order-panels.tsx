@@ -21,13 +21,13 @@ export function OrderOverview({
     <section className="panel">
       <h2 className="text-xl font-bold">訂單概況</h2>
       <div className="mt-4 grid grid-cols-2 gap-3">
-        <div className="rounded-xl bg-emerald-50 p-4">
+        <div className="rounded-xl bg-[var(--leaf)] p-4">
           <p className="text-sm text-slate-600">有效訂單</p>
-          <p className="mt-1 text-2xl font-bold">{activeOrderCount}</p>
+          <p className="mt-1 text-2xl font-bold tabular-nums">{activeOrderCount}</p>
         </div>
-        <div className="rounded-xl bg-emerald-50 p-4">
+        <div className="rounded-xl bg-[var(--leaf)] p-4">
           <p className="text-sm text-slate-600">有效總額</p>
-          <p className="mt-1 text-xl font-bold">{formatTwd(groupTotal)}</p>
+          <p className="mt-1 text-2xl font-bold tabular-nums">{formatTwd(groupTotal)}</p>
         </div>
       </div>
       <p className="mt-3 text-xs text-slate-500">{effectiveStatus === "open" ? "暫定統計" : "最終統計"}；已取消訂單不計入。</p>
@@ -49,7 +49,7 @@ export function PurchaseSummaryTable({ summary }: { summary: PurchaseSummaryRow[
     <section className="panel">
       <h2 className="text-xl font-bold">採購彙整</h2>
       {summary.length === 0 ? (
-        <p className="mt-4 text-sm text-slate-600">目前沒有有效訂單。</p>
+        <p className="empty mt-4">目前沒有有效訂單。</p>
       ) : (
         <div className="mt-4 overflow-x-auto">
           <table className="w-full min-w-[22rem] text-left text-sm">
@@ -92,7 +92,7 @@ export function OrderList({ visibleOrders, orderSearch, orderFilter, setOrderSea
         </div>
         <div>
           <label htmlFor="order-filter">訂單狀態</label>
-          <select id="order-filter" className="w-full rounded-xl border border-slate-300 bg-white px-3 py-3" value={orderFilter} onChange={(event) => setOrderFilter(event.target.value as "all" | OrderStatus)}>
+          <select id="order-filter" value={orderFilter} onChange={(event) => setOrderFilter(event.target.value as "all" | OrderStatus)}>
             <option value="all">全部</option>
             <option value="active">有效</option>
             <option value="cancelled">已取消</option>
@@ -100,7 +100,7 @@ export function OrderList({ visibleOrders, orderSearch, orderFilter, setOrderSea
         </div>
       </div>
       {visibleOrders.length === 0 ? (
-        <p className="mt-4 rounded-xl bg-slate-50 p-4 text-sm text-slate-600">目前沒有符合條件的訂單。</p>
+        <p className="empty mt-4">目前沒有符合條件的訂單。</p>
       ) : (
         <div className="mt-4 space-y-3">
           {visibleOrders.map(({ order, items }) => (

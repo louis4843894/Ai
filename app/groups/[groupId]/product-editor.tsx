@@ -21,7 +21,7 @@ export function ProductList({ products, isDraft, busy, beginEditProduct, removeE
         <span className="text-sm text-slate-600">{products.length} 項商品</span>
       </div>
       {products.length === 0 ? (
-        <p className="mt-5 rounded-xl bg-slate-50 p-4 text-sm text-slate-600">尚未新增商品。</p>
+        <p className="empty mt-5">尚未新增商品。</p>
       ) : (
         <div className="mt-5 space-y-3">
           {products.map((product) => (
@@ -30,7 +30,7 @@ export function ProductList({ products, isDraft, busy, beginEditProduct, removeE
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={product.imageUrl} alt="" className="h-16 w-16 rounded-lg object-cover" />
               ) : (
-                <div className="grid h-16 w-16 place-items-center rounded-lg bg-emerald-50 text-2xl" aria-hidden="true">🧺</div>
+                <div className="grid h-16 w-16 place-items-center rounded-lg bg-[var(--leaf)] text-2xl" aria-hidden="true">🧺</div>
               )}
               <div className="min-w-0 flex-1">
                 <h3 className="font-bold">{product.name}</h3>
@@ -87,7 +87,7 @@ export function ProductEditor({
     <form className="panel space-y-4" onSubmit={saveProductForm}>
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-xl font-bold">{productId ? "編輯商品" : "新增商品"}</h2>
-        {productId && <button type="button" className="text-sm underline" onClick={resetProductForm}>取消編輯</button>}
+        {productId && <button type="button" className="button-quiet" onClick={resetProductForm}>取消編輯</button>}
       </div>
       <ProductPhotoAssist
         key={productId}
@@ -114,7 +114,7 @@ export function ProductEditor({
       <div className="space-y-3">
         <div className="flex items-center justify-between gap-3">
           <h3 className="font-semibold">規格與價格 *</h3>
-          <button type="button" className="text-sm font-semibold text-emerald-800 underline" onClick={() => setVariants((current) => [...current, { name: "", price: "0" }])}>
+          <button type="button" className="button-quiet" onClick={() => setVariants((current) => [...current, { name: "", price: "0" }])}>
             ＋ 新增規格
           </button>
         </div>
@@ -128,7 +128,7 @@ export function ProductEditor({
               <label htmlFor={`variant-price-${index}`}>售價（元）</label>
               <input id={`variant-price-${index}`} type="number" min={0} step={1} required value={variant.price} onChange={(event) => setVariants((current) => current.map((item, currentIndex) => currentIndex === index ? { ...item, price: event.target.value } : item))} />
             </div>
-            <button type="button" disabled={variants.length === 1} className="self-end rounded-lg border px-3 py-2 text-sm disabled:opacity-40" aria-label={`刪除規格 ${index + 1}`} onClick={() => setVariants((current) => current.filter((_, currentIndex) => currentIndex !== index))}>
+            <button type="button" disabled={variants.length === 1} className="button-quiet danger justify-self-start sm:self-end" aria-label={`刪除規格 ${index + 1}`} onClick={() => setVariants((current) => current.filter((_, currentIndex) => currentIndex !== index))}>
               移除
             </button>
           </div>

@@ -5,7 +5,8 @@
 // users/{uid}: private {uid, displayName, email, createdAt, updatedAt}.
 // groups/{groupId}: organizer-only {ownerUid, name, description, deadline,
 //   pickupInfo, contactInfo, status, orderEta, progressMessage, createdAt,
-//   updatedAt, orderedAt?}. ownerUid/createdAt are immutable.
+//   updatedAt, orderedAt?, hidden?}. ownerUid/createdAt are immutable. hidden
+//   only affects the organizer's own list. Only drafts can be deleted.
 // groups/{groupId}/products/{productId}: {name, description, imageUrl,
 //   createdAt, updatedAt}; draft-only writes.
 // groups/{groupId}/products/{productId}/variants/{variantId}: {name, price,
@@ -94,7 +95,7 @@ service cloud.firestore {
         && data.keys().hasOnly([
           'ownerUid', 'name', 'description', 'deadline', 'pickupInfo',
           'contactInfo', 'status', 'orderEta', 'progressMessage',
-          'createdAt', 'updatedAt', 'orderedAt'
+          'createdAt', 'updatedAt', 'orderedAt', 'hidden'
         ])
         && data.ownerUid == ownerUid
         && data.name is string && data.name.size() <= 100
@@ -107,7 +108,8 @@ service cloud.firestore {
         && data.progressMessage is string && data.progressMessage.size() <= 1000
         && data.createdAt is timestamp
         && data.updatedAt is timestamp
-        && (!('orderedAt' in data) || data.orderedAt is timestamp);
+        && (!('orderedAt' in data) || data.orderedAt is timestamp)
+        && (!('hidden' in data) || data.hidden is bool);
     }
 
     function validPublicGroup(data) {
@@ -370,8 +372,15 @@ service cloud.firestore {
             ])
             && publicMirrorMatches(groupId)
           )
+          || (
+            resource.data.status in ['open', 'closed', 'ordered']
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['hidden', 'updatedAt'])
+          )
         );
-      allow delete: if false;
+      // Drafts have no public page or orders. Published groups can only be hidden.
+      allow delete: if signedIn()
+        && resource.data.ownerUid == request.auth.uid
+        && resource.data.status == 'draft';
 
       match /products/{productId} {
         allow get, list: if ownsGroup(groupId)

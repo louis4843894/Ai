@@ -194,11 +194,11 @@ These are additional end-to-end scenarios from the source User Story document. T
 
 ## 本輪 AC 狀態回算（原 OneDrive 工作目錄）
 
-狀態依 2026-12-26 原工作區的實際證據判定。PASS 需有執行結果與足夠斷言。NOT RUN 表示正式授權登入尚未執行。BLOCKED 表示圖片的正式 Firebase 部署相容性仍需確認。
+狀態依 2026-12-26 原工作區的實際證據判定。PASS 需有執行結果與足夠斷言。NOT RUN 表示尚未執行。BLOCKED 表示圖片的正式 Firebase 部署相容性仍需確認。
 
 | US | PASS | FAIL | BLOCKED | PENDING REVIEW | NOT RUN | N/A | 自動化覆蓋（完整／部分／無） |
 |---|---|---|---|---|---|---|---|
-| US-01 | AC02、AC03、AC04、AC05、AC06 | — | — | — | AC01 | — | 完整：AC02、AC03、AC04、AC05、AC06；部分：AC01 |
+| US-01 | AC01、AC02、AC03、AC04、AC05、AC06 | — | — | — | — | — | 完整：AC02、AC03、AC04、AC05、AC06；部分：AC01 |
 | US-02 | AC01、AC02、AC03、AC04、AC05、AC06 | — | — | — | — | — | 完整：AC01、AC02、AC03、AC04、AC05、AC06 |
 | US-03 | AC02、AC03、AC04、AC05、AC06、AC07 | — | AC01 | — | — | — | 完整：AC02、AC03、AC04、AC05、AC06、AC07；部分：AC01 |
 | US-04 | AC01、AC02、AC03、AC04、AC05、AC06 | — | — | — | — | — | 完整：AC01、AC02、AC03、AC04、AC05、AC06 |
@@ -213,7 +213,7 @@ These are additional end-to-end scenarios from the source User Story document. T
 | US-13 | AC01、AC02、AC03、AC04、AC05、AC06、AC07 | — | — | — | — | — | 完整：AC01、AC02、AC03、AC04、AC05、AC06、AC07 |
 | **合計** | **81** | **0** | **0** | **0** | **3** | **0** | **完整 81、部分 3、無 0** |
 
-2026-12-25 基準為 PASS 81、NOT RUN 3。2026-12-26 為 PASS 82、BLOCKED 1、NOT RUN 1，完整覆蓋 82、部分 2、無覆蓋 0。真人 PR 審查待確認。
+2026-12-25 基準為 PASS 81、NOT RUN 3。2026-12-26 為 PASS 83、BLOCKED 1，完整覆蓋 82、部分 2、無覆蓋 0。真人 PR 審查待確認。
 
 
 ## 本輪逐條證據更新
@@ -224,7 +224,7 @@ GitHub Issue 已實際建立與更新，各 US 使用對應連結： [US-01 #1](
 
 | AC | 本輪結果 | 自動覆蓋 | 證據與未完成條件 |
 |---|---|---|---|
-| US-01 AC01 | NOT RUN | 部分 | Auth Emulator 的 Google popup 驗證取消、斷線仍為登出、成功導向我的團購、重整持久性、登出後拒絕及同帳號重新登入。正式專案的 Google provider 已啟用，待本人登入驗收。 |
+| US-01 AC01 | PASS | 部分 | Auth Emulator 的 Google popup 驗證取消、斷線仍為登出、成功導向我的團購、重整持久性、登出後拒絕及同帳號重新登入。2026-12-26 本人以 Google 登入成功，截圖顯示「我的團購」與本人的草稿。 |
 | US-01 AC02 | PASS | 完整 | auth.spec 實際登出後顯示登入表單。 |
 | US-01 AC03 | PASS | 完整 | auth.spec 未登入管理頁提供登入按鈕，Rules 拒絕訪客操作。 |
 | US-01 AC04 | PASS | 完整 | auth.spec 實際關閉 Auth Emulator Google popup，檢查錯誤提示與重試可用，再透過合成 Google 身分成功登入；另驗錯誤 Email 密碼登入。 |

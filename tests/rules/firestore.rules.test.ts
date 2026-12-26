@@ -533,4 +533,41 @@ describe("Firestore authorization rules", () => {
       }
     }
   });
+
+  it("lets only the owner delete a draft and never a published group", async () => {
+    await testEnvironment.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "groups", groupId), groupData("draft", Timestamp.fromMillis(Date.now() + 60_000)));
+    });
+    const ownerDb = testEnvironment.authenticatedContext(ownerUid).firestore();
+    const otherDb = testEnvironment.authenticatedContext(`${ownerUid}-other`).firestore();
+    await assertFails(deleteDoc(doc(testEnvironment.unauthenticatedContext().firestore(), "groups", groupId)));
+    await assertFails(deleteDoc(doc(otherDb, "groups", groupId)));
+    await assertFails(updateDoc(doc(ownerDb, "groups", groupId), { hidden: true, updatedAt: serverTimestamp() }));
+    await assertSucceeds(deleteDoc(doc(ownerDb, "groups", groupId)));
+
+    await seedPublishedGroup(Timestamp.fromMillis(Date.now() + 60_000));
+    for (const status of ["open", "closed", "ordered"]) {
+      await testEnvironment.withSecurityRulesDisabled(async (context) => {
+        await updateDoc(doc(context.firestore(), "groups", groupId), { status });
+      });
+      await assertFails(deleteDoc(doc(ownerDb, "groups", groupId)));
+    }
+  });
+
+  it("lets only the owner hide a published group, and a hidden group can still close", async () => {
+    await seedPublishedGroup(Timestamp.fromMillis(Date.now() + 60_000));
+    const ownerDb = testEnvironment.authenticatedContext(ownerUid).firestore();
+    const otherDb = testEnvironment.authenticatedContext(`${ownerUid}-other`).firestore();
+    const groupRef = doc(ownerDb, "groups", groupId);
+    await assertFails(updateDoc(doc(otherDb, "groups", groupId), { hidden: true, updatedAt: serverTimestamp() }));
+    await assertFails(updateDoc(groupRef, { hidden: "yes", updatedAt: serverTimestamp() }));
+    await assertFails(updateDoc(groupRef, { hidden: true, name: "改名", updatedAt: serverTimestamp() }));
+    await assertFails(updateDoc(groupRef, { hidden: true, status: "closed", updatedAt: serverTimestamp() }));
+    await assertSucceeds(updateDoc(groupRef, { hidden: true, updatedAt: serverTimestamp() }));
+    const close = writeBatch(ownerDb);
+    close.update(groupRef, { status: "closed", updatedAt: serverTimestamp() });
+    close.update(doc(ownerDb, "publicGroups", groupId), { status: "closed", updatedAt: serverTimestamp() });
+    await assertSucceeds(close.commit());
+    await assertSucceeds(updateDoc(groupRef, { hidden: false, updatedAt: serverTimestamp() }));
+  });
 });

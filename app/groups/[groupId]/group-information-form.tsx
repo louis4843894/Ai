@@ -33,17 +33,19 @@ export function GroupInformationForm({
         <label htmlFor="group-description">團購說明 *</label>
         <textarea id="group-description" maxLength={2000} required rows={3} value={description} onChange={(event) => setDescription(event.target.value)} />
       </div>
-      <div>
+      <div className="sm:max-w-xs">
         <label htmlFor="group-deadline">截止時間（台灣時間）*</label>
         <input id="group-deadline" type="datetime-local" required disabled={!isDraft} value={deadline} onChange={(event) => setDeadline(event.target.value)} />
       </div>
-      <div>
-        <label htmlFor="pickup-info">取貨方式 *</label>
-        <textarea id="pickup-info" maxLength={1000} required rows={2} value={pickupInfo} onChange={(event) => setPickupInfo(event.target.value)} />
-      </div>
-      <div>
-        <label htmlFor="contact-info">團長聯絡資訊 *</label>
-        <textarea id="contact-info" maxLength={500} required rows={2} value={contactInfo} onChange={(event) => setContactInfo(event.target.value)} />
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div>
+          <label htmlFor="pickup-info">取貨方式 *</label>
+          <textarea id="pickup-info" maxLength={1000} required rows={2} value={pickupInfo} onChange={(event) => setPickupInfo(event.target.value)} />
+        </div>
+        <div>
+          <label htmlFor="contact-info">團長聯絡資訊 *</label>
+          <textarea id="contact-info" maxLength={500} required rows={2} value={contactInfo} onChange={(event) => setContactInfo(event.target.value)} />
+        </div>
       </div>
       <div className="flex flex-wrap gap-3">
         <button type="submit" className="button-secondary" disabled={busy}>儲存資料</button>

@@ -1,6 +1,6 @@
 # 2026-12-26 團購系統本輪驗收
 
-本次接續自乾淨的 0fc5e6f，前測 66/66。Firebase CLI 16.0.1 搭配 Java 25.0.5.1，最新回歸涵蓋 16 個檔案、89 個測試。實際使用 localhost:3000 點 Google 登入，在選帳號前收到 auth/operation-not-allowed。
+本次接續自乾淨的 0fc5e6f，前測 66/66。Firebase CLI 16.0.1 搭配 Java 25.0.5.1，最新回歸涵蓋 17 個檔案、95 個測試。當天稍早 Google 登入尚未啟用，啟用後已由本人登入成功。
 
 ## A. 起始版本與變更
 
@@ -23,22 +23,22 @@
 
 | 狀態 | 修改前 | 修改後 |
 |---|---:|---:|
-| PASS | 81 | 82 |
+| PASS | 81 | 83 |
 | FAIL | 0 | 0 |
 | BLOCKED | 0 | 1 |
 | PENDING REVIEW | 0 | 0 |
-| NOT RUN | 3 | 1 |
+| NOT RUN | 3 | 0 |
 | N/A | 0 | 0 |
 | 合計 | 84 | 84 |
 
-完整、部分及無自動化覆蓋為 82、2、0，通過率 **97.62%**。[完整矩陣](acceptance-matrix.md)
+完整、部分及無自動化覆蓋為 82、2、0，通過率 **98.81%**。[完整矩陣](acceptance-matrix.md)
 
-| 剩餘 AC | 已取得證據與完成方式 |
+| 曾待補的 AC | 已取得證據與完成方式 |
 |---|---|
-| US-01 AC01 | NOT RUN。模擬器已實測 Google popup 成功、取消、斷線、重整、登出及重新登入。正式專案的 Google 與 Email／密碼登入已啟用。請由本人在正式驗收網址用授權 Google 帳號登入，確認顯示「我的團購」。 |
+| US-01 AC01 | PASS。模擬器已實測 Google popup 成功、取消、斷線、重整、登出及重新登入。正式專案的 Google 與 Email／密碼登入已啟用。2026-12-26 本人以 Google 登入成功，截圖顯示「我的團購」與本人的四個草稿。截圖未含網址，由本人保存。 |
 | US-03 AC01 | BLOCKED。實際上傳、讀回、替換與清理已在 Storage 和 Firestore Emulator 驗證，交界的 HTTP 傳輸網址在整合測試轉成 HTTPS 後寫入。已查證正式專案只有命名資料庫 `group-buy`，沒有官方跨服務查詢所需的預設資料庫。目前規則已部署，仍需決定相容架構並取得試寫許可。 |
 
-2026-12-26 經使用者同意，已將 `ec66a5f` 的 Firestore 與 Storage 規則部署至正式專案，並取回核對一致。登入方式已啟用，完整登入、開團與下單尚未在正式環境實測。矩陣中的 PASS 來自隔離模擬器，不代表正式網站可用。唯讀查核結果與處理順序見 [正式 Firebase 現況](manual-acceptance.md#正式-firebase-現況)，可用 `npm.cmd run verify:firebase-live` 重查。
+2026-12-26 經使用者同意，已將 `ec66a5f` 的 Firestore 與 Storage 規則部署至正式專案，並取回核對一致。本人已用 Google 登入並建立草稿，發布與下單尚未在正式環境實測。矩陣中的 PASS 來自隔離模擬器，不代表正式網站可用。唯讀查核結果與處理順序見 [正式 Firebase 現況](manual-acceptance.md#正式-firebase-現況)，可用 `npm.cmd run verify:firebase-live` 重查。
 
 US-10 AC01 的完整訂單流程在截止前通過、截止後拒絕。精確相等使用隔離的 Rules 測試路徑，以同次請求的服務端 timestamp 驗證原比較式。這兩種證據合併支持原 AC，固定既有團購文件的 deadline 並讓完整送單請求恰好同毫秒仍非本輪的測法。[人工操作、設定選項及限制](manual-acceptance.md)
 
@@ -47,11 +47,11 @@ US-10 AC01 的完整訂單流程在截止前通過、截止後拒絕。精確相
 | 測試 | 檔案數 | 案例數 | 通過 | 失敗 | 跳過 | Exit | 證據 |
 |---|---:|---:|---:|---:|---:|---:|---|
 | Unit | 5 | 45 | 45 | 0 | 0 | 0 | `test-unit.json`，含台灣跨日月年、精確截止、AI 請求防護與回應檢查 |
-| Firestore Rules | 1 | 13 | 13 | 0 | 0 | 0 | `verify-group-buy.json`，精確 request.time 比較式及實際權限 |
+| Firestore Rules | 1 | 15 | 15 | 0 | 0 | 0 | `verify-group-buy.json`，精確 request.time 比較式及實際權限 |
 | Storage Rules | 1 | 1 | 1 | 0 | 0 | 0 | 同上，單一案例含多角色、檔型、大小及下載讀回 |
-| Integration | 3 | 20 | 20 | 0 | 0 | 0 | 同上，含圖片替換與兩位團員並行 |
-| Playwright | 6 | 10 | 10 | 0 | 0 | 0 | 同上，Chromium，含 Google 斷線、完整購物流程、AI 辨識套用與客服 |
-| 合計 | 16 | 89 | 89 | 0 | 0 | 0 | 規則和整合使用本機合成資料 |
+| Integration | 3 | 22 | 22 | 0 | 0 | 0 | 同上，含圖片替換與兩位團員並行 |
+| Playwright | 7 | 12 | 12 | 0 | 0 | 0 | 同上，Chromium，含 Google 斷線、完整購物流程、AI 辨識套用與客服、刪除草稿及隱藏團購 |
+| 合計 | 17 | 95 | 95 | 0 | 0 | 0 | 規則和整合使用本機合成資料 |
 | Production smoke | — | 4 路由 | 4 | 0 | 0 | 0 | `verify-smoke.json`，四條本機正式建置路由均 HTTP 200 |
 
 完整驗收命令為 `npm.cmd run verify:capture -- verify:acceptance`。其中包括環境檢查、AI 設定與矩陣、lint、strict typecheck、全部測試、正式建置、本機 HTTP 檢查及正式相依稽核。時間、命令、工作樹、exit code、檔案與案例摘要寫入 `reports/verify-acceptance.json`。CI 的分項摘要可在該次 Actions 的 `verification-summaries` 下載。用 `npm.cmd run verify:delivery -- reports --aggregate` 核對本機摘要與本報告。Rules 及瀏覽器使用 `demo-group-buy`，CI 使用 Linux／Node 24／Java 25。
@@ -60,13 +60,13 @@ US-10 AC01 的完整訂單流程在截止前通過、截止後拒絕。精確相
 
 - [Issue #1～#13](https://github.com/louis4843894/Ai/issues) 保留開啟。每則包含原需求、GWT、正常和例外、實作位置及驗收證據。
 - 功能分支 `copilot/acceptance-readiness-20261225`。推送、PR 實際 GitHub Actions 及版本證據見 [Draft PR #14](https://github.com/louis4843894/Ai/pull/14)。
-- 第一關需求與第二關測試皆列出 84 條對照，兩條正式環境證據仍待補。第三關依 PR head 相符的 push 與 PR 工作紀錄查證。第四關建議維持 Draft 與 Request Changes，待本人確認正式風險及審查後再決定。課堂同儕檢核依指示跳過。
+- 第一關需求與第二關測試皆列出 84 條對照，US-03 AC01 的正式環境證據仍待補。第三關依 PR head 相符的 push 與 PR 工作紀錄查證。第四關建議維持 Draft 與 Request Changes，待本人確認正式風險及審查後再決定。課堂同儕檢核依指示跳過。
 
 ## E. 依賴、AI 與口試
 
 - 完整 npm audit 經 CLI 16.0.1 更新從 14 項降至 7 項，均為中度。正式相依稽核為 0 項。經授權升級 CLI 後，tar 為 8.2.1，高風險 0。 [稽核明細](dependency-audit.md)
 - Requirements、QA、Architecture 三個 Agent 與 19 個 Skills 的設定均經靜態檢查，部分流程已由命令執行。VS Code 1.151.1 已實測辨識全部 22 項，觸發與輸出待在 Copilot Chat 驗證。 [逐項提示詞、30 步驟、3／5／10 分鐘腳本及 30 題口試](demo-guide.md)
-- 依本輪證據已可用隔離環境做現場 Demo 與技術說明。完整正式驗收及合併仍以兩條剩餘 AC、正式圖片架構及真人審查為前提。
+- 依本輪證據已可用隔離環境做現場 Demo 與技術說明。完整正式驗收及合併仍以 US-03 AC01 的正式圖片架構及真人審查為前提。
 
 ## F. 變更檔案查閱與回復
 
@@ -87,9 +87,9 @@ US-10 AC01 的完整訂單流程在截止前通過、截止後拒絕。精確相
 | 07 Skills | 部分完成 | 19 個設定檔及 `verify:*` 實跑，VS Code runtime 待確認 |
 | 08 常用指令 | 已完成 | README 的驗證指令與本機實跑摘要 |
 | 09 User Story 到 Issue | 已完成追溯 | 原需求正文、84 條矩陣、實作路徑及 GitHub #1～#13 |
-| 10 資料庫、登入、權限 | 部分完成 | 隔離 Google／Email、Firestore Rules、跨角色交易，正式 Google OAuth 與部分 AC 待確認 |
+| 10 資料庫、登入、權限 | 部分完成 | 隔離 Google／Email、Firestore Rules、跨角色交易，正式 Google 登入已由本人確認，圖片 AC 待確認 |
 | 11 測試檔數 | 已完成 | 本報告 C 節列出檔案數與案例數，輔助 fixture 不計入 |
-| 12 第一關需求 | 部分完成 | 84 條 GWT 與逐條驗收證據，兩條正式環境缺口保留原狀態 |
+| 12 第一關需求 | 部分完成 | 84 條 GWT 與逐條驗收證據，US-03 AC01 缺口保留原狀態 |
 | 13 第二關測試 | 部分完成 | 單元、Rules、整合與跨角色瀏覽器測試，完整缺口對照矩陣 |
 | 14 讀測試及執行 | 已完成 | Demo 指南第 20～23 步，`verify:group-buy` 實際執行 |
 | 15 第三關 CI | 已完成遠端驗證 | PR Checks 與 `verification-summaries`，依 PR 最新 SHA 核對 |
@@ -105,11 +105,11 @@ US-10 AC01 的完整訂單流程在截止前通過、截止後拒絕。精確相
 
 | 分類 | 具體完成方式 |
 |---|---|
-| 使用者登入或操作 | 按 [Google 驗收](manual-acceptance.md#us-01-ac01-google-登入) 以自己的授權帳號操作，保存去識別畫面與版本。依 Demo 指南實際觸發 VS Code Agents／Skills，保留輸入及輸出。 |
+| 使用者登入或操作 | 保存 Google 登入截圖。依 Demo 指南實際觸發 VS Code Agents／Skills，保留輸入及輸出。 |
 | 小組填寫 | 由實際參與者填姓名、分工、貢獻、觀摩及老師驗收。 |
 | 額外授權 | 必要的正式圖片試寫或架構變更。Firestore／Storage 規則已獲同意並部署。CLI 16 升級依紀錄為已授權，請本人在審查 PR 時確認。 |
 | 外部服務 | 授權網域已含 `localhost` 與 `group-buy-steel.vercel.app`。Storage 跨服務查詢不支援命名資料庫。 |
-| 人工審查 | 本人檢查 Draft PR #14 的最新 CI、風險與兩條缺口，再決定恢復審查或合併。 |
+| 人工審查 | 本人檢查 Draft PR #14 的最新 CI、風險與 US-03 AC01 缺口，再決定恢復審查或合併。 |
 | 依指示跳過 | 課堂同儕檢核。真人裁決及觀摩欄位保留給實際紀錄。 |
 
 ## I. 目前進度總覽
@@ -117,13 +117,15 @@ US-10 AC01 的完整訂單流程在截止前通過、截止後拒絕。精確相
 | 項目 | 狀態 | 白話說明 |
 |---|---|---|
 | 團購功能程式 | 已完成 | 開團、商品、CSV、下單、改單、結單、匯出與店家進度都已寫好，在測試環境通過 |
-| 自動測試 | 已完成 | 89 個案例全數通過 |
+| 刪除與隱藏團購 | 程式完成，待更新正式規則 | 草稿可永久刪除。已發布的團購可從列表隱藏及恢復，團員連結不受影響 |
+| 介面重新設計 | 已完成 | 首頁、管理頁、團購頁與訂單頁改版，已檢查電腦與手機版面 |
+| 自動測試 | 已完成 | 95 個案例全數通過 |
 | AI 照片辨識 | 程式完成，待上線 | 用照片帶入商品名稱、說明與標價，已用 Gemini 實測。照片不會儲存 |
 | AI 客服 | 程式完成，待上線 | 回答網站使用問題，已用 Groq 實測。看不到訂單與個人資料 |
 | 程式重構 R1～R4 | 已完成 | 大檔案已拆小，並核對前後行為 |
 | Firebase 資料庫 | 已完成 | `group-buy` 已建立，第一筆資料寫入後才會出現集合 |
 | Firebase 安全規則 | 已完成 | 2026-12-26 部署最新版，取回後核對一致 |
-| Firebase 登入方式 | 設定完成，待本人驗收 | 正式網站已能開啟 Google 選帳號畫面，需本人實際登入一次 |
+| Firebase 登入方式 | 已完成 | 本人已用 Google 登入並看到自己的團購 |
 | Vercel 公開網站 | 已上線 | https://group-buy-steel.vercel.app 已用瀏覽器檢查首頁、登入提示、權限保護與手機版面 |
 | 正式圖片上傳 | 受阻 | 圖片規則不支援查詢自訂名稱的資料庫，需先決定替代做法 |
 | 正式環境開團與下單 | 尚未測試 | 由本人登入後走一次開團、發布與下單 |

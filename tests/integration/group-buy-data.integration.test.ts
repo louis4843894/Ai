@@ -4,7 +4,7 @@ import { deleteApp, initializeApp, type FirebaseApp } from "firebase/app";
 import { Timestamp, collection, connectFirestoreEmulator, deleteDoc, doc, getDoc, getDocs, getFirestore, setDoc, type Firestore } from "firebase/firestore";
 import { connectStorageEmulator, getMetadata, getStorage, ref, type FirebaseStorage } from "firebase/storage";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { closeGroup, createDraftGroup, createProductDocumentId, deleteProduct, getOwnedGroup, getPublicGroup, importDraftProducts, listProducts, markGroupOrdered, publishGroup, removeProductImage, saveProduct, uploadProductImage } from "../../lib/group-buy-data";
+import { closeGroup, createDraftGroup, createProductDocumentId, deleteProduct, getOwnedGroup, getPublicGroup, importDraftProducts, listProducts, markGroupOrdered, publishGroup, removeDraftGroup, removeProductImage, saveProduct, setGroupHidden, uploadProductImage } from "../../lib/group-buy-data";
 
 // Bind the application's real data helpers to the SDK client of an isolated rules-test context.
 // The transactions, Firestore responses and rules checks are real.
@@ -205,5 +205,36 @@ describe("Group-buy data helpers with isolated Firestore", () => {
     await closeGroup(groupId, owner);
     await markGroupOrdered(groupId, owner, "明天", "可以取貨");
     expect(await getPublicGroup(groupId)).toMatchObject({ status: "ordered", orderEta: "明天", progressMessage: "可以取貨" });
+  });
+
+  it("deletes a draft with every product and variant", async () => {
+    await saveProduct(groupId, owner, product);
+    await saveProduct(groupId, owner, { ...product, name: "咖啡" });
+    const productRefs = (await listProducts(groupId)).map((item) => ({ id: item.id, variants: item.variants.map(({ id }) => id) }));
+    await expect(removeDraftGroup(groupId, "someone-else")).rejects.toThrow("權限");
+    expect(await listProducts(groupId)).toHaveLength(2);
+    await removeDraftGroup(groupId, owner);
+    await environment.withSecurityRulesDisabled(async (context) => {
+      const group = doc(context.firestore(), "groups", groupId);
+      expect((await getDoc(group)).exists()).toBe(false);
+      for (const item of productRefs) {
+        expect((await getDoc(doc(group, "products", item.id))).exists()).toBe(false);
+        for (const id of item.variants) expect((await getDoc(doc(group, "products", item.id, "variants", id))).exists()).toBe(false);
+      }
+    });
+  });
+
+  it("hides and restores a published group while members can still open it", async () => {
+    await expect(setGroupHidden(groupId, owner, true)).rejects.toThrow("草稿");
+    await saveProduct(groupId, owner, product);
+    await publishGroup(groupId, owner);
+    await expect(removeDraftGroup(groupId, owner)).rejects.toThrow("不能刪除");
+    expect(await listProducts(groupId)).toHaveLength(1);
+    await setGroupHidden(groupId, owner, true);
+    expect(await getOwnedGroup(groupId, owner)).toMatchObject({ hidden: true, status: "open" });
+    expect((await getPublicGroup(groupId)).status).toBe("open");
+    await closeGroup(groupId, owner);
+    await setGroupHidden(groupId, owner, false);
+    expect(await getOwnedGroup(groupId, owner)).toMatchObject({ hidden: false, status: "closed" });
   });
 });

@@ -66,7 +66,7 @@ export function ProductPhotoAssist({ disabled, onApply }: { disabled: boolean; o
   }
 
   return (
-    <div className="space-y-3 rounded-xl bg-emerald-50 p-4">
+    <div className="space-y-3 rounded-xl bg-[#fff1dc] p-4">
       <div>
         <label htmlFor="product-photo-assist">用照片帶入商品資料（AI 辨識）</label>
         <input id="product-photo-assist" type="file" accept="image/jpeg,image/png,image/webp" disabled={disabled || busy} onChange={(event) => void recognize(event)} />

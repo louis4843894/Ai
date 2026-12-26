@@ -1,8 +1,8 @@
-import { Timestamp, collection, doc, getDoc, runTransaction, serverTimestamp, setDoc, writeBatch } from "firebase/firestore";
+import { Timestamp, collection, doc, getDoc, runTransaction, serverTimestamp, setDoc, updateDoc, writeBatch } from "firebase/firestore";
 import { descending, execute, field } from "firebase/firestore/pipelines";
 import type { Group, PublicGroup } from "@/lib/group-buy-domain";
 import { parseGroup, parsePublicGroup, requireDb, timestampValue } from "./firestore";
-import { deleteProductIfPresent, listProducts } from "./products";
+import { deleteProduct, listProducts } from "./products";
 
 export interface GroupInput {
   name: string;
@@ -259,19 +259,32 @@ export async function markGroupOrdered(
   });
 }
 
+export async function setGroupHidden(groupId: string, ownerUid: string, hidden: boolean): Promise<void> {
+  const group = await getOwnedGroup(groupId, ownerUid);
+  if (group.status === "draft") throw new Error("草稿可以直接刪除，不需要隱藏。");
+  await updateDoc(doc(requireDb(), "groups", groupId), { hidden, updatedAt: serverTimestamp() });
+}
+
 export async function removeDraftGroup(groupId: string, ownerUid: string): Promise<void> {
   const firestore = requireDb();
-  const group = await getOwnedGroup(groupId, ownerUid);
-  if (group.status !== "draft") throw new Error("已發布的團購不能刪除。");
-  const products = await listProducts(groupId);
-  const batch = writeBatch(firestore);
-  for (const product of products) {
-    for (const variant of product.variants) {
-      batch.delete(doc(firestore, "groups", groupId, "products", product.id, "variants", variant.id));
-    }
-    batch.delete(doc(firestore, "groups", groupId, "products", product.id));
+  const groupRef = doc(firestore, "groups", groupId);
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    const draft = await getOwnedGroup(groupId, ownerUid);
+    if (draft.status !== "draft") throw new Error("已發布的團購不能刪除，可以改為隱藏。");
+    // Products go first because their rules need the parent draft to exist.
+    for (const product of await listProducts(groupId)) await deleteProduct(groupId, ownerUid, product);
+    const emptied = await getOwnedGroup(groupId, ownerUid);
+    if ((await listProducts(groupId)).length > 0) continue;
+    const deleted = await runTransaction(firestore, async (transaction) => {
+      const current = await transaction.get(groupRef);
+      if (!current.exists()) return true;
+      if (current.data().status !== "draft") throw new Error("已發布的團購不能刪除，可以改為隱藏。");
+      // A product added from another tab changes updatedAt and must not be orphaned.
+      if (timestampValue(current.data(), "updatedAt").toMillis() !== emptied.updatedAt.toMillis()) return false;
+      transaction.delete(groupRef);
+      return true;
+    });
+    if (deleted) return;
   }
-  batch.delete(doc(firestore, "groups", groupId));
-  await batch.commit();
-  await Promise.all(products.map((product) => deleteProductIfPresent(product.imageUrl)));
+  throw new Error("草稿正在更新，請重新載入後再刪除。");
 }
