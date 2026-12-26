@@ -4,22 +4,22 @@
 
 ## 正式 Firebase 現況
 
-2026-12-26 以唯讀方式查核 `ai-deta-464d4`，隨後經使用者同意部署 Firestore 規則（當天三次，最後一次加入商品圖片）與 Storage 規則（`ec66a5f`），未變更索引與文件資料。可用 `npm.cmd run verify:firebase-live` 重查標示 ★ 的項目。
+2026-12-26 以唯讀方式查核 `ai-deta-464d4`，隨後經使用者同意部署 Firestore 規則（當天三次，最後一次加入商品圖片）與 Storage 規則（`ec66a5f`），未變更索引與文件資料。2026-12-27 再次經同意部署 Firestore 規則（`044a101`），加入數量與售價上限及價目表。可用 `npm.cmd run verify:firebase-live` 重查標示 ★ 的項目。
 
 | 項目 | 實際狀態 | 影響 |
 |---|---|---|
 | Firestore 資料庫 | 只有命名資料庫 `group-buy`（Enterprise、`asia-east1`，2026-11-16 建立），沒有 `(default)` | Console 要切換到 `group-buy` 才看得到 |
 | 集合（資料表） | 查核當時 0 個，本人登入後已建立草稿 | 集合會在第一筆資料寫入時自動出現。自動測試的資料只寫入本機模擬器，結束即清除 |
 | ★ Google 登入 | 已由本人啟用 | 本人已登入成功，US-01 AC01 通過 |
-| ★ Email／密碼登入 | 已由本人啟用 | 可註冊與登入，正式環境待實測 |
+| ★ Email／密碼登入 | 已由本人啟用 | 已用測試帳號在正式網站註冊與登入 |
 | ★ 授權網域 | 已含 `localhost` 與 `group-buy-steel.vercel.app` | 兩個網址都能開啟 Google 選帳號畫面。不要用 `127.0.0.1` |
-| ★ Firestore 規則 | 已部署版本庫目前的 `firestore.rules`，取回後逐字相同。2026-11-16 的舊版為 `11426f4` | 舊規則造成的送單阻擋已解除。2026-12-26 以測試帳號在正式網站走完發布、下單、改單、取消與結單 |
+| ★ Firestore 規則 | 已部署版本庫目前的 `firestore.rules`，取回後逐字相同。2026-11-16 的舊版為 `11426f4` | 舊規則造成的送單阻擋已解除。2026-12-26 以測試帳號在正式網站走完發布、下單、改單、取消與結單。2026-12-27 更新後再次實測 |
 | Storage 規則 | 已部署，取回後與 `ec66a5f` 逐字相同。先前為 `11426f4` | 網站已不使用 Storage |
 
 處理順序：
 
 1. 登入方式與授權網域已由本人設定完成。
-2. 規則已部署。若需回復，取 `11426f4` 的 `firestore.rules` 與 `storage.rules`，經核准後重新部署。
+2. 規則已部署。若需回復，網站與 Firestore 規則要一起退回 `90bedb0`，經核准後重新部署。舊規則不接受價目表欄位，所以只退回規則時，新版網站不能發布團購。已用新版發布的團購，退回後也不能結單或更新進度。
 3. 重跑 `npm.cmd run verify:firebase-live`，全部為 OK 後再登入。
 4. 登入後按「建立團購」，到 [group-buy 資料頁](https://console.firebase.google.com/project/ai-deta-464d4/firestore/databases/group-buy/data) 重新整理，應出現 `groups` 集合。
 

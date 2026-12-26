@@ -1,6 +1,6 @@
 # 團購好朋友
 
-以 Next.js App Router、TypeScript strict、Firebase Authentication、Cloud Firestore 建置的繁體中文團購 MVP。`firebase.json` 設定資料庫 `group-buy` 為 Enterprise edition、`asia-east1`；正式專案的實際部署狀態尚未在本機獨立確認。
+以 Next.js App Router、TypeScript strict、Firebase Authentication、Cloud Firestore 建置的繁體中文團購 MVP。`firebase.json` 設定資料庫 `group-buy` 為 Enterprise edition、`asia-east1`；正式專案已部署，查核結果見 [正式 Firebase 現況](docs/manual-acceptance.md#正式-firebase-現況)。
 
 ## 目前功能
 
@@ -27,7 +27,7 @@
 
 `.env.local` 使用 Firebase Console 的 Web App 公開設定值。可從 [公開設定範本](docs/firebase-web.example) 建立本機設定。變數名稱列於 [Firebase 初始化](lib/firebase.ts)，Emulator 的合成設定見 [Demo 指南](docs/demo-guide.md#現場操作環境)。`.env.local` 與任何 service-account 金鑰皆應留在 Git 之外。
 
-執行 `npm.cmd run verify:firebase-live` 可唯讀檢查正式專案的登入方式、授權網域與 Firestore 規則版本。2026-12-26 已部署目前的 Firestore 規則，Google 與 Email／密碼登入已啟用，其餘步驟見 [正式 Firebase 現況](docs/manual-acceptance.md#正式-firebase-現況)。在 Firebase Console 確認 Authentication 已啟用 Google 與 Email／密碼登入，並將本機開發網域 `localhost` 加入授權網域。商品圖片不使用 Firebase Storage，不需要另外建立 bucket。
+執行 `npm.cmd run verify:firebase-live` 可唯讀檢查正式專案的登入方式、授權網域與 Firestore 規則版本。2026-12-27 已部署目前的 Firestore 規則，Google 與 Email／密碼登入已啟用，其餘步驟見 [正式 Firebase 現況](docs/manual-acceptance.md#正式-firebase-現況)。在 Firebase Console 確認 Authentication 已啟用 Google 與 Email／密碼登入，並將本機開發網域 `localhost` 加入授權網域。商品圖片不使用 Firebase Storage，不需要另外建立 bucket。
 
 ## 本機啟動
 

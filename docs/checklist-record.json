@@ -55,7 +55,7 @@
     "測試盤點已完成"
   ],
   "notes": {
-    "0": "84 條 AC 全部通過（模擬器與本人登入）。最新版本、CI 連結與逐條結果見第 29 節。正式網站的圖片上傳、發布與下單已用測試帳號走完。2026-12-26 複查時補齊草稿預覽與成功頁的完整訂單。組員回報的兩個問題已修正。2026-12-27 再次檢查，修正一張訂單最多 7 種商品等問題，清單見 docs/review-evidence.md。",
+    "0": "84 條 AC 全部通過（模擬器與本人登入）。最新版本、CI 連結與逐條結果見第 29 節。正式網站的圖片上傳、發布與下單已用測試帳號走完。2026-12-26 複查時補齊草稿預覽與成功頁的完整訂單。組員回報的兩個問題已修正。2026-12-27 再次檢查，修正一張訂單最多 7 種商品等問題，並已更新到正式網站，清單與實測結果見 docs/review-evidence.md。",
     "2": "儲存庫 louis4843894/Ai，分支 copilot/acceptance-readiness-20261225，PR #14。Windows、Node.js 24.14.0、npm 11.9.0，CI 使用 Node 24 與 Java 25。lint、typecheck、build 已在本機與 CI 執行。待補：由另一位組員在自己的電腦啟動一次。",
     "3": "口試可以這樣答。1. 隱含上下文：前面的對話、開著的檔案、舊錯誤都會影響 AI。本專案把結論寫進 docs/，換對話時先讀文件，不靠記憶。2. 精準指定資料：例如改圖片功能時只給 product-image.ts、firestore.rules 與 US-03。重複的步驟做成 19 個 Skill，用到才載入。3. 用量：包含輸入、快取與輸出。先用 Plan 限定範圍，查版本或狀態直接下指令。4. 外來內容：Skill 與腳本先讀過再用，網頁或 Issue 裡的指示不能代替授權。.env.local 不提交，也不貼到對話。看完能自己說明後，請本人勾選。",
     "4": "專案規則在 AGENTS.md 與 .github/copilot-instructions.md，隨 Git 取得，組員拉下來就是同一版。新對話已引用兩份檔案的規則（對話 032a9287），並核對其中一條：頁面沒有直接匯入 firebase/firestore，資料存取都在 lib。紀錄見 docs/review-evidence.md。待補：組員確認使用同一版。",
@@ -63,7 +63,7 @@
     "6": "專案自訂 19 個 Skill 在 .github/skills/，隨儲存庫取得，全新複本已能列出全部。個人安裝 1 個（find-skills）與 Copilot 內建 3 個，本專案沒有用到。實際觸發紀錄：/agent-skill-validation（對話 410834cb）盤點出 3 個 Agent 與 19 個 Skill，請本人對照檔案複核。它要執行的指令被權限擋下，改由本機執行，0 個錯誤。尚未在 Copilot 觸發的 9 個列在 docs/review-evidence.md。",
     "7": "實際使用的介面與指令：VS Code 內的 AI 助理、PowerShell 終端機、GitHub 網頁。常用指令：git status、git log -5 --oneline、npm run verify:environment（看版本）、npm run verify:acceptance（全部檢查）、npm run verify:firebase-live（唯讀檢查正式設定）。示範時開第 29 節的 CI 紀錄即可，不必重新合併。看完能自己說明後，請本人勾選。",
     "8": "產品需求文件在 docs/prd.md，列出問題、使用者、成功指標、MVP 與以後再做的功能。需求正文 docs/user-story-v1.1.md，13 則 GitHub Issue（#1～#13）都含使用者故事、Given-When-Then、正常與異常情境及範圍。對照表 docs/acceptance-matrix.md。先規劃再執行的實例：商品圖片儲存方式先列出方案，由本人選擇後才修改並加入 PR #14，見 docs/manual-acceptance.md。待補：用 Gemini 或 ChatGPT 檢查需求，提示詞與填寫表格已備妥，見 docs/requirements-review.md。",
-    "9": "以 Firebase 模擬器驗證：登入、建立資料、重整與重新登入後仍在，兩位團長資料隔離，未登入會被擋下。本專案沒有使用 Admin SDK，瀏覽器端設定在 lib/firebase.ts，權限由 firestore.rules 控制。伺服器端只有兩個 AI 路徑：照片辨識會另外驗證登入身分，未登入回傳 401；客服不讀任何資料庫內容。正式規則於 2026-12-26 部署並核對一致。正式環境的完整開團與下單已用測試帳號走完，跨帳號讀取會被拒絕。",
+    "9": "以 Firebase 模擬器驗證：登入、建立資料、重整與重新登入後仍在，兩位團長資料隔離，未登入會被擋下。本專案沒有使用 Admin SDK，瀏覽器端設定在 lib/firebase.ts，權限由 firestore.rules 控制。伺服器端只有兩個 AI 路徑：照片辨識會另外驗證登入身分，未登入回傳 401；客服不讀任何資料庫內容。正式規則於 2026-12-27 更新並核對一致。正式環境的完整開團與下單已用測試帳號走完，跨帳號讀取會被拒絕。",
     "10": "單元 6 檔 54 案；安全規則 2 檔 19 案；整合 3 檔 26 案；E2E 9 檔 17 案。合計 20 檔 116 案。輔助 fixture 檔不計入。檔數與案例數由 npm run verify:delivery 核對。",
     "11": "本頁以課堂的班級管理為例。團購對應的邊界都有測試：商品名稱 0、1、100、101 字；規格名稱 0、1、50、51 字；價格 -1、0、小數、9,999,999 與 10,000,000；數量 0、1、9,999 與 10,000；圖片 0 byte、剛好 5 MB、多 1 byte；截止前後 1 毫秒與剛好相等。新增草稿、發布、結單、已下單各有獨立故事。對照表見 docs/review-evidence.md。",
     "12": "84 條 AC 都有測試，83 條完全自動，US-01 AC01 另由本人實際登入確認。84 條以外的測試來源寫在 docs/prd.md。另外故意改錯 7 個地方確認測試會失敗，其中「發布後仍可修改商品」第一次漏掉，已補測試。見 docs/review-evidence.md。",

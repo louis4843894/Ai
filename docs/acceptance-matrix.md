@@ -236,7 +236,7 @@ GitHub Issue 已實際建立與更新，各 US 使用對應連結： [US-01 #1](
 | US-02 AC04 | PASS | 完整 | lifecycle 重整後比對團購資料。 |
 | US-02 AC05 | PASS | 完整 | lifecycle 拒絕公開草稿；Integration 模擬草稿與過時公開鏡像，拒絕訂單和 Reservation 寫入。2026-12-26 複查發現草稿沒有預覽，已補「預覽團購頁」，lifecycle 核對預覽的名稱、取貨、截止、商品與價格，訪客此時仍看不到。 |
 | US-02 AC06 | PASS | 完整 | lifecycle 過期截止儲存失敗，逐一比對五項已填值並修正後成功保存。2026-12-26 組員回報：儲存商品會清掉還沒儲存的團購資訊。已修正，management-page.spec 驗證儲存、匯入、刪除商品與結單後，未儲存的內容都還在。 |
-| US-03 AC01 | PASS | 完整 | product-image.spec 在瀏覽器新增、重整、換圖、移除及編輯商品，核對圖片尺寸與顏色，發布後訪客看到同一張圖。Integration 驗證儲存、替換、移除、刪除與非擁有者被拒。圖片壓縮後與商品存在同一筆 Firestore 資料，正式規則已部署。正式網站的實際上傳待本人試一次。 |
+| US-03 AC01 | PASS | 完整 | product-image.spec 在瀏覽器新增、重整、換圖、移除及編輯商品，核對圖片尺寸與顏色，發布後訪客看到同一張圖。Integration 驗證儲存、替換、移除、刪除與非擁有者被拒。圖片壓縮後與商品存在同一筆 Firestore 資料，正式規則已部署，正式網站也已用測試帳號實際上傳。 |
 | US-03 AC02 | PASS | 完整 | lifecycle 驗證初始單一規格名稱與最後一個規格不可移除，再成功儲存。 |
 | US-03 AC03 | PASS | 完整 | lifecycle 手動 Large／large 重複規格遭拒且未新增商品，domain 及 CSV 驗證相同規則。 |
 | US-03 AC04 | PASS | 完整 | lifecycle 實際拒絕空白名稱、負數、小數與超過 9,999,999 元的價格，且未新增商品；零元與正整數儲存成功。Domain、CSV 與 Rules 另驗上限。 |
