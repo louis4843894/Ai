@@ -1,8 +1,9 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 
 const matrix = readFileSync("docs/acceptance-matrix.md", "utf8");
 const original = readFileSync("docs/user-story-v1.1.md", "utf8");
 const stories = new Map();
+const implementationStories = new Set();
 let current;
 for (const line of matrix.split(/\r?\n/)) {
   const heading = line.match(/^## (US-\d{2})\b/);
@@ -10,6 +11,14 @@ for (const line of matrix.split(/\r?\n/)) {
     current = heading[1];
     if (stories.has(current)) throw new Error(`Duplicate ${current}`);
     stories.set(current, new Set());
+  }
+  if (line.startsWith("Implementation:")) {
+    const paths = [...line.matchAll(/`([^`]+)`/g)].map((match) => match[1]);
+    if (!current || implementationStories.has(current) || !paths.length) throw new Error(`Invalid implementation references: ${current}`);
+    for (const file of paths) {
+      if (!existsSync(file)) throw new Error(`Missing implementation for ${current}: ${file}`);
+    }
+    implementationStories.add(current);
   }
   const row = line.match(/^\| (AC\d{2}) \|(.+)\|$/);
   if (!row) continue;
@@ -68,7 +77,7 @@ for (const line of matrix.split(/\r?\n/)) {
   if (covered.size !== expected.size) throw new Error(`Incomplete coverage assignments: ${story}`);
 }
 const count = [...stories.values()].reduce((sum, ids) => sum + ids.size, 0);
-if (stories.size !== 13 || count !== 84 || summarized.size !== stories.size) throw new Error(`Expected 13 stories and 84 ACs; found ${stories.size}/${count}`);
+if (stories.size !== 13 || count !== 84 || summarized.size !== stories.size || implementationStories.size !== stories.size) throw new Error(`Expected 13 stories and implementations and 84 ACs; found ${stories.size}/${implementationStories.size}/${count}`);
 let sourceStory;
 const sourceIds = new Set();
 for (const line of original.split(/\r?\n/)) {

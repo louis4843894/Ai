@@ -16,6 +16,10 @@ const result = spawnSync(process.execPath, [npmCli, "run", command], {
 const safeOutput = `${result.stdout ?? ""}\n${result.stderr ?? ""}`
   .replace(/(\/orders\/[^/\s"'<>]+\/)[a-f0-9]{32}/gi, "$1[redacted]")
   .replace(/("orderToken"\s*:\s*(?:\{"stringValue":\s*)?")[a-f0-9]{32}/gi, "$1[redacted]")
+  .replace(/([?&](?:token|access_token|id_token)=)[^&\s"'<>]+/gi, "$1[redacted]")
+  .replace(/((?:%3F|%26)(?:token|access_token|id_token)%3D)[^%&\s"'<>]+/gi, "$1[redacted]")
+  .replace(/("(?:accessToken|idToken|refreshToken|downloadTokens?)"\s*:\s*")[^"]+/gi, "$1[redacted]")
+  .replace(/(\bBearer )[a-z0-9._~-]+/gi, "$1[redacted]")
   .replace(/\b[a-f0-9]{32}\b/gi, "[redacted]");
 console.log(safeOutput);
 const summary = safeOutput.split(/\r?\n/).map((line) => line.replace(/\x1b\[[0-9;]*m/g, "").trim()).filter((line) =>
@@ -27,6 +31,8 @@ mkdirSync("reports", { recursive: true });
 writeFileSync(join("reports", `${command.replaceAll(":", "-")}.json`), JSON.stringify({
   command: `npm run ${command}`,
   commit: process.env.GITHUB_SHA ?? (revision.status === 0 ? revision.stdout.trim() : null),
+  startedAt: new Date(start).toISOString(),
+  runtime: { node: process.version, platform: process.platform },
   worktreeDirty: workingTree.status === 0 ? workingTree.stdout.trim().length > 0 : null,
   exitCode: result.status ?? 1,
   durationMs: Date.now() - start,

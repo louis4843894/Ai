@@ -14,9 +14,11 @@
     "test:e2e": "playwright test",
     "verify:environment": "node scripts/verify-environment.mjs",
     "verify:ac": "node scripts/verify-ac.mjs",
+    "verify:delivery": "node scripts/verify-delivery.mjs",
     "verify:agents": "node scripts/verify-agent-config.mjs",
     "verify:group-buy": "firebase emulators:exec --project demo-group-buy --only auth,firestore,storage \"npm run test:rules && npm run test:integration && npm run test:e2e\"",
     "verify:refactor": "vitest run lib/csv-import.test.ts lib/group-buy-domain.test.ts",
+    "verify:r3-history": "firebase emulators:exec --project demo-group-buy --only firestore \"node scripts/compare-r3-revisions.mjs\"",
     "verify:smoke": "node scripts/production-smoke.mjs",
     "verify:capture": "node scripts/capture-check.mjs",
     "verify:acceptance": "npm run verify:environment && npm run verify:agents && npm run verify:ac && npm run lint && npm run typecheck && npm run test:unit && npm run verify:group-buy && npm run build && npm run verify:smoke && npm audit --omit=dev"

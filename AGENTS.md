@@ -18,7 +18,7 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 
 # Group Buy Project Guidance
 
-- Keep the Next.js App Router UI in `app/`, shared UI in `components/`, domain logic in `lib/group-buy-domain.ts`, and Firebase access in `lib/group-buy-data.ts`.
+- Keep the App Router UI in `app/`, shared UI in `components/`, and domain logic in `lib/group-buy-domain.ts`. Use `lib/group-buy-data.ts` as the stable group-buy data API, with Firestore and Storage implementations in `lib/group-buy-data/`.
 - Preserve TypeScript `strict` mode. Do not introduce `any`, privileged server credentials, or Firebase Admin SDK access in browser code.
 - The only permitted Firebase project is `ai-deta-464d4`. Use the Firebase Emulator for tests; never use production data for routine validation.
 - Enforce ownership, registration deadlines, order-token privacy, and order-number uniqueness in Firestore Security Rules and atomic writes, not only in UI code.

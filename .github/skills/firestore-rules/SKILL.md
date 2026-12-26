@@ -30,6 +30,8 @@ Summarize affected paths, matched operations, allowed/denied cases, emulator com
 
 Use the current Rules and matching data-access functions as inputs. Run `npm run verify:environment` and then `npm run verify:group-buy`. To isolate just Rules and integration, run `npx firebase emulators:exec --project demo-group-buy --only firestore,storage "npm run test:rules && npm run test:integration"`. The Storage suite uses the named emulator database. Check the official default-database limitation separately for production cross-service Rules.
 
+For role-permission checks, cover owner A, owner B, authenticated non-owner, guest without a bearer token, guest with a valid bearer token, and published versus draft data. Assert denied writes leave documents unchanged and public reads contain only approved fields. Preserve the existing bearer authorization semantics.
+
 ## Exception handling and acceptance
 
 If the Emulator cannot start, record the actual environment error and which cases did not execute. Verify intended writes with readback and denied writes with unchanged state. Treat any failing or skipped required case as unresolved.
