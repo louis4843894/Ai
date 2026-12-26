@@ -25,9 +25,11 @@
 //   {groupId, orderToken, createdAt}; never readable by clients.
 //
 // Timestamps are Firestore timestamp values. Monetary values and quantities
-// are integers. Public group details and product/variant documents contain no
-// member identity or private order fields. A private order is accessible only
-// by its organizer or by presenting its random orderToken in the document path.
+// are integers. One order holds 1-9999 of each item, the same limit as
+// maxOrderQuantity in lib/group-buy-domain.ts. Public group details and
+// product/variant documents contain no member identity or private order fields.
+// A private order is accessible only by its organizer or by presenting its
+// random orderToken in the document path.
 // ===============================================================
 
 rules_version = '2';
@@ -227,7 +229,7 @@ service cloud.firestore {
         && data.variantName == variant.name
         && data.unitPrice is int
         && data.unitPrice == variant.price
-        && data.quantity is int && data.quantity > 0
+        && data.quantity is int && data.quantity > 0 && data.quantity <= 9999
         && data.subtotal is int
         && data.subtotal == data.unitPrice * data.quantity
         && data.createdAt is timestamp;

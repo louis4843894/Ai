@@ -9,12 +9,12 @@ import { QuantityStepper } from "@/components/quantity-stepper";
 import { useParams } from "next/navigation";
 import { getMemberOrder, getPublicGroup, listProducts, submitOrder } from "@/lib/group-buy-data";
 import {
-  calculateSubtotal,
   formatTaiwanDate,
   formatTwd,
   getEffectiveGroupStatus,
   isRegistrationOpen,
   mergeCartItems,
+  parseQuantityInput,
   type CartItem,
   type OrderWithItems,
   type Product,
@@ -87,7 +87,7 @@ function PublicGroupContent() {
       productName: product.name,
       variantName: variant.name,
       unitPrice: variant.price,
-      subtotal: item.quantity > 0 ? calculateSubtotal(variant.price, item.quantity) : 0,
+      subtotal: variant.price * item.quantity,
     }];
   }), [cart, products]);
   const total = cartDetails.reduce((sum, item) => sum + item.subtotal, 0);
@@ -111,16 +111,8 @@ function PublicGroupContent() {
   }
 
   function updateQuantity(productId: string, variantId: string, rawValue: string) {
-    if (!rawValue) {
-      setCart((current) => current.map((item) =>
-        item.productId === productId && item.variantId === variantId
-          ? { ...item, quantity: 0 }
-          : item,
-      ));
-      return;
-    }
-    const quantity = Number(rawValue);
-    if (!Number.isSafeInteger(quantity) || quantity <= 0) return;
+    const quantity = parseQuantityInput(rawValue);
+    if (quantity === null) return;
     setCart((current) => current.map((item) =>
       item.productId === productId && item.variantId === variantId
         ? { ...item, quantity }

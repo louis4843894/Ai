@@ -1,4 +1,4 @@
-import { calculateOrderTotal, formatTwd, type OrderWithItems } from "@/lib/group-buy-domain";
+import { formatOrderTotal, formatTwd, type OrderWithItems } from "@/lib/group-buy-domain";
 
 /** Contact details, items and total of one saved order. */
 export function OrderDetails({ entry: { order, items } }: { entry: OrderWithItems }) {
@@ -20,7 +20,7 @@ export function OrderDetails({ entry: { order, items } }: { entry: OrderWithItem
           </div>
         ))}
       </div>
-      <div className="mt-4 flex justify-between text-lg font-bold"><span>總金額</span><span>{formatTwd(calculateOrderTotal(items))}</span></div>
+      <div className="mt-4 flex justify-between text-lg font-bold"><span>總金額</span><span>{formatOrderTotal(items)}</span></div>
     </>
   );
 }

@@ -4,11 +4,15 @@ import {
   calculateOrderTotal,
   calculateSubtotal,
   createCsv,
+  formatOrderTotal,
   getEffectiveGroupStatus,
   isRegistrationOpen,
   isValidPrice,
   isValidProductLabel,
+  isValidQuantity,
+  maxOrderQuantity,
   mergeCartItems,
+  parseQuantityInput,
   parseTaiwanDateTimeInput,
   productLabelKey,
   summarizePurchases,
@@ -99,6 +103,18 @@ describe("group-buy domain rules", () => {
     expect(() => calculateSubtotal(Number.MAX_SAFE_INTEGER, 2)).toThrow("可計算範圍");
   });
 
+  it("US-06 AC02: limits one item to 9,999 when typed, merged or validated", () => {
+    expect(maxOrderQuantity).toBe(9_999);
+    expect([1, maxOrderQuantity].map(isValidQuantity)).toEqual([true, true]);
+    expect([0, -1, 1.5, NaN, maxOrderQuantity + 1, Number.MAX_SAFE_INTEGER].map(isValidQuantity)).not.toContain(true);
+    const line = (quantity: number) => ({ productId: "tea", variantId: "large", quantity });
+    expect(mergeCartItems([line(maxOrderQuantity - 1), line(1)])).toEqual([line(maxOrderQuantity)]);
+    expect(() => mergeCartItems([line(maxOrderQuantity), line(1)])).toThrow("1 到 9,999 的整數");
+    expect(() => mergeCartItems([line(maxOrderQuantity + 1)])).toThrow("1 到 9,999 的整數");
+    expect(["", "1", "9999", "10000", "99999999999999", "99999999999999999999"].map(parseQuantityInput)).toEqual([0, 1, 9_999, 9_999, 9_999, 9_999]);
+    expect(["0", "-1", "1.5", "abc"].map(parseQuantityInput)).toEqual([null, null, null, null]);
+  });
+
   it("rejects totals that exceed JavaScript safe integer precision", () => {
     const item = (id: string, quantity: number) => ({
       id,
@@ -118,6 +134,9 @@ describe("group-buy domain rules", () => {
       order: { status: "active" as const },
       items: [item("one", Number.MAX_SAFE_INTEGER), item("two", 1)],
     }])).toThrow("可計算範圍");
+    // Pages show stored orders, so displaying one must never throw.
+    expect(formatOrderTotal([item("large", Number.MAX_SAFE_INTEGER), item("small", 1)])).toBe("金額過大，無法計算");
+    expect(formatOrderTotal([item("small", 1)])).toBe("$1");
   });
 
   it("excludes cancelled orders from purchase summaries", () => {

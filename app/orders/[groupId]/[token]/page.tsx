@@ -18,6 +18,7 @@ import {
   formatTwd,
   getEffectiveGroupStatus,
   isRegistrationOpen,
+  parseQuantityInput,
   type CartItem,
   type OrderWithItems,
   type Product,
@@ -150,16 +151,8 @@ function MemberOrderContent() {
   }
 
   function updateQuantity(productId: string, variantId: string, rawValue: string) {
-    if (!rawValue) {
-      setCart((current) => current.map((item) =>
-        item.productId === productId && item.variantId === variantId
-          ? { ...item, quantity: 0 }
-          : item,
-      ));
-      return;
-    }
-    const quantity = Number(rawValue);
-    if (!Number.isSafeInteger(quantity) || quantity <= 0) return;
+    const quantity = parseQuantityInput(rawValue);
+    if (quantity === null) return;
     setCart((current) => current.map((item) =>
       item.productId === productId && item.variantId === variantId
         ? { ...item, quantity }

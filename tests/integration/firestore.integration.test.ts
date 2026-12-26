@@ -17,6 +17,7 @@ import {
   writeBatch,
 } from "firebase/firestore";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { maxOrderQuantity } from "../../lib/group-buy-domain";
 
 const projectId = "demo-group-buy";
 const rules = readFileSync("firestore.rules", "utf8");
@@ -317,7 +318,9 @@ describe("Firestore order integration", () => {
     const guestDb = testEnvironment.unauthenticatedContext().firestore();
     const token = crypto.randomUUID().replaceAll("-", "");
     await assertFails(orderBatch(guestDb, token, token, { unitPrice: 1, quantity: 2, subtotal: 2 }).commit());
-    await assertFails(orderBatch(guestDb, token, token, { unitPrice: 80, quantity: 0, subtotal: 0 }).commit());
+    for (const quantity of [0, -1, 1.5, maxOrderQuantity + 1, 99_999_999_999_999]) {
+      await assertFails(orderBatch(guestDb, token, token, { unitPrice: 80, quantity, subtotal: 80 * quantity }).commit());
+    }
     await testEnvironment.withSecurityRulesDisabled(async (context) => {
       const db = context.firestore();
       expect((await getDoc(doc(db, "groups", groupId, "orders", token))).exists()).toBe(false);
@@ -357,8 +360,17 @@ describe("Firestore order integration", () => {
     forged.update(ref, { version: 3, updatedAt: serverTimestamp() });
     forged.update(itemRef, { unitPrice: 1, quantity: 3, subtotal: 3, createdAt: serverTimestamp() });
     await assertFails(forged.commit());
+    const change = (quantity: number) => {
+      const batch = writeBatch(guestDb);
+      batch.update(ref, { version: 3, updatedAt: serverTimestamp() });
+      batch.update(itemRef, { quantity, subtotal: 80 * quantity, createdAt: serverTimestamp() });
+      return batch.commit();
+    };
+    await assertFails(change(maxOrderQuantity + 1));
     expect((await getDoc(ref)).data()?.version).toBe(2);
     expect((await getDoc(itemRef)).data()).toMatchObject({ unitPrice: 80, quantity: 3, subtotal: 240 });
+    await assertSucceeds(change(maxOrderQuantity));
+    expect((await getDoc(itemRef)).data()).toMatchObject({ quantity: maxOrderQuantity, subtotal: 80 * maxOrderQuantity });
   });
 
   it("US-02 AC05: refuses order creation when the private group is a draft even with a stale public mirror", async () => {

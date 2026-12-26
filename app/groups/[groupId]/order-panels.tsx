@@ -1,9 +1,9 @@
-import { calculateOrderTotal, formatTaiwanDate, formatTwd, type GroupStatus, type OrderStatus, type OrderWithItems, type PurchaseSummaryRow } from "@/lib/group-buy-domain";
+import { formatOrderTotal, formatTaiwanDate, formatTwd, type GroupStatus, type OrderStatus, type OrderWithItems, type PurchaseSummaryRow } from "@/lib/group-buy-domain";
 
 interface OrderOverviewProps {
   activeOrderCount: number;
   orderCount: number;
-  groupTotal: number;
+  groupTotal: number | null;
   effectiveStatus: GroupStatus;
   summary: PurchaseSummaryRow[];
   busy: boolean;
@@ -26,7 +26,7 @@ export function OrderOverview({
         </div>
         <div className="rounded-xl bg-[var(--leaf)] p-4">
           <p className="text-sm text-slate-600">有效總額</p>
-          <p className="mt-1 text-2xl font-bold tabular-nums">{formatTwd(groupTotal)}</p>
+          <p className="mt-1 text-2xl font-bold tabular-nums">{groupTotal === null ? "無法計算" : formatTwd(groupTotal)}</p>
         </div>
       </div>
       <p className="mt-3 text-xs text-slate-500">{effectiveStatus === "open" ? "暫定統計" : "最終統計"}；已取消訂單不計入。</p>
@@ -43,11 +43,13 @@ export function OrderOverview({
   );
 }
 
-export function PurchaseSummaryTable({ summary, groupTotal }: { summary: PurchaseSummaryRow[]; groupTotal: number }) {
+export function PurchaseSummaryTable({ summary, groupTotal }: { summary: PurchaseSummaryRow[]; groupTotal: number | null }) {
   return (
     <section className="panel">
       <h2 className="text-xl font-bold">採購彙整</h2>
-      {summary.length === 0 ? (
+      {groupTotal === null ? (
+        <p role="alert" className="notice-error mt-4">訂單的數量或金額過大，無法加總。請在「團員訂單」找出數量異常的訂單，聯絡團員修改或取消；也可以先匯出訂單明細 CSV 自行核對。</p>
+      ) : summary.length === 0 ? (
         <p className="empty mt-4">目前沒有有效訂單。</p>
       ) : (
         <div className="mt-4 overflow-x-auto">
@@ -114,7 +116,7 @@ export function OrderList({ visibleOrders, orderSearch, orderFilter, setOrderSea
                   {order.status === "active" ? "有效" : "已取消"}
                 </span>
               </div>
-              <p className="mt-3 text-sm font-semibold">{formatTwd(calculateOrderTotal(items))}</p>
+              <p className="mt-3 text-sm font-semibold">{formatOrderTotal(items)}</p>
               <p className="mt-1 text-xs text-slate-500">更新：{formatTaiwanDate(order.updatedAt)}</p>
               <details className="mt-3 text-sm">
                 <summary className="cursor-pointer font-semibold text-emerald-800">查看聯絡資料與明細</summary>

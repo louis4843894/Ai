@@ -235,7 +235,7 @@ GitHub Issue 已實際建立與更新，各 US 使用對應連結： [US-01 #1](
 | US-02 AC03 | PASS | 完整 | Rules 建立草稿並比對 owner、狀態、伺服器時間。 |
 | US-02 AC04 | PASS | 完整 | lifecycle 重整後比對團購資料。 |
 | US-02 AC05 | PASS | 完整 | lifecycle 拒絕公開草稿；Integration 模擬草稿與過時公開鏡像，拒絕訂單和 Reservation 寫入。2026-12-26 複查發現草稿沒有預覽，已補「預覽團購頁」，lifecycle 核對預覽的名稱、取貨、截止、商品與價格，訪客此時仍看不到。 |
-| US-02 AC06 | PASS | 完整 | lifecycle 過期截止儲存失敗，逐一比對五項已填值並修正後成功保存。 |
+| US-02 AC06 | PASS | 完整 | lifecycle 過期截止儲存失敗，逐一比對五項已填值並修正後成功保存。2026-12-26 組員回報：儲存商品會清掉還沒儲存的團購資訊。已修正，management-page.spec 驗證儲存、匯入、刪除商品與結單後，未儲存的內容都還在。 |
 | US-03 AC01 | PASS | 完整 | product-image.spec 在瀏覽器新增、重整、換圖、移除及編輯商品，核對圖片尺寸與顏色，發布後訪客看到同一張圖。Integration 驗證儲存、替換、移除、刪除與非擁有者被拒。圖片壓縮後與商品存在同一筆 Firestore 資料，正式規則已部署。正式網站的實際上傳待本人試一次。 |
 | US-03 AC02 | PASS | 完整 | lifecycle 驗證初始單一規格名稱與最後一個規格不可移除，再成功儲存。 |
 | US-03 AC03 | PASS | 完整 | lifecycle 手動 Large／large 重複規格遭拒且未新增商品，domain 及 CSV 驗證相同規則。 |
@@ -255,8 +255,8 @@ GitHub Issue 已實際建立與更新，各 US 使用對應連結： [US-01 #1](
 | US-05 AC04 | PASS | 完整 | lifecycle 以不存在的 ID 及未發布草稿開啟公開頁，均確認無法查看；Rules 拒絕私人讀取。 |
 | US-05 AC05 | PASS | 完整 | lifecycle 390px 行動版，無水平溢出，實際可選購。 |
 | US-05 AC06 | PASS | 完整 | Rules 驗證公開鏡像確切欄位，lifecycle 驗證送單後公開頁沒有團員姓名／Email。 |
-| US-06 AC01 | PASS | 完整 | unit 驗證同規格合併及不同規格分列；lifecycle 連續加入兩次數量為 2。 |
-| US-06 AC02 | PASS | 完整 | lifecycle 輸入零與小數時保留原數量，實際移除、再加入並可輸入合法正整數；unit 驗證無效數量與溢位。手機的數字欄位沒有增減箭頭，2026-12-26 補上「−／＋」按鈕並由 lifecycle 操作。 |
+| US-06 AC01 | PASS | 完整 | unit 驗證同規格合併及不同規格分列；lifecycle 連續加入兩次數量為 2。已知限制：模擬器中一張訂單超過 7 種商品時無法送出，修法待決定，見 [邊界測試](review-evidence.md#組員回報與邊界測試2026-12-26)。 |
+| US-06 AC02 | PASS | 完整 | lifecycle 輸入零與小數時保留原數量，實際移除、再加入並可輸入合法正整數；unit 驗證無效數量與溢位。手機的數字欄位沒有增減箭頭，2026-12-26 補上「−／＋」按鈕並由 lifecycle 操作。每張訂單的同一項商品最多 9,999 份：unit 驗證邊界，management-page.spec 輸入超大數字時停在上限，Integration 驗證規則接受 9,999 份、拒絕 10,000 份。 |
 | US-06 AC03 | PASS | 完整 | unit 整數運算、瀏覽器訂單修改前後小計及總金額相符。 |
 | US-06 AC04 | PASS | 完整 | lifecycle 空清單時停用送單；嘗試送出驗證提示，團長重整後訂單仍為空，明細匯出維持停用。 |
 | US-06 AC05 | PASS | 完整 | lifecycle 核對購物車商品、規格、單價、數量、小計與總金額。 |

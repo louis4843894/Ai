@@ -112,13 +112,6 @@ function GroupManagementContent() {
     setGroup(currentGroup);
     setProducts(currentProducts);
     setOrders(currentOrders);
-    setName(currentGroup.name);
-    setDescription(currentGroup.description);
-    setDeadline(toTaiwanDateTimeInput(currentGroup.deadline));
-    setPickupInfo(currentGroup.pickupInfo);
-    setContactInfo(currentGroup.contactInfo);
-    setOrderEta(currentGroup.orderEta);
-    setProgressMessage(currentGroup.progressMessage);
   }, []);
 
   async function loadData() {
@@ -129,7 +122,17 @@ function GroupManagementContent() {
     if (!user) return;
     let active = true;
     fetchGroupManagementData(groupId, user.uid).then((loaded) => {
-      if (active) applyGroupData(loaded);
+      if (!active) return;
+      applyGroupData(loaded);
+      // Fill the forms only once. Later reloads must not replace text that is not saved yet.
+      const [currentGroup] = loaded;
+      setName(currentGroup.name);
+      setDescription(currentGroup.description);
+      setDeadline(toTaiwanDateTimeInput(currentGroup.deadline));
+      setPickupInfo(currentGroup.pickupInfo);
+      setContactInfo(currentGroup.contactInfo);
+      setOrderEta(currentGroup.orderEta);
+      setProgressMessage(currentGroup.progressMessage);
     }).catch((loadError: unknown) => {
       if (active) setError(userMessage(loadError, "讀取團購資料失敗。"));
     });
@@ -138,12 +141,21 @@ function GroupManagementContent() {
     };
   }, [applyGroupData, groupId, user]);
 
-  const summary = useMemo(() => summarizePurchases(orders), [orders]);
   const activeOrders = useMemo(
     () => orders.filter(({ order }) => order.status === "active"),
     [orders],
   );
-  const groupTotal = calculateOrderTotal(activeOrders.flatMap((entry) => entry.items));
+  // Orders stored before the quantity limit can be too large to add up. Only the totals may fail, not the page.
+  const { summary, groupTotal } = useMemo(() => {
+    try {
+      return {
+        summary: summarizePurchases(orders),
+        groupTotal: calculateOrderTotal(activeOrders.flatMap((entry) => entry.items)),
+      };
+    } catch {
+      return { summary: [], groupTotal: null };
+    }
+  }, [activeOrders, orders]);
   const visibleOrders = orders.filter(({ order }) => {
     const matchesStatus = orderFilter === "all" || order.status === orderFilter;
     const term = orderSearch.trim().toLocaleLowerCase();
@@ -327,6 +339,7 @@ function GroupManagementContent() {
   }
 
   function exportPurchaseCsv() {
+    if (groupTotal === null) return;
     const rows: Array<Array<string | number>> = [
       ["商品", "規格", "數量", "單價（元）", "小計（元）"],
       ...summary.map((row) => [row.productName, row.variantName, row.quantity, row.unitPrice, row.subtotal]),

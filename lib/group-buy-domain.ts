@@ -99,6 +99,7 @@ export interface PurchaseSummaryRow {
 // Firestore Rules enforce the same limits.
 export const maxProductNameLength = 100;
 export const maxVariantNameLength = 50;
+export const maxOrderQuantity = 9_999;
 
 export function isValidPrice(price: number): boolean {
   return Number.isSafeInteger(price) && price >= 0;
@@ -126,20 +127,25 @@ export function areProductVariantsValid(variants: ReadonlyArray<{ name: string; 
 }
 
 export function isValidQuantity(quantity: number): boolean {
-  return Number.isSafeInteger(quantity) && quantity > 0;
+  return Number.isSafeInteger(quantity) && quantity > 0 && quantity <= maxOrderQuantity;
+}
+
+/** Reads a quantity field. Blank is 0, too large becomes the limit, and other invalid text is null. */
+export function parseQuantityInput(rawValue: string): number | null {
+  if (!rawValue) return 0;
+  const quantity = Math.min(Number(rawValue), maxOrderQuantity);
+  return isValidQuantity(quantity) ? quantity : null;
 }
 
 export function mergeCartItems(items: CartItem[]): CartItem[] {
   const merged = new Map<string, CartItem>();
 
   for (const item of items) {
-    if (!isValidQuantity(item.quantity)) {
-      throw new Error("數量必須是正整數。");
-    }
     const key = `${item.productId}:${item.variantId}`;
-    const existing = merged.get(key);
-    const quantity = (existing?.quantity ?? 0) + item.quantity;
-    if (!Number.isSafeInteger(quantity)) throw new Error("商品數量超出可計算範圍。");
+    const quantity = (merged.get(key)?.quantity ?? 0) + item.quantity;
+    if (!isValidQuantity(item.quantity) || !isValidQuantity(quantity)) {
+      throw new Error(`每項商品的數量必須是 1 到 ${maxOrderQuantity.toLocaleString("en-US")} 的整數。`);
+    }
     merged.set(key, { ...item, quantity });
   }
 
@@ -159,6 +165,15 @@ export function calculateOrderTotal(items: OrderItem[]): number {
   const total = items.reduce((sum, item) => sum + item.subtotal, 0);
   if (!Number.isSafeInteger(total)) throw new Error("總金額超出可計算範圍。");
   return total;
+}
+
+/** For display: a stored order too large to add up must not stop the whole page from rendering. */
+export function formatOrderTotal(items: OrderItem[]): string {
+  try {
+    return formatTwd(calculateOrderTotal(items));
+  } catch {
+    return "金額過大，無法計算";
+  }
 }
 
 export function isRegistrationOpen(group: Pick<Group | PublicGroup, "status" | "deadline">, now = Date.now()): boolean {
