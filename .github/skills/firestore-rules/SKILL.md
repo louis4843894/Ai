@@ -11,12 +11,12 @@ Creating or changing `firestore.rules`, adding a Firestore collection, or modify
 
 ## Workflow
 
-1. Trace the data model and matching Firebase Client SDK writes in `lib/group-buy-data.ts`.
+1. Trace the data model and matching Firebase Client SDK writes from `lib/group-buy-data.ts` through `lib/group-buy-data/`.
 2. Default to deny. Require organizer ownership for private group reads/writes; expose only approved public mirrors and published products.
 3. Enforce server-time deadline checks with `request.time`, immutable owner/creation fields, valid shapes, integer amounts, version increments, and transaction/batch relationships.
-4. Treat member order tokens as secrets and order numbers as non-credentials. Deny public reads of reservation and private order documents.
+4. Treat member order tokens as secrets and order numbers as non-credentials. Deny reservation reads and public listing of private orders. Preserve access to the specific order through its valid bearer link.
 5. Add Rules tests for both allowed and denied behavior, including another organizer/member, missing or mismatched tokens, deadline equality/expiry, and writes missing required atomic companion records.
-6. Execute `tests/rules` only against the Firestore Emulator and record exact results.
+6. Run `tests/rules` with the local Firestore and Storage emulators and record exact results.
 
 ## Safety
 
@@ -35,3 +35,7 @@ For role-permission checks, cover owner A, owner B, authenticated non-owner, gue
 ## Exception handling and acceptance
 
 If the Emulator cannot start, record the actual environment error and which cases did not execute. Verify intended writes with readback and denied writes with unchanged state. Treat any failing or skipped required case as unresolved.
+
+## Example
+
+Verify that a second organizer cannot update a private draft or list its orders.

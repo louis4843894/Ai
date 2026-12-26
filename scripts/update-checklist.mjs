@@ -1,4 +1,4 @@
-import { copyFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
+import { constants, copyFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve, dirname, basename, extname, join } from "node:path";
 
 const file = resolve(process.argv[2] ?? "../期末驗收_互動檢查表.html");
@@ -28,8 +28,42 @@ const partial = rows.filter((row) => row[3] === "部分").length;
 const uncovered = rows.filter((row) => row[3] === "無").length;
 const reportDate = report.match(/^# (\d{4}-\d{2}-\d{2}) /m)?.[1];
 if (!reportDate) throw new Error("Missing dated acceptance report");
-const backup = join(dirname(file), `${basename(file, extname(file))}_${reportDate}_更新前.html`);
-if (!existsSync(backup)) copyFileSync(file, backup);
+// Keep exported values as encoded textarea contents. Decoding and then using
+// string replacement would corrupt HTML entities and special strings like "$&".
+const evidence = new Map();
+for (const [, id, value] of original.matchAll(/<textarea\b[^>]*\bdata-evidence="([^"]+)"[^>]*>([\s\S]*?)<\/textarea>/g)) {
+  if (evidence.has(id) || value.includes("<")) throw new Error(`Unexpected or duplicate manual field: ${id}`);
+  evidence.set(id, value);
+}
+const fields = [
+  ["date", "測試日期", "年／月／日"],
+  ["environment", "測試環境", "環境、瀏覽器、裝置"],
+  ["version", "測試版本", "實測版本或提交代碼"],
+  ["steps", "操作步驟", "依實際操作順序填寫"],
+  ["expected", "預期結果", "對照原始驗收條件填寫"],
+  ["actual", "實際結果", "填寫畫面、資料變化或阻塞原因"],
+  ["proof", "去識別證據", "僅填已遮蔽個資的截圖檔名或證據編號"],
+  ["status", "人工驗收狀態", "NOT RUN、BLOCKED、FAIL、PENDING REVIEW、PASS 或 N/A"],
+];
+function record(id, title, instruction) {
+  const criterion = rows.find((row) => row[1] === id);
+  if (!criterion) throw new Error(`Missing manual criterion: ${id}`);
+  return `<article><h3>${id}　${title}（矩陣狀態 ${criterion[2]}）</h3>
+<p>${instruction}</p><div class="manual-fields">${fields.map(([name, label, hint]) => {
+    const key = `${id.replace(" ", "-")}-${name}`;
+    const value = evidence.get(key) ?? "";
+    evidence.delete(key);
+    return `<label class="form" for="${key}">${label}<textarea id="${key}" data-evidence="${key}" rows="1" placeholder="${hint}">${value}</textarea></label>`;
+  }).join("")}</div></article>`;
+}
+const manual = `<div id="manual-evidence">
+<h2>正式環境人工驗收紀錄</h2>
+<p>請依<a href="group-buy/docs/manual-acceptance.md">人工驗收步驟</a>逐欄填寫。這些紀錄不會直接更改矩陣、通過率或核對進度。</p>
+<p>本頁嘗試在此瀏覽器自動保存。關閉、移動或更新檔案前請按「另存填寫版」，以該檔案接續填寫。請勿記錄帳號、密碼、驗證碼、Cookie、權杖、管理連結或私人資料。</p>
+${record("US-01 AC01", "Google 登入", "由本人在授權環境登入，確認「我的團購」、重整、登出與再次登入。首次登入可能建立帳號。")}
+${record("US-03 AC01", "商品圖片", "先確認正式資料庫與 Storage 權限相容，取得試寫授權後再上傳、重整、換圖並發布。檢查舊圖已清理，訪客可看到新圖。")}
+</div>`;
+if (evidence.size) throw new Error("Unknown manual fields would be lost. Review the exported form before updating.");
 
 const pending = rows.filter((row) => row[2] !== "PASS");
 const chapterCount = (original.match(/<section id="p(?!29")\d+"/g) ?? []).length + 1;
@@ -43,19 +77,36 @@ const section = `<section id="p29" class="p29">
 <ul>${pending.map(([, id, status]) => `<li>${escape(id)}　${escape(status)}</li>`).join("")}</ul>
 <h2>重構與資安</h2>
 <p>R3 共用商品驗證，歷史前測 488a50c、重構 2892f88。R4 核對原始 DOCX、84 條 AC、13 則 Issues 及文件。R2 拆分四個資料模組，R1 拆分管理頁表單、商品、CSV 與訂單區塊。查看<a href="group-buy/docs/refactor-decision.md">重構前後證據</a>。</p>
-<p>完整依賴稽核 14 項，其中 1 項 high。正式依賴稽核 0 項。<a href="group-buy/docs/dependency-audit.md">稽核明細</a></p>
+<p>請查閱<a href="group-buy/docs/dependency-audit.md">依賴稽核明細</a>，分別核對正式依賴與開發工具的警示及修補結果。</p>
 <h2>現場 Demo 與待確認</h2>
-<p>使用 Emulator 示範團長建立草稿、商品與 CSV、團員下單及修改、團長匯出與結單。<a href="group-buy/docs/demo-guide.md">30 步驟與三種時間版本</a>包含 3 個 Agents、19 個 Skills 的 IDE 觸發提示。另有 <a href="group-buy/docs/manual-acceptance.md">正式 OAuth、圖片、截止驗收欄位</a>。VS Code 實際觸發、個人分工、貢獻、觀摩與真人審查由參與者記錄。</p>
+<p>使用 Emulator 示範團長建立草稿、商品與 CSV、團員下單及修改、團長匯出與結單。<a href="group-buy/docs/demo-guide.md">30 步驟與三種時間版本</a>附逐項提示詞。</p>
+<p>VS Code 已辨識 3 個 Agents 與 19 個 Skills（第 3 層）。第 4 層實際觸發與第 5 層輸出檢查仍待逐項操作。個人分工、貢獻、觀摩與真人審查由參與者記錄。</p>
 <p>PR 四關依序查閱需求、測試品質、遠端 CI 與裁決。保留 Draft，<a href="group-buy/docs/current-acceptance.md">最新驗收報告</a>列出執行證據。</p>
+${manual}
 <h2>逐條 AC 最新結果</h2>
 <table id="current-ac"><thead><tr><th>AC</th><th>驗收</th><th>覆蓋</th><th>證據與缺口</th></tr></thead><tbody>${rows.map((row) => `<tr data-ac-status="${escape(row[2])}"><td>${escape(row[1])}</td><td>${escape(row[2])}</td><td>${escape(row[3])}</td><td>${escape(row[4])}</td></tr>`).join("")}</tbody></table>
 <footer><span>以本機實際測試和 GitHub 最新狀態為準。</span><b>${chapterCount} / ${chapterCount}</b></footer></section>`;
 
-const style = `<style id="current-checklist-style">#acceptance-filters{display:grid;gap:.4rem;margin:.6rem 0}#acceptance-filters input,#acceptance-filters select{width:100%;font:inherit;padding:.35rem;border:1px solid #a9c4c7;border-radius:4px}#category-list{font-size:.8rem;max-height:180px;overflow:auto}#category-list div{margin:.2rem 0}section.filtered-out,tr.filtered-out{display:none!important}#current-ac td:first-child{width:16%;white-space:nowrap}#current-ac td:nth-child(2){width:14%}#current-ac td:nth-child(3){width:10%}#current-ac tr[data-ac-status="PASS"] td:nth-child(2){color:#006d68;font-weight:700}@media print{section.filtered-out{display:block!important}tr.filtered-out{display:table-row!important}#p29{min-height:0;height:auto;overflow:visible}#p29 footer{position:static}#p29 table{font-size:9pt}#p29 thead{display:table-header-group}}</style>`;
+const style = `<style id="current-checklist-style">#acceptance-filters{display:grid;gap:.4rem;margin:.6rem 0}#acceptance-filters input,#acceptance-filters select{width:100%;font:inherit;padding:.35rem;border:1px solid #a9c4c7;border-radius:4px}#category-list{font-size:.8rem;max-height:180px;overflow:auto}#category-list div{margin:.2rem 0}section.filtered-out,tr.filtered-out{display:none!important}#current-ac td:first-child{width:16%;white-space:nowrap}#current-ac td:nth-child(2){width:14%}#current-ac td:nth-child(3){width:10%}#current-ac tr[data-ac-status="PASS"] td:nth-child(2){color:#006d68;font-weight:700}@media print{section.filtered-out{display:block!important}tr.filtered-out{display:table-row!important}#p29{min-height:0;height:auto;overflow:visible}#p29 footer{position:static}#p29 table{font-size:9pt}#p29 thead{display:table-header-group}}
+#manual-evidence h3{color:var(--navy);margin:1.1em 0 .2em}
+#manual-evidence article{border-top:1px solid var(--line);margin:.8em 0 1.2em}
+.manual-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 1em}
+.manual-fields .form:nth-child(n+4){grid-column:1/-1}
+@media screen and (max-width:680px){.manual-fields{display:block}}
+@media print{
+  #manual-evidence,#manual-evidence+h2{break-before:page;padding-top:2em}
+  #manual-evidence article{break-inside:avoid}
+  #manual-evidence .manual-fields{display:block}
+  #manual-evidence .form{margin-top:.3em;display:grid;grid-template-columns:9em minmax(0,1fr);align-items:baseline}
+  #manual-evidence .paper{padding:.1em 0;min-height:1.9em}
+}
+</style>`;
 const controls = `<script id="current-checklist-controls">
 (() => {
   const checkboxList = Array.from(document.querySelectorAll('input[type=checkbox]'));
   const textareaList = Array.from(document.querySelectorAll('textarea'));
+  const notes = textareaList.filter(area => !area.dataset.evidence);
+  const records = textareaList.filter(area => area.dataset.evidence);
   const sections = Array.from(document.querySelectorAll('main section'));
   const key = 'group-buy-acceptance-v1:' + location.pathname;
   const panel = document.createElement('div');
@@ -63,13 +114,23 @@ const controls = `<script id="current-checklist-controls">
   panel.innerHTML = '<label>搜尋章節<input id="check-query" type="search" placeholder="關鍵字或 AC 編號"></label><label>人工核對篩選<select id="check-filter"><option value="all">全部章節</option><option value="checked">有已核對項目</option><option value="unchecked">有待核對項目</option></select></label><label>AC 狀態<select id="ac-filter"><option value="all">全部</option><option>PASS</option><option>NOT RUN</option><option>BLOCKED</option><option>FAIL</option><option>PENDING REVIEW</option><option>N/A</option></select></label><details><summary>各章節人工完成度</summary><div id="category-list"></div></details>';
   el('stats').after(panel);
   const saveLocal = () => {
-    try { localStorage.setItem(key, JSON.stringify({ checked: Object.fromEntries(checkboxList.map((box, index) => [box.id || 'index-' + index, box.checked])), notes: textareaList.map(area => area.value) })); } catch { /* exported file remains available */ }
+    try {
+      localStorage.setItem(key, JSON.stringify({
+        checked: Object.fromEntries(checkboxList.map((box, index) => [box.id || 'index-' + index, box.checked])),
+        notes: notes.map(area => area.value),
+        evidence: Object.fromEntries(records.map(area => [area.dataset.evidence, area.value])),
+      }));
+    } catch { /* exported file remains available */ }
   };
   try {
     const saved = JSON.parse(localStorage.getItem(key) || 'null');
     if (saved) {
       checkboxList.forEach((box, index) => { const id = box.id || 'index-' + index; if (typeof saved.checked?.[id] === 'boolean') box.checked = saved.checked[id]; });
-      textareaList.forEach((area, i) => { if (typeof saved.notes?.[i] === 'string') { area.value = saved.notes[i]; sync(area); } });
+      notes.forEach((area, i) => { if (typeof saved.notes?.[i] === 'string') { area.value = saved.notes[i]; sync(area); } });
+      records.forEach(area => {
+        const value = saved.evidence?.[area.dataset.evidence];
+        if (typeof value === 'string') { area.value = value; sync(area); }
+      });
     }
   } catch { /* malformed local data leaves embedded records intact */ }
   const refresh = () => {
@@ -105,7 +166,12 @@ const controls = `<script id="current-checklist-controls">
     saveLocal();
     const clone = document.documentElement.cloneNode(true);
     clone.querySelectorAll('input[type=checkbox]').forEach((box, i) => box.toggleAttribute('checked', checkboxList[i].checked));
-    clone.querySelectorAll('textarea').forEach((area, i) => {area.textContent = textareaList[i].value; area.removeAttribute('style');});
+    clone.querySelectorAll('textarea').forEach((area, i) => {
+      // HTML parsing consumes the first newline immediately inside a textarea.
+      const value = textareaList[i].value;
+      area.textContent = value.startsWith('\\n') ? '\\n' + value : value;
+      area.removeAttribute('style');
+    });
     clone.querySelectorAll('.paper,#jump option,#acceptance-filters').forEach(node => node.remove());
     clone.querySelectorAll('.filtered-out').forEach(node => node.classList.remove('filtered-out'));
     clone.querySelectorAll('#toc a[href="#p29"]').forEach(link => link.remove());
@@ -124,9 +190,22 @@ updated = updated.replace(/<script id="current-checklist-controls">[\s\S]*?<\/sc
 const mainEnd = updated.lastIndexOf("</main>");
 if (mainEnd < 0 || !updated.includes("<body>") || !updated.includes("</body>")) throw new Error("Unexpected checklist HTML structure");
 updated = updated.slice(0, mainEnd) + section + updated.slice(mainEnd);
-updated = updated.replace("<body>", style + "<body>").replace("</body>", controls + "</body>");
+updated = updated.replace("<body>", () => style + "<body>").replace("</body>", () => controls + "</body>");
 const originalCount = (original.match(/type="checkbox"/g) ?? []).length;
 const updatedCount = (updated.match(/type="checkbox"/g) ?? []).length;
 if (originalCount !== updatedCount || originalCount < 178) throw new Error(`Changed checkbox count ${originalCount}/${updatedCount}`);
-writeFileSync(file, updated, "utf8");
-console.log(`Updated ${file}: ${accepted}/84 ACs, ${updatedCount} preserved checkboxes; backup ${backup}`);
+if (original === updated) {
+  console.log(`Already current: ${file}, ${accepted}/84 ACs, ${updatedCount} preserved checkboxes`);
+} else {
+  const base = join(dirname(file), `${basename(file, extname(file))}_${reportDate}_更新前`);
+  let backup = base + ".html";
+  for (let index = 2; existsSync(backup) && readFileSync(backup, "utf8") !== original; index++) {
+    backup = `${base}_${index}.html`;
+  }
+  if (!existsSync(backup)) copyFileSync(file, backup, constants.COPYFILE_EXCL);
+  if (readFileSync(file, "utf8") !== original || readFileSync(backup, "utf8") !== original) {
+    throw new Error("Checklist changed during update or backup verification failed");
+  }
+  writeFileSync(file, updated, "utf8");
+  console.log(`Updated ${file}: ${accepted}/84 ACs, ${updatedCount} preserved checkboxes; backup ${backup}`);
+}

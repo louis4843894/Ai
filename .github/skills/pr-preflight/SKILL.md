@@ -20,7 +20,7 @@ Preparing a local change for human review or checking whether a proposed PR has 
 
 ## Safety
 
-This skill is a local preflight only. Never commit, push, open, approve, merge, or deploy. Never expose `.env.local` or service-account credentials. Use only Firebase project `ai-deta-464d4` and emulators for tests.
+This skill covers local checks. Handle authorized remote actions separately through `pr-four-gates`. Never approve on a person's behalf, merge or deploy during preflight. Never expose `.env.local` or service-account credentials. Use only `demo-group-buy` with local emulators for tests. Never test against `ai-deta-464d4`.
 
 ## Result format
 
@@ -28,4 +28,8 @@ Report each gate as `passed locally`, `failed`, `not run`, `remote CI pending`, 
 
 ## Preconditions and commands
 
-Use the authorized branch, current AC matrix, committed lockfile and test environment. Run `git status --short --branch`, `git diff --check`, `git diff --cached --check`, and `npm run verify:acceptance`. Reconcile `npm run verify:ac` with the test output. If access or setup fails, identify the affected gate and continue independent local checks. Collect the current Actions result through the four-gates skill when remote evidence is available.
+Read `docs/acceptance-matrix.md`, `.github/workflows/ci.yml`, `.github/pull_request_template.md` and `package-lock.json` on the authorized branch. Run `git status --short --branch`, `git diff --check`, `git diff --cached --check`, and `npm run verify:acceptance`. Reconcile `npm run verify:ac` with the test output. If access or setup fails, identify the affected gate and continue independent local checks. Collect the current Actions result through the four-gates skill when remote evidence is available.
+
+## Example
+
+Check the current feature branch locally and list any unverified remote gates.

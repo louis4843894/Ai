@@ -11,7 +11,7 @@ Validating a group-buy feature, planning regression coverage, or preparing evide
 
 ## Workflow
 
-1. Identify the affected US/AC from the User Story v1.1 source and the acceptance matrix.
+1. Identify the affected US/AC from `docs/user-story-v1.1.md` and `docs/acceptance-matrix.md`.
 2. Choose the narrowest meaningful layer:
    - Vitest for domain calculations, Taiwan date parsing, CSV validation/export, and normalization.
    - Firebase Emulator for ownership, rules, deadlines, order writes, and atomicity.
@@ -23,7 +23,7 @@ Validating a group-buy feature, planning regression coverage, or preparing evide
 
 ## Commands
 
-Run `npm run test:unit`; run Rules tests through the Firebase Emulator; run `npm run test:e2e` for browser tests. Use `npm run lint`, `npm run typecheck`, and `npm run build` for applicable regression checks.
+Run `npm run test:unit`; run `npm run test:rules`, `npm run test:integration` and `npm run test:e2e` only inside the isolated emulator session. Use `npm run lint`, `npm run typecheck`, and `npm run build` for applicable regression checks.
 
 Run `npm run verify:environment` before starting services. Use `npm run verify:group-buy` for all isolated Rules, integration and browser suites, and `npm run verify:acceptance` for the complete automated preflight. A failing command is a failing check. Keep suite results and AC-level evidence distinct.
 
@@ -36,3 +36,7 @@ Use the configured emulator/demo project for tests; never use live production da
 ## Result format
 
 Record `AC`, test file/case, assertions, command, status (`written`, `executed`, `passed`, `failed`, `blocked`), and remaining manual/remote verification.
+
+## Example
+
+Verify valid and partially invalid CSV imports and compare persisted products before and after.

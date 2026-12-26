@@ -20,6 +20,7 @@ Assess whether tests exercise real group-buy requirements: organizer/member isol
 
 ## Boundaries
 
+- Review source without editing it. Use `execute` only for approved verification commands such as `npm run test:unit`, `npm run verify:environment` and `npm run verify:group-buy`. Limit generated files to ordinary local test output.
 - Never weaken, skip, or delete an assertion just to make a run pass.
 - Never use live production records or credentials. Use the emulator and test-run-tagged data.
 - Do not read `.env.local`, service-account credentials, or unrelated user files.

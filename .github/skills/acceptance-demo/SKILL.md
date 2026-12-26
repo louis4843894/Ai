@@ -11,14 +11,14 @@ Use for the final course acceptance rehearsal or when a teammate needs to demons
 
 ## Required inputs and preconditions
 
-Read `docs/demo-guide.md`, `docs/acceptance-matrix.md` and the latest acceptance report. Verify the intended commit and available runtime evidence before rehearsing. Use an isolated Emulator session and synthetic identities.
+Read `docs/demo-guide.md`, `docs/acceptance-matrix.md` and `docs/current-acceptance.md`. Verify the intended commit and available runtime evidence before rehearsing. Use an isolated Emulator session and synthetic identities.
 
 ## Workflow steps and commands
 
 1. Run `npm run verify:environment`, `npm run verify:ac`, and `npm run verify:agents`.
-2. Run `npm run verify:group-buy` for the end-to-end journey. For a manual browser demonstration, start `firebase emulators:start --project demo-group-buy --only auth,firestore,storage` and use the explicit emulator browser environment from `playwright.config.ts`.
+2. Run `npm run verify:group-buy` for the end-to-end journey. For a manual browser demonstration, start `npx firebase emulators:start --project demo-group-buy --only auth,firestore,storage` and use the explicit emulator browser environment from `playwright.config.ts`.
 3. Open the demo guide in order. Rehearse organizer and guest flows, export, deadline, CI review, and refactoring evidence. For GitHub checks use authenticated `gh pr checks` and `gh run view` when available.
-4. For each step say the relevant AC, the visible result and the proof. Mark unfinished human records with PENDING REVIEW.
+4. For each step say the relevant AC, the visible result and the proof. Leave human records blank until participants supply them. Preserve each criterion's recorded status.
 
 ## Exception handling and acceptance criteria
 
@@ -27,3 +27,7 @@ If a flow fails, preserve an appropriately redacted local result and explain the
 ## Output format and safety restrictions
 
 Provide a Traditional Chinese speaking script, expected evidence, precise commands, and fallback evidence for each step. Never share real account details, private management URLs, or production data.
+
+## Example
+
+Rehearse the five-minute route in the demo guide and identify a fallback for a missing image.

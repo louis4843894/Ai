@@ -27,3 +27,7 @@ If OneDrive cannot hydrate a source file, record the exact path and stop depende
 ## Output format and safety restrictions
 
 Return the environment facts, diagnostics, test counts, exit codes, evidence paths and outstanding checks. Never access production data or credentials, print bearer links, or delete user files.
+
+## Example
+
+Diagnose a blocked Firestore emulator port and report which isolated suites could run.

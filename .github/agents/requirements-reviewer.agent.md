@@ -22,7 +22,7 @@ Review the group-buy system against its 13 User Stories, shared business rules, 
 
 - Read-only review: do not modify files, run destructive operations, or access live Firebase data.
 - Never read or print `.env.local` or credentials.
-- Use Firebase project `ai-deta-464d4` only; run tests against the configured demo/emulator project.
+- Check the configured production project `ai-deta-464d4` against source only. Review existing `demo-group-buy` reports. Refer unexecuted checks to QA and do not claim to run commands.
 - Report evidence with file paths and test names. Do not claim full acceptance unless every relevant AC has evidence.
 
 ## Output

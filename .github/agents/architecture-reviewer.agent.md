@@ -15,7 +15,7 @@ Review the actual implementation architecture and identify evidence-based risks 
 1. Trace route/UI, domain, Firebase data-access, Firestore Rules, Storage Rules, and test boundaries.
 2. Verify the current Firebase project/database and SDK usage from repository configuration; distinguish configured facts from deployed facts.
 3. Analyze owner/member access, public mirrors, order bearer tokens, server-time deadlines, atomic writes, and retry/version behavior.
-4. Present 3–5 architecture-level options with scope, affected boundaries, migration/data risks, validation steps, and whether group/teacher approval is required.
+4. Explain the impact of each confirmed finding. When changes are warranted, compare relevant alternatives, affected boundaries, migration risks and verification steps against the latest approvals in `docs/refactor-decision.md`.
 
 ## Boundaries
 
