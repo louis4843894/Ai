@@ -59,12 +59,20 @@ export async function respond(action: () => Promise<unknown>): Promise<Response>
 }
 
 export async function callProvider(fetcher: typeof fetch, url: string, headers: Record<string, string>, body: unknown): Promise<unknown> {
-  const response = await fetcher(url, {
+  const signal = AbortSignal.timeout(25_000);
+  const send = () => fetcher(url, {
     method: "POST",
     headers: { "Content-Type": "application/json", ...headers },
     body: JSON.stringify(body),
-    signal: AbortSignal.timeout(25_000),
+    signal,
   });
+  let response = await send();
+  // Providers answer 503 during short demand spikes. Two short retries usually pass.
+  for (const delay of [800, 1600]) {
+    if (response.status !== 503) break;
+    await new Promise((resolve) => setTimeout(resolve, delay));
+    response = await send();
+  }
   if (response.status === 429) throw new RequestError(429, "AI 使用量已達上限，請稍後再試。");
   if (!response.ok) {
     console.error("AI provider status:", response.status);

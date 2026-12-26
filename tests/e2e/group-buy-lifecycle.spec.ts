@@ -196,6 +196,19 @@ test("US-02–US-13: draft, CSV, publish, guest order, edit, export and close", 
       await attachExistingPhoto(ownerEmail, publicUrl.split("/").at(-1)!, "紅茶");
       await page.reload();
       await expect(page.getByRole("heading", { name: "紅茶", exact: true })).toBeVisible();
+      // US-02 AC05: the organizer sees the member page before anyone else can.
+      await page.getByRole("button", { name: "預覽團購頁" }).click();
+      const preview = page.getByRole("region", { name: "團購頁預覽" });
+      await expect(preview.getByRole("heading", { name: groupName })).toBeVisible();
+      await expect(preview.getByText("測試取貨站", { exact: true })).toBeVisible();
+      await expect(preview.getByText(formatTaiwanDate(deadlineTime), { exact: true })).toBeVisible();
+      const previewTea = preview.getByRole("article").filter({ has: page.getByRole("heading", { name: "紅茶", exact: true }) });
+      await expect(previewTea.getByText(formatTwd(90), { exact: true })).toBeVisible();
+      await expect(previewTea.getByRole("button", { name: "加入清單" })).toBeDisabled();
+      await guest.goto(publicUrl);
+      await expect(guest.getByRole("heading", { name: "目前無法查看這個團購" })).toBeVisible();
+      await page.getByRole("button", { name: "關閉預覽" }).click();
+      await expect(preview).toHaveCount(0);
       await page.getByLabel("團購說明 *", { exact: true }).fill("");
       await page.getByRole("button", { name: "發布團購" }).click();
       await expect(page.locator("p.notice-error[role=alert]")).toContainText("說明");
@@ -274,7 +287,13 @@ test("US-02–US-13: draft, CSV, publish, guest order, edit, export and close", 
       await guest.getByRole("button", { name: "移除 紅茶" }).click();
       await expect(guest.getByRole("button", { name: /^確認並送出/ })).toBeDisabled();
       await tea.getByRole("button", { name: "加入清單" }).click();
-      await guest.getByRole("spinbutton", { name: "數量" }).fill("2");
+      const quantity = guest.getByRole("spinbutton", { name: "數量" });
+      await expect(guest.getByRole("button", { name: "減少 紅茶 大杯" })).toBeDisabled();
+      await guest.getByRole("button", { name: "增加 紅茶 大杯" }).click();
+      await guest.getByRole("button", { name: "增加 紅茶 大杯" }).click();
+      await expect(quantity).toHaveValue("3");
+      await guest.getByRole("button", { name: "減少 紅茶 大杯" }).click();
+      await expect(quantity).toHaveValue("2");
       await guest.getByLabel("姓名 *", { exact: true }).fill(memberName);
       await guest.getByRole("button", { name: `確認並送出 ${formatTwd(180)}` }).click();
       await expect(guest.getByRole("alert").filter({ hasText: "請至少填寫電子郵件或電話" }).first()).toBeVisible();
@@ -284,6 +303,12 @@ test("US-02–US-13: draft, CSV, publish, guest order, edit, export and close", 
       await guest.getByRole("button", { name: `確認並送出 ${formatTwd(180)}` }).click();
       await expect(guest.getByRole("heading", { name: "謝謝你一起團購！" })).toBeVisible();
       await expect(guest.getByText(/持有連結即可查看、修改或取消/)).toBeVisible();
+      // US-07 AC04: the success page shows the complete stored order.
+      const receipt = guest.getByRole("heading", { name: "你的訂單內容" }).locator("..");
+      for (const text of [memberName, memberEmail, "請在測試取貨站領取", "紅茶", `大杯 · ${formatTwd(90)} × 2`]) {
+        await expect(receipt.getByText(text, { exact: true })).toBeVisible();
+      }
+      await expect(receipt.getByText("總金額", { exact: true }).locator("..")).toContainText(formatTwd(180));
       const orderNumberLabel = guest.getByText(/訂單編號：/).locator("strong");
       await expect(orderNumberLabel).toHaveText(/^GB-[A-F0-9]{32}$/);
       firstOrderNumber = await orderNumberLabel.innerText();
@@ -460,12 +485,14 @@ test("US-02–US-13: draft, CSV, publish, guest order, edit, export and close", 
       await expect(guest.getByText("已截止，只能查看訂單，無法再修改或取消。")).toBeVisible();
       const beforeProgress = page.waitForEvent("download");
       await page.getByRole("button", { name: "匯出訂單明細 CSV" }).click();
+      await expect(page.getByRole("row", { name: `合計 3 ${formatTwd(270)}` })).toBeVisible();
       const originalOrders = await readFile(await (await beforeProgress).path(), "utf8");
       await page.getByLabel("預計到貨時間").fill("下週三");
       await page.getByLabel("到貨及取貨說明").fill("測試進度：店家已確認");
       page.once("dialog", (dialog) => dialog.accept());
       await page.getByRole("button", { name: "確認已向店家下單" }).click();
       await expect(page.getByText("團購進度已更新。", { exact: true })).toBeVisible();
+      await expect(page.getByText(/^下單時間：/)).toBeVisible();
       await guest.reload();
       await expect(guest.getByText("測試進度：店家已確認", { exact: true })).toBeVisible();
       await expect(guest.getByText(formatTwd(270), { exact: true }).last()).toBeVisible();

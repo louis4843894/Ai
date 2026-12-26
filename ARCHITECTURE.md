@@ -31,7 +31,7 @@ Current repository structure:
 | Path | Current responsibility |
 |---|---|
 | `app/` | App Router pages for authentication, organizer management, public ordering, and member order management |
-| `components/` | Shared React components; currently contains the Firebase auth context/provider |
+| `components/` | Shared React components: auth provider, member-facing group view (also used by the draft preview), order details, quantity buttons, and support chat |
 | `lib/` | Firebase initialization, domain rules, data access, CSV import parsing, and tests |
 | `lib/group-buy-data.ts` | Stable imports for existing routes and tests |
 | `lib/group-buy-data/` | Profiles, group operations and mirrors, product and CSV operations, order transactions, and shared Firestore document readers |

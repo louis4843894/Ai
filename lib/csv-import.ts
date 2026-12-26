@@ -1,4 +1,4 @@
-import { isValidPrice, isValidProductLabel, productLabelKey } from "./group-buy-domain";
+import { isValidPrice, isValidProductLabel, maxProductNameLength, maxVariantNameLength, productLabelKey } from "./group-buy-domain";
 
 export interface CsvImportError {
   row: number;
@@ -173,6 +173,10 @@ export function parseProductCsv(csv: string): CsvImportPreview {
     }
     if (!isValidProductLabel(variantName)) {
       errors.push({ row: rowNumber, field: "規格名稱", reason: "規格名稱不可空白。" });
+    }
+
+    for (const [field, value, limit] of [["商品名稱", productName, maxProductNameLength], ["規格名稱", variantName, maxVariantNameLength]] as const) {
+      if (value.length > limit) errors.push({ row: rowNumber, field, reason: `${field}不可超過 ${limit} 字。` });
     }
 
     const price = Number(priceText);

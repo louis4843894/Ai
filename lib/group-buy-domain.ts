@@ -18,6 +18,7 @@ export interface Group {
   orderEta: string;
   progressMessage: string;
   hidden: boolean;
+  orderedAt: TimestampValue | null;
   createdAt: TimestampValue;
   updatedAt: TimestampValue;
 }
@@ -94,6 +95,10 @@ export interface PurchaseSummaryRow {
   unitPrice: number;
   subtotal: number;
 }
+
+// Firestore Rules enforce the same limits.
+export const maxProductNameLength = 100;
+export const maxVariantNameLength = 50;
 
 export function isValidPrice(price: number): boolean {
   return Number.isSafeInteger(price) && price >= 0;

@@ -220,7 +220,7 @@ export default function Home() {
         <header className="band band-lift overflow-hidden">
           <div className="page-width grid items-end gap-6 pt-8 md:grid-cols-[minmax(0,1fr)_19rem]">
             <div className="min-w-0 md:pb-6">
-              <h1 className="text-3xl font-bold sm:text-4xl">早安，{display}</h1>
+              <h1 className="text-3xl font-bold sm:text-4xl">你好，{display}</h1>
               <p className="mt-2 break-all text-emerald-50/80">{user.email ?? "Google 帳號"}</p>
               <dl className="mt-6 flex gap-8">
                 {([["收單中", countOf("open")], ["準備中", countOf("draft")], ["已收單", countOf("closed", "ordered")]] as const).map(([label, count]) => (

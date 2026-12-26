@@ -1,6 +1,6 @@
 import { Timestamp, collection, doc, getDoc, runTransaction, serverTimestamp, setDoc, updateDoc, writeBatch } from "firebase/firestore";
 import { descending, execute, field } from "firebase/firestore/pipelines";
-import type { Group, PublicGroup } from "@/lib/group-buy-domain";
+import { getEffectiveGroupStatus, type Group, type PublicGroup } from "@/lib/group-buy-domain";
 import { parseGroup, parsePublicGroup, requireDb, timestampValue } from "./firestore";
 import { deleteProduct, listProducts } from "./products";
 
@@ -218,6 +218,10 @@ export async function markGroupOrdered(
   progressMessage: string,
 ): Promise<void> {
   const firestore = requireDb();
+  // A group that reached its deadline is still stored as "open". Rules allow one
+  // status step per write, so close it before marking it ordered.
+  const group = await getOwnedGroup(groupId, ownerUid);
+  if (group.status === "open" && getEffectiveGroupStatus(group) === "closed") await closeGroup(groupId, ownerUid);
   const privateRef = doc(firestore, "groups", groupId);
   const publicRef = doc(firestore, "publicGroups", groupId);
   await runTransaction(firestore, async (transaction) => {

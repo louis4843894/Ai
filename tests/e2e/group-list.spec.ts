@@ -76,3 +76,31 @@ test("Group list: a published group can be hidden and restored while its public 
   await expect(page.getByRole("heading", { name: "我的團購" })).toBeVisible();
   await expect(page.getByRole("heading", { name })).toBeVisible();
 });
+
+test("US-10 / US-12: a group past its deadline can be marked ordered without closing it first", async ({ page }) => {
+  await registerOrganizer(page, "自然截止測試團長");
+  await page.getByRole("button", { name: "＋ 建立團購" }).click();
+  await page.getByLabel("團購名稱 *", { exact: true }).fill("自然截止測試團購");
+  await page.getByLabel("團購說明 *", { exact: true }).fill("測試說明");
+  await page.getByLabel("取貨方式 *", { exact: true }).fill("測試取貨站");
+  await page.getByLabel("團長聯絡資訊 *", { exact: true }).fill("owner@example.test");
+  await page.getByRole("button", { name: "儲存資料" }).click();
+  await expect(page.getByText("團購資料已儲存。", { exact: true })).toBeVisible();
+  await addProduct(page, "紅茶");
+  await page.getByRole("button", { name: "發布團購" }).click();
+  await expect(page.getByText("團購已發布，分享連結可以開始收單。", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "提前結單" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "確認已向店家下單" })).toHaveCount(0);
+
+  await page.clock.setFixedTime(Date.now() + 8 * 86_400_000);
+  await page.reload();
+  await expect(page.getByText("已截止", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "提前結單" })).toHaveCount(0);
+  await page.getByLabel("預計到貨時間").fill("下週三");
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.getByRole("button", { name: "確認已向店家下單" }).click();
+  await expect(page.getByText("團購進度已更新。", { exact: true })).toBeVisible();
+  await page.goto(page.url().replace("/groups/", "/g/"));
+  await expect(page.getByText("已向店家下單", { exact: true })).toBeVisible();
+  await expect(page.getByText("預計到貨：下週三", { exact: true })).toBeVisible();
+});

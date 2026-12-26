@@ -1,4 +1,4 @@
-import { formatTwd, type Product } from "@/lib/group-buy-domain";
+import { formatTwd, maxProductNameLength, maxVariantNameLength, type Product } from "@/lib/group-buy-domain";
 import { ProductPhotoAssist } from "./product-photo-assist";
 import { useEffect, useRef, type Dispatch, type FormEvent, type SetStateAction } from "react";
 
@@ -116,7 +116,7 @@ export function ProductEditor({
       />
       <div>
         <label htmlFor="product-name">商品名稱 *</label>
-        <input id="product-name" maxLength={100} required value={productName} onChange={(event) => setProductName(event.target.value)} />
+        <input id="product-name" maxLength={maxProductNameLength} required value={productName} onChange={(event) => setProductName(event.target.value)} />
       </div>
       <div>
         <label htmlFor="product-description">商品說明</label>
@@ -143,7 +143,7 @@ export function ProductEditor({
           <div key={variant.id ?? `variant-${index}`} className="grid gap-3 sm:grid-cols-[1fr_10rem_auto]">
             <div>
               <label htmlFor={`variant-name-${index}`}>規格名稱</label>
-              <input id={`variant-name-${index}`} required maxLength={50} value={variant.name} onChange={(event) => setVariants((current) => current.map((item, currentIndex) => currentIndex === index ? { ...item, name: event.target.value } : item))} />
+              <input id={`variant-name-${index}`} required maxLength={maxVariantNameLength} value={variant.name} onChange={(event) => setVariants((current) => current.map((item, currentIndex) => currentIndex === index ? { ...item, name: event.target.value } : item))} />
             </div>
             <div>
               <label htmlFor={`variant-price-${index}`}>售價（元）</label>

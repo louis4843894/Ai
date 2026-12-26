@@ -3,9 +3,11 @@
 import { userMessage } from "@/lib/user-message";
 import { FormEvent, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { MarketBasket } from "@/components/market-basket";
+import { GroupIntro, ProductCards } from "@/components/group-view";
+import { OrderDetails } from "@/components/order-details";
+import { QuantityStepper } from "@/components/quantity-stepper";
 import { useParams } from "next/navigation";
-import { getPublicGroup, listProducts, submitOrder } from "@/lib/group-buy-data";
+import { getMemberOrder, getPublicGroup, listProducts, submitOrder } from "@/lib/group-buy-data";
 import {
   calculateSubtotal,
   formatTaiwanDate,
@@ -14,6 +16,7 @@ import {
   isRegistrationOpen,
   mergeCartItems,
   type CartItem,
+  type OrderWithItems,
   type Product,
   type PublicGroup,
 } from "@/lib/group-buy-domain";
@@ -31,13 +34,13 @@ function PublicGroupContent() {
   const [group, setGroup] = useState<PublicGroup | null>(null);
   const [products, setProducts] = useState<Product[]>([]);
   const [cart, setCart] = useState<CartItem[]>([]);
-  const [selectedVariants, setSelectedVariants] = useState<Record<string, string>>({});
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [note, setNote] = useState("");
   const [orderNumber, setOrderNumber] = useState("");
   const [manageUrl, setManageUrl] = useState("");
+  const [savedOrder, setSavedOrder] = useState<OrderWithItems | null>(null);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -64,10 +67,6 @@ function PublicGroupContent() {
         setGroup(publicGroup);
         setNow(Date.now());
         setProducts(groupProducts);
-        setSelectedVariants(Object.fromEntries(
-          groupProducts.filter((product) => product.variants.length > 0)
-            .map((product) => [product.id, product.variants[0].id]),
-        ));
       })
       .catch((loadError: unknown) => {
         if (active) setError(userMessage(loadError, "無法載入團購內容。"));
@@ -96,9 +95,7 @@ function PublicGroupContent() {
   const status = group ? getEffectiveGroupStatus(group, now) : "draft";
   const statusLabel = status === "open" ? "開放登記" : status === "ordered" ? "已向店家下單" : "已截止";
 
-  function addToCart(product: Product) {
-    const variantId = selectedVariants[product.id];
-    if (!variantId) return;
+  function addToCart(product: Product, variantId: string) {
     const existing = cart.find((item) => item.productId === product.id && item.variantId === variantId);
     try {
       setCart(mergeCartItems(existing
@@ -159,6 +156,9 @@ function PublicGroupContent() {
         note,
         items: cart,
       });
+      // Show what was stored, not the form: a retry can return an order saved earlier.
+      // The order already exists here, so a failed read must not look like a failed order.
+      setSavedOrder(await getMemberOrder(groupId, token).catch(() => null));
       window.sessionStorage.removeItem(`group-buy-order-submission:${groupId}`);
       submissionToken.current = null;
       setOrderNumber(result.orderNumber);
@@ -187,16 +187,22 @@ function PublicGroupContent() {
 
   if (orderNumber && manageUrl) {
     return (
-      <main className="mx-auto grid min-h-[70vh] max-w-2xl place-items-center px-4 py-10">
+      <main className="mx-auto grid min-h-[70vh] max-w-2xl place-items-center px-4 pb-28 pt-10">
         <section className="panel w-full">
           <p className="eyebrow">登記完成</p>
           <h1 className="mt-2 text-3xl font-bold">謝謝你一起團購！</h1>
-          <p className="mt-3 text-slate-600">訂單編號：<strong>{orderNumber}</strong></p>
+          <p className="mt-3 break-all text-slate-600">訂單編號：<strong>{orderNumber}</strong></p>
           <p className="mt-2 text-sm leading-6 text-slate-600">
             請保存下方專屬管理連結。持有連結即可查看、修改或取消這筆訂單，請勿轉傳給他人。
           </p>
           <Link className="button-primary mt-5 w-full break-all px-3 text-center" href={manageUrl}>開啟訂單管理頁</Link>
           <input className="mt-3" aria-label="專屬訂單管理連結" readOnly value={`${window.location.origin}${manageUrl}`} onFocus={(event) => event.target.select()} />
+          {savedOrder && (
+            <div className="mt-8">
+              <h2 className="text-xl font-bold">你的訂單內容</h2>
+              <OrderDetails entry={savedOrder} />
+            </div>
+          )}
         </section>
       </main>
     );
@@ -204,34 +210,11 @@ function PublicGroupContent() {
 
   return (
     <main className="pb-24">
-      <header>
-        <div className="band band-lift overflow-hidden">
-          <div className="page-width grid items-end gap-6 pt-8 md:grid-cols-[minmax(0,1fr)_17rem]">
-            <div className="min-w-0 md:pb-8">
-              <span className={`status status-${status}`}>{statusLabel}</span>
-              <h1 className="mt-4 text-3xl font-bold sm:text-5xl">{group.name}</h1>
-              <p className="mt-4 max-w-2xl whitespace-pre-wrap break-words text-emerald-50/90 sm:text-lg">{group.description}</p>
-            </div>
-            <MarketBasket className="hidden w-full md:block" />
-          </div>
-        </div>
-        <div className="page-width lift">
-          <div className="panel">
-            <div className="grid gap-5 sm:grid-cols-3">
-              <div><p className="text-sm font-semibold text-[var(--green)]">收單截止</p><p className="mt-1 font-semibold">{formatTaiwanDate(group.deadline)}</p></div>
-              <div><p className="text-sm font-semibold text-[var(--green)]">取貨方式</p><p className="mt-1 whitespace-pre-wrap text-sm">{group.pickupInfo}</p></div>
-              <div><p className="text-sm font-semibold text-[var(--green)]">團長聯絡</p><p className="mt-1 whitespace-pre-wrap text-sm">{group.contactInfo}</p></div>
-            </div>
-            {group.status === "ordered" && (group.orderEta || group.progressMessage) && (
-              <div className="mt-5 rounded-xl bg-blue-50 p-4 text-sm text-blue-950">
-                <p className="font-bold">團購進度</p>
-                {group.orderEta && <p className="mt-1">預計到貨：{group.orderEta}</p>}
-                {group.progressMessage && <p className="mt-1 whitespace-pre-wrap">{group.progressMessage}</p>}
-              </div>
-            )}
-          </div>
-        </div>
-      </header>
+      <GroupIntro
+        name={group.name} description={group.description} pickupInfo={group.pickupInfo} contactInfo={group.contactInfo}
+        deadlineText={formatTaiwanDate(group.deadline)} status={status} statusLabel={statusLabel}
+        progress={group.status === "ordered" ? group : undefined}
+      />
 
       <div className="page-width mt-10">
 
@@ -245,41 +228,7 @@ function PublicGroupContent() {
               <p className="mt-1 text-sm text-slate-600">選擇規格加入清單，價格以新臺幣計算。</p>
             </div>
           </div>
-          {products.length === 0 ? (
-            <p className="panel text-slate-600">目前沒有可選購的商品。</p>
-          ) : (
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {products.map((product) => {
-                const selectedVariant = product.variants.find((variant) => variant.id === selectedVariants[product.id]);
-                return (
-                  <article key={product.id} className="panel flex flex-col">
-                    {product.imageUrl ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={product.imageUrl} alt={product.name} className="-mx-[1.15rem] -mt-[1.15rem] mb-4 h-52 w-[calc(100%+2.3rem)] max-w-none rounded-t-[1.2rem] object-cover sm:-mx-[1.6rem] sm:-mt-[1.6rem] sm:w-[calc(100%+3.2rem)]" />
-                    ) : (
-                      <div className="-mx-[1.15rem] -mt-[1.15rem] mb-4 grid h-36 place-items-center rounded-t-[1.2rem] bg-[var(--leaf)] text-6xl sm:-mx-[1.6rem] sm:-mt-[1.6rem]" aria-hidden="true">🧺</div>
-                    )}
-                    <h3 className="text-xl font-bold">{product.name}</h3>
-                    {product.description && <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-slate-600">{product.description}</p>}
-                    <div className="mt-4">
-                      <label htmlFor={`variant-${product.id}`}>選擇規格</label>
-                      <select id={`variant-${product.id}`} value={selectedVariants[product.id] ?? ""} onChange={(event) => setSelectedVariants((current) => ({ ...current, [product.id]: event.target.value }))}>
-                        {product.variants.map((variant) => (
-                          <option key={variant.id} value={variant.id}>{variant.name} — {formatTwd(variant.price)}</option>
-                        ))}
-                      </select>
-                    </div>
-                    <div className="mt-auto flex items-center justify-between gap-3 pt-4">
-                      <span className="text-xl font-bold tabular-nums">{selectedVariant ? formatTwd(selectedVariant.price) : "尚無規格"}</span>
-                      <button type="button" className="button-primary" disabled={!registrationOpen || !selectedVariant} onClick={() => addToCart(product)}>
-                        加入清單
-                      </button>
-                    </div>
-                  </article>
-                );
-              })}
-            </div>
-          )}
+          <ProductCards products={products} disabled={!registrationOpen} onAdd={addToCart} />
         </section>
 
         <section className="mt-8 grid items-start gap-6 lg:grid-cols-[1fr_0.85fr]">
@@ -296,17 +245,18 @@ function PublicGroupContent() {
             ) : (
               <div className="mt-4 space-y-3">
                 {cartDetails.map((item) => (
-                  <div key={`${item.productId}-${item.variantId}`} className="grid grid-cols-[1fr_5.5rem_auto] items-center gap-3 border-b border-slate-100 pb-3">
-                    <div>
-                      <p className="font-semibold">{item.productName}</p>
-                      <p className="text-xs text-slate-500">{item.variantName} · {formatTwd(item.unitPrice)}／份</p>
-                      <p className="mt-1 text-sm font-semibold">{formatTwd(item.subtotal)}</p>
+                  <div key={`${item.productId}-${item.variantId}`} className="border-b border-slate-100 pb-3">
+                    <div className="flex items-start justify-between gap-3">
+                      <div>
+                        <p className="font-semibold">{item.productName}</p>
+                        <p className="text-xs text-slate-500">{item.variantName} · {formatTwd(item.unitPrice)}／份</p>
+                      </div>
+                      <button type="button" aria-label={`移除 ${item.productName}`} className="button-quiet danger" onClick={() => removeCartItem(item.productId, item.variantId)}>移除</button>
                     </div>
-                    <div>
-                      <label className="sr-only" htmlFor={`quantity-${item.productId}-${item.variantId}`}>數量</label>
-                      <input id={`quantity-${item.productId}-${item.variantId}`} type="number" min={1} step={1} value={item.quantity || ""} onChange={(event) => updateQuantity(item.productId, item.variantId, event.target.value)} />
+                    <div className="mt-1 flex items-center justify-between gap-3">
+                      <QuantityStepper id={`quantity-${item.productId}-${item.variantId}`} label={`${item.productName} ${item.variantName}`} quantity={item.quantity} onChange={(value) => updateQuantity(item.productId, item.variantId, value)} />
+                      <p className="font-semibold tabular-nums">{formatTwd(item.subtotal)}</p>
                     </div>
-                    <button type="button" aria-label={`移除 ${item.productName}`} className="button-quiet danger" onClick={() => removeCartItem(item.productId, item.variantId)}>移除</button>
                   </div>
                 ))}
               </div>

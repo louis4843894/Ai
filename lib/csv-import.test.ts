@@ -80,6 +80,15 @@ describe("CSV product import", () => {
     }
   });
 
+  it("US-13 AC04: accepts names at the length limit and reports longer ones by row and field", () => {
+    const csv = (product: string, variant: string) => parseProductCsv(`商品名稱,規格名稱,價格\n${product},${variant},10`);
+    expect(csv("茶".repeat(100), "杯".repeat(50)).errors).toEqual([]);
+    expect(csv("茶".repeat(101), "杯".repeat(51)).errors).toEqual([
+      { row: 2, field: "商品名稱", reason: "商品名稱不可超過 100 字。" },
+      { row: 2, field: "規格名稱", reason: "規格名稱不可超過 50 字。" },
+    ]);
+  });
+
   it("creates a UTF-8 template with the expected headers", () => {
     expect(createProductCsvTemplate()).toBe(
       "\uFEFF商品名稱,規格名稱,價格\r\n紅茶,大杯,80\r\n紅茶,小杯,60",

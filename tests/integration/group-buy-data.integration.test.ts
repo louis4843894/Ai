@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { initializeTestEnvironment, type RulesTestEnvironment } from "@firebase/rules-unit-testing";
 import { deleteApp, initializeApp, type FirebaseApp } from "firebase/app";
-import { Timestamp, collection, connectFirestoreEmulator, deleteDoc, doc, getDoc, getDocs, getFirestore, setDoc, type Firestore } from "firebase/firestore";
+import { Timestamp, collection, connectFirestoreEmulator, deleteDoc, doc, getDoc, getDocs, getFirestore, setDoc, updateDoc, type Firestore } from "firebase/firestore";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { closeGroup, deleteProduct, getOwnedGroup, getPublicGroup, importDraftProducts, listProducts, markGroupOrdered, publishGroup, removeDraftGroup, saveProduct, setGroupHidden } from "../../lib/group-buy-data";
 
@@ -152,6 +152,28 @@ describe("Group-buy data helpers with isolated Firestore", () => {
     await closeGroup(groupId, owner);
     await markGroupOrdered(groupId, owner, "明天", "可以取貨");
     expect(await getPublicGroup(groupId)).toMatchObject({ status: "ordered", orderEta: "明天", progressMessage: "可以取貨" });
+  });
+
+  it("US-10 AC01 / US-12 AC01: an expired group closes and becomes ordered in one action", async () => {
+    await saveProduct(groupId, owner, product);
+    await publishGroup(groupId, owner);
+    await environment.withSecurityRulesDisabled(async (context) => {
+      const past = { deadline: Timestamp.fromMillis(Date.now() - 1000) };
+      await updateDoc(doc(context.firestore(), "groups", groupId), past);
+      await updateDoc(doc(context.firestore(), "publicGroups", groupId), past);
+    });
+    const other = `unrelated-${runId}`;
+    binding.db = testClient(other);
+    await expect(markGroupOrdered(groupId, other, "明天", "越權")).rejects.toMatchObject({ code: "permission-denied" });
+    binding.db = testClient(owner);
+    expect(await getOwnedGroup(groupId, owner)).toMatchObject({ status: "open", orderedAt: null });
+    await markGroupOrdered(groupId, owner, "明天", "可以取貨");
+    const ordered = await getOwnedGroup(groupId, owner);
+    expect(ordered).toMatchObject({ status: "ordered", orderEta: "明天" });
+    expect(ordered.orderedAt).not.toBeNull();
+    expect((await getPublicGroup(groupId)).status).toBe("ordered");
+    await markGroupOrdered(groupId, owner, "後天", "可以取貨");
+    expect((await getOwnedGroup(groupId, owner)).orderedAt).toEqual(ordered.orderedAt);
   });
 
   it("deletes a draft with every product and variant", async () => {

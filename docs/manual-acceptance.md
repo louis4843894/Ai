@@ -13,7 +13,7 @@
 | ★ Google 登入 | 已由本人啟用 | 本人已登入成功，US-01 AC01 通過 |
 | ★ Email／密碼登入 | 已由本人啟用 | 可註冊與登入，正式環境待實測 |
 | ★ 授權網域 | 已含 `localhost` 與 `group-buy-steel.vercel.app` | 兩個網址都能開啟 Google 選帳號畫面。不要用 `127.0.0.1` |
-| ★ Firestore 規則 | 已部署版本庫目前的 `firestore.rules`，取回後逐字相同。2026-11-16 的舊版為 `11426f4` | 舊規則造成的送單阻擋已解除。正式環境的完整下單流程尚未實測 |
+| ★ Firestore 規則 | 已部署版本庫目前的 `firestore.rules`，取回後逐字相同。2026-11-16 的舊版為 `11426f4` | 舊規則造成的送單阻擋已解除。2026-12-26 以測試帳號在正式網站走完發布、下單、改單、取消與結單 |
 | Storage 規則 | 已部署，取回後與 `ec66a5f` 逐字相同。先前為 `11426f4` | 網站已不使用 Storage |
 
 處理順序：
@@ -69,5 +69,5 @@ Storage 規則仍在正式專案上，但網站已不使用。
 | AC | 日期 | 環境 | 版本 | 操作步驟 | 預期結果 | 實際結果 | 證據（去識別） | 狀態 |
 |---|---|---|---|---|---|---|---|---|
 | US-01 AC01 | 2026-12-26 | 正式 Firebase 專案，截圖未含網址 | 待本人補填 | 使用 Google 登入 | 顯示「我的團購」與本人的團購 | 顯示「我的團購」與四個草稿 | 截圖由本人保存 | PASS |
-| US-03 AC01 | 2026-12-26 | Firebase Emulator | 本輪驗證提交 | 上傳、重整、換圖、移除、發布 | 圖片跟著商品保存，發布後訪客看得到 | 符合預期。正式網站待本人試一次 | `tests/e2e/product-image.spec.ts` | PASS |
+| US-03 AC01 | 2026-12-26 | Firebase Emulator | 本輪驗證提交 | 上傳、重整、換圖、移除、發布 | 圖片跟著商品保存，發布後訪客看得到 | 符合預期。正式網站也以測試帳號上傳成功 | `tests/e2e/product-image.spec.ts` | PASS |
 | US-10 AC01 | 2026-12-26 | Firebase Emulator | 本輪驗證提交 | 伺服器時間和截止比較，另驗實際下單 | 早於通過，相等或晚於拒絕 | 五個邊界均符合，比較式與交易分別執行 | `tests/rules/firestore.rules.test.ts`、`tests/integration/firestore.integration.test.ts` | PASS |

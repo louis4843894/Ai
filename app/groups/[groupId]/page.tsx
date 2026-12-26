@@ -6,6 +6,7 @@ import { ChangeEvent, FormEvent, Suspense, useCallback, useEffect, useMemo, useS
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useAuth } from "@/components/auth-provider";
+import { DraftPreview } from "./draft-preview";
 import { GroupInformationForm } from "./group-information-form";
 import { OrderList, OrderOverview, PurchaseSummaryTable } from "./order-panels";
 import { ProductCsvPanel } from "./product-csv-panel";
@@ -102,6 +103,7 @@ function GroupManagementContent() {
   const [orderSearch, setOrderSearch] = useState("");
   const [orderFilter, setOrderFilter] = useState<"all" | OrderStatus>("all");
   const [shareLink, setShareLink] = useState("");
+  const [previewing, setPreviewing] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -382,7 +384,9 @@ function GroupManagementContent() {
               </div>
               <p className="mt-2 text-emerald-50/85">截止時間：{formatTaiwanDate(group.deadline)}</p>
             </div>
-            {group.status !== "draft" && (
+            {isDraft ? (
+              <button type="button" className="button-secondary" aria-expanded={previewing} onClick={() => setPreviewing(!previewing)}>{previewing ? "關閉預覽" : "預覽團購頁"}</button>
+            ) : (
               <button type="button" className="button-accent" onClick={copyShareLink}>複製團購連結</button>
             )}
           </div>
@@ -405,6 +409,8 @@ function GroupManagementContent() {
         {error && <p role="alert" className="notice-error mb-4">{error}</p>}
         {message && <p role="status" className="notice mb-4">{message}</p>}
         {shareLink && <input aria-label="團購分享連結" className="mb-5" readOnly value={shareLink} onFocus={(event) => event.target.select()} />}
+
+        {isDraft && previewing && <DraftPreview fields={{ name, description, deadline, pickupInfo, contactInfo }} products={products} />}
 
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(19rem,0.6fr)]">
           <section className="min-w-0 space-y-6">
@@ -436,7 +442,7 @@ function GroupManagementContent() {
           <aside className="min-w-0 space-y-6">
             <OrderOverview
               activeOrderCount={activeOrders.length} orderCount={orders.length} groupTotal={groupTotal}
-              effectiveStatus={effectiveStatus} groupStatus={group.status} summary={summary} busy={busy}
+              effectiveStatus={effectiveStatus} summary={summary} busy={busy}
               exportPurchaseCsv={exportPurchaseCsv} exportOrderCsv={exportOrderCsv}
               onClose={() => {
                 if (window.confirm("結單後團員將無法新增、修改或取消訂單，確定結單嗎？")) {
@@ -444,16 +450,16 @@ function GroupManagementContent() {
                 }
               }}
             />
-            <PurchaseSummaryTable summary={summary} />
+            <PurchaseSummaryTable summary={summary} groupTotal={groupTotal} />
             <OrderList
               visibleOrders={visibleOrders} orderSearch={orderSearch} orderFilter={orderFilter}
               setOrderSearch={setOrderSearch} setOrderFilter={setOrderFilter}
             />
 
-            {(group.status === "closed" || group.status === "ordered") && (
+            {(effectiveStatus === "closed" || effectiveStatus === "ordered") && (
               <form className="panel space-y-4" onSubmit={(event) => {
                 event.preventDefault();
-                if (group.status === "closed" && !window.confirm("確認已向店家下單，並通知團員目前進度嗎？")) return;
+                if (group.status !== "ordered" && !window.confirm("確認已向店家下單，並通知團員目前進度嗎？")) return;
                 void runAction(
                   () => markGroupOrdered(groupId, user!.uid, orderEta, progressMessage),
                   "團購進度已更新。",
@@ -462,6 +468,7 @@ function GroupManagementContent() {
                 <div>
                   <h2 className="text-xl font-bold">{group.status === "ordered" ? "更新到貨進度" : "標記已向店家下單"}</h2>
                   <p className="mt-1 text-sm text-slate-600">團員可以在公開頁查看最新進度。</p>
+                  {group.orderedAt && <p className="mt-1 text-sm text-slate-600">下單時間：{formatTaiwanDate(group.orderedAt)}</p>}
                 </div>
                 <div>
                   <label htmlFor="order-eta">預計到貨時間</label>

@@ -54,6 +54,31 @@ describe("product photo recognition", () => {
     expect(fetcher).not.toHaveBeenCalled();
   });
 
+  it("retries a busy provider twice, then reports the failure", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout"] });
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const recovers = gemini(tea).mockResolvedValueOnce(new Response(null, { status: 503 }));
+      const recovered = handleProductPhoto(photoRequest(), options(recovers));
+      await vi.runAllTimersAsync();
+      await expect(recovered).resolves.toMatchObject({ price: 350 });
+      expect(recovers).toHaveBeenCalledTimes(2);
+
+      const busy = provider({}, 503);
+      const failed = expect(handleProductPhoto(photoRequest(), options(busy))).rejects.toMatchObject({ status: 502 });
+      await vi.runAllTimersAsync();
+      await failed;
+      expect(busy).toHaveBeenCalledTimes(3);
+
+      const denied = provider({}, 400);
+      await expect(handleProductPhoto(photoRequest(), options(denied))).rejects.toMatchObject({ status: 502 });
+      expect(denied).toHaveBeenCalledTimes(1);
+    } finally {
+      log.mockRestore();
+      vi.useRealTimers();
+    }
+  });
+
   it("reports missing configuration and exhausted limits", async () => {
     const fetcher = gemini(tea);
     await expect(handleProductPhoto(photoRequest(), { ...options(fetcher), apiKey: "" })).rejects.toMatchObject({ status: 503 });

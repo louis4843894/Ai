@@ -52,9 +52,9 @@ test("US-01 AC02/AC03: email registration, profile persistence, sign-out and log
   await expect(page.getByRole("heading", { name: "登入團購好朋友" })).toBeVisible();
   await page.getByLabel("密碼", { exact: true }).fill(testPassword);
   await page.getByRole("button", { name: "Email／密碼登入" }).click();
-  await expect(page.getByRole("heading", { name: "早安，更新的測試團長" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "你好，更新的測試團長" })).toBeVisible();
   await page.reload();
-  await expect(page.getByRole("heading", { name: "早安，更新的測試團長" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "你好，更新的測試團長" })).toBeVisible();
   await page.getByRole("button", { name: "登出" }).click();
   await page.getByLabel("電子郵件").fill(email);
   await page.getByLabel("密碼", { exact: true }).fill(testPassword);
@@ -80,9 +80,9 @@ test("US-01 AC01/AC04: Google emulator popup cancellation, session persistence a
   await popup.locator("#display-name-input").fill("Google 隔離測試團長");
   await popup.locator("#sign-in").click();
   await expect(page.getByRole("heading", { name: "我的團購" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "早安，Google 隔離測試團長" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "你好，Google 隔離測試團長" })).toBeVisible();
   await page.reload();
-  await expect(page.getByRole("heading", { name: "早安，Google 隔離測試團長" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "你好，Google 隔離測試團長" })).toBeVisible();
   await page.getByRole("button", { name: "登出" }).click();
   await expect(page.getByRole("heading", { name: "登入團購好朋友" })).toBeVisible();
   await page.goto("/groups/signed-out-test-group");
@@ -90,7 +90,7 @@ test("US-01 AC01/AC04: Google emulator popup cancellation, session persistence a
   const [returningPopup] = await Promise.all([page.waitForEvent("popup"), google.click()]);
   await returningPopup.waitForURL(/127\.0\.0\.1:9099/);
   await returningPopup.getByText(email, { exact: true }).click();
-  await expect(page.getByRole("heading", { name: "早安，Google 隔離測試團長" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "你好，Google 隔離測試團長" })).toBeVisible();
 });
 
 test("US-01 AC01/AC04: Google session stays signed out after a failed local credential exchange", async ({ page, context }) => {

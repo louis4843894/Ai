@@ -5,7 +5,6 @@ interface OrderOverviewProps {
   orderCount: number;
   groupTotal: number;
   effectiveStatus: GroupStatus;
-  groupStatus: GroupStatus;
   summary: PurchaseSummaryRow[];
   busy: boolean;
   exportPurchaseCsv: () => void;
@@ -14,7 +13,7 @@ interface OrderOverviewProps {
 }
 
 export function OrderOverview({
-  activeOrderCount, orderCount, groupTotal, effectiveStatus, groupStatus, summary, busy, exportPurchaseCsv,
+  activeOrderCount, orderCount, groupTotal, effectiveStatus, summary, busy, exportPurchaseCsv,
   exportOrderCsv, onClose,
 }: OrderOverviewProps) {
   return (
@@ -35,7 +34,7 @@ export function OrderOverview({
         <button type="button" className="button-secondary w-full" disabled={summary.length === 0} onClick={exportPurchaseCsv}>匯出採購彙整 CSV</button>
         <button type="button" className="button-secondary w-full" disabled={orderCount === 0} onClick={exportOrderCsv}>匯出訂單明細 CSV</button>
       </div>
-      {groupStatus === "open" && (
+      {effectiveStatus === "open" && (
         <button type="button" className="button-primary mt-5 w-full" disabled={busy} onClick={onClose}>
           提前結單
         </button>
@@ -44,7 +43,7 @@ export function OrderOverview({
   );
 }
 
-export function PurchaseSummaryTable({ summary }: { summary: PurchaseSummaryRow[] }) {
+export function PurchaseSummaryTable({ summary, groupTotal }: { summary: PurchaseSummaryRow[]; groupTotal: number }) {
   return (
     <section className="panel">
       <h2 className="text-xl font-bold">採購彙整</h2>
@@ -63,6 +62,7 @@ export function PurchaseSummaryTable({ summary }: { summary: PurchaseSummaryRow[
                 </tr>
               ))}
             </tbody>
+            <tfoot><tr className="font-bold"><td className="pt-3">合計</td><td className="pt-3 text-right">{summary.reduce((sum, row) => sum + row.quantity, 0)}</td><td className="pt-3 text-right">{formatTwd(groupTotal)}</td></tr></tfoot>
           </table>
         </div>
       )}
