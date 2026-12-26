@@ -1,6 +1,7 @@
 "use client";
 
 // Keep the existing data-access API available to routes and tests.
+export { saveUserProfile } from "./group-buy-data/profiles";
 export {
   type GroupInput,
   createDraftGroup,
@@ -18,8 +19,6 @@ export {
 export {
   type ProductInput,
   createProductDocumentId,
-  uploadProductImage,
-  removeProductImage,
   saveProduct,
   importDraftProducts,
   deleteProduct,

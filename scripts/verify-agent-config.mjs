@@ -39,6 +39,9 @@ function checkDefinition(file, content) {
   } else if (!/\bnpm(?:\.cmd)? run [a-z]/.test(content)) {
     errors.push(`${file}: missing project verification command`);
   }
+  if (!agent && !(/^Pass when: \S/m.test(content) && /^On failure: \S/m.test(content))) {
+    errors.push(`${file}: missing pass or failure criteria`);
+  }
   if (!/(?:\bExample(?: prompt)?:[ \t]+|^## Example\s+)\S/m.test(content)) errors.push(`${file}: missing example prompt`);
 }
 

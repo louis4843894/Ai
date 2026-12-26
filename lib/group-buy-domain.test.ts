@@ -151,6 +151,23 @@ describe("group-buy domain rules", () => {
     expect(calculateOrderTotal(active.items)).toBe(160);
   });
 
+  it("US-06 AC03 / US-11 AC01/AC02: matches the specified 360 to 280 dollar example", () => {
+    const item = (productId: string, unitPrice: number, quantity: number) => ({
+      id: productId, productId, productName: productId, variantId: "single", variantName: "單一規格",
+      unitPrice, quantity, subtotal: calculateSubtotal(unitPrice, quantity),
+    });
+    const first = { order: { status: "active" as const }, items: [item("A", 80, 2), item("B", 120, 1)] };
+    const second = { order: { status: "active" as "active" | "cancelled" }, items: [item("A", 80, 1)] };
+    const summary = () => {
+      const rows = summarizePurchases([first, second]);
+      return { quantities: rows.map((row) => [row.productName, row.quantity]), total: rows.reduce((sum, row) => sum + row.subtotal, 0) };
+    };
+    expect([first, second].map((entry) => calculateOrderTotal(entry.items))).toEqual([280, 80]);
+    expect(summary()).toEqual({ quantities: [["A", 3], ["B", 1]], total: 360 });
+    second.order.status = "cancelled";
+    expect(summary()).toEqual({ quantities: [["A", 2], ["B", 1]], total: 280 });
+  });
+
   it("quotes CSV and neutralizes formula-leading user input", () => {
     expect(createCsv([["姓名", "=1+1"], ["甲,\"乙\"", "安全"]])).toBe(
       '\uFEFF"姓名","\'=1+1"\r\n"甲,""乙""","安全"',

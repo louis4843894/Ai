@@ -8,15 +8,13 @@ import {
   signInWithEmailAndPassword,
   signInWithPopup,
   signOut,
-  updateProfile,
 } from "firebase/auth";
-import { doc, getDoc, serverTimestamp, setDoc } from "firebase/firestore";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/components/auth-provider";
 import { MarketBasket } from "@/components/market-basket";
 import { auth, db, isFirebaseConfigured } from "@/lib/firebase";
-import { createDraftGroup, listOwnedGroups, removeDraftGroup, setGroupHidden } from "@/lib/group-buy-data";
+import { createDraftGroup, listOwnedGroups, removeDraftGroup, saveUserProfile, setGroupHidden } from "@/lib/group-buy-data";
 import {
   formatTaiwanDate,
   getEffectiveGroupStatus,
@@ -44,6 +42,7 @@ export default function Home() {
   const [groups, setGroups] = useState<Group[] | null>(null);
   const [showHidden, setShowHidden] = useState(false);
   const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
   const [saving, setBusy] = useState(false);
   const [navigating, startNavigation] = useTransition();
   const busy = saving || navigating;
@@ -59,6 +58,7 @@ export default function Home() {
     setGroups(null);
     setShowHidden(false);
     setMessage("");
+    setError("");
   }
 
   useEffect(() => {
@@ -69,7 +69,7 @@ export default function Home() {
         if (active) setGroups(ownedGroups);
       })
       .catch((error: unknown) => {
-        if (active) setMessage(userMessage(error, "讀取團購失敗。"));
+        if (active) setError(userMessage(error, "讀取團購失敗。"));
       });
     return () => {
       active = false;
@@ -80,22 +80,14 @@ export default function Home() {
     if (!user || !db) return;
     setBusy(true);
     setMessage("");
+    setError("");
     try {
       const name = normalizeDisplayName(displayName ?? user.displayName ?? "");
       if (!name) throw new Error("顯示名稱不可空白。");
-      const profileRef = doc(db, "users", user.uid);
-      const snapshot = await getDoc(profileRef);
-      await updateProfile(user, { displayName: name });
-      await setDoc(profileRef, {
-        uid: user.uid,
-        displayName: name,
-        email: user.email ?? "",
-        ...(snapshot.exists() ? {} : { createdAt: serverTimestamp() }),
-        updatedAt: serverTimestamp(),
-      }, { merge: true });
+      await saveUserProfile(user, name, user.email ?? "");
       setMessage("個人資料已儲存。");
     } catch (error) {
-      setMessage(userMessage(error, "個人資料儲存失敗。"));
+      setError(userMessage(error, "個人資料儲存失敗。"));
     } finally {
       setBusy(false);
     }
@@ -106,20 +98,13 @@ export default function Home() {
     if (!auth || !db) return;
     setBusy(true);
     setMessage("");
+    setError("");
     try {
       const normalizedEmail = normalizeEmail(email);
       const credential = await createUserWithEmailAndPassword(auth, normalizedEmail, password);
-      const name = getRegistrationDisplayName(displayName ?? "");
-      await updateProfile(credential.user, { displayName: name });
-      await setDoc(doc(db, "users", credential.user.uid), {
-        uid: credential.user.uid,
-        displayName: name,
-        email: normalizedEmail,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
+      await saveUserProfile(credential.user, getRegistrationDisplayName(displayName ?? ""), normalizedEmail);
     } catch (error) {
-      setMessage(userMessage(error, "註冊失敗。"));
+      setError(userMessage(error, "註冊失敗。"));
     } finally {
       setBusy(false);
     }
@@ -129,10 +114,11 @@ export default function Home() {
     if (!auth) return;
     setBusy(true);
     setMessage("");
+    setError("");
     try {
       await signInWithEmailAndPassword(auth, normalizeEmail(email), password);
     } catch (error) {
-      setMessage(userMessage(error, "登入失敗。"));
+      setError(userMessage(error, "登入失敗。"));
     } finally {
       setBusy(false);
     }
@@ -142,10 +128,11 @@ export default function Home() {
     if (!auth) return;
     setBusy(true);
     setMessage("");
+    setError("");
     try {
       await signInWithPopup(auth, new GoogleAuthProvider());
     } catch (error) {
-      setMessage(userMessage(error, "Google 登入失敗。"));
+      setError(userMessage(error, "Google 登入失敗。"));
     } finally {
       setBusy(false);
     }
@@ -155,12 +142,13 @@ export default function Home() {
     if (!user) return;
     setBusy(true);
     setMessage("");
+    setError("");
     try {
       const groupId = await createDraftGroup(user.uid);
       // Stay disabled until the new page opens, or another click adds a second draft.
       startNavigation(() => router.push(`/groups/${groupId}`));
     } catch (error) {
-      setMessage(userMessage(error, "建立草稿失敗。"));
+      setError(userMessage(error, "建立草稿失敗。"));
     } finally {
       setBusy(false);
     }
@@ -171,12 +159,13 @@ export default function Home() {
     if (!window.confirm(`確定刪除「${group.name || "未命名團購草稿"}」嗎？草稿與裡面的商品會永久刪除，無法復原。`)) return;
     setBusy(true);
     setMessage("");
+    setError("");
     try {
       await removeDraftGroup(group.id, user.uid);
       setGroups((current) => current?.filter((item) => item.id !== group.id) ?? null);
       setMessage("草稿已刪除。");
     } catch (error) {
-      setMessage(userMessage(error, "刪除草稿失敗。"));
+      setError(userMessage(error, "刪除草稿失敗。"));
     } finally {
       setBusy(false);
     }
@@ -188,12 +177,13 @@ export default function Home() {
     if (hidden && !window.confirm(`確定隱藏「${group.name}」嗎？只會從你的列表收起來，團員的連結仍然有效${stillOpen ? "，而且會繼續收單" : ""}。`)) return;
     setBusy(true);
     setMessage("");
+    setError("");
     try {
       await setGroupHidden(group.id, user.uid, hidden);
       setGroups((current) => current?.map((item) => item.id === group.id ? { ...item, hidden } : item) ?? null);
       setMessage(hidden ? "團購已隱藏。" : "團購已恢復顯示。");
     } catch (error) {
-      setMessage(userMessage(error, hidden ? "隱藏團購失敗。" : "恢復團購失敗。"));
+      setError(userMessage(error, hidden ? "隱藏團購失敗。" : "恢復團購失敗。"));
     } finally {
       setBusy(false);
     }
@@ -242,7 +232,7 @@ export default function Home() {
               </dl>
               <div className="mt-6 flex flex-wrap gap-3">
                 <button type="button" className="button-accent" disabled={busy} onClick={createGroup}>＋ 建立團購</button>
-                <button type="button" className="button-secondary" disabled={busy} onClick={() => auth && signOut(auth).catch(() => setMessage("登出失敗，請再試一次。"))}>
+                <button type="button" className="button-secondary" disabled={busy} onClick={() => auth && signOut(auth).catch(() => setError("登出失敗，請再試一次。"))}>
                   登出
                 </button>
               </div>
@@ -261,9 +251,10 @@ export default function Home() {
                 </button>
               )}
             </div>
+            {error && <p role="alert" className="notice-error mt-4">{error}</p>}
             {message && <p role="status" className="notice mt-4">{message}</p>}
             {!groups ? (
-              !message && <p className="empty mt-5">載入團購中…</p>
+              !error && <p className="empty mt-5">載入團購中…</p>
             ) : listed.length === 0 ? (
               <div className="grid place-items-center py-8 text-center">
                 <MarketBasket className="w-52" />
@@ -353,7 +344,7 @@ export default function Home() {
             <input id="name" autoComplete="name" value={displayName ?? ""} onChange={(event) => setDisplayName(event.target.value)} />
           </div>
         </div>
-        {message && <p role="alert" className="notice-error mt-4">{message}</p>}
+        {error && <p role="alert" className="notice-error mt-4">{error}</p>}
         <div className="mt-5 grid gap-3 sm:grid-cols-2">
           <button type="button" className="button-primary" disabled={busy} onClick={login}>Email／密碼登入</button>
           <button type="submit" className="button-secondary" disabled={busy}>註冊新帳號</button>

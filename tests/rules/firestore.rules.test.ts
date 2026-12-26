@@ -18,6 +18,7 @@ import {
   updateDoc,
   where,
   writeBatch,
+  type WriteBatch,
 } from "firebase/firestore";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
@@ -324,6 +325,59 @@ describe("Firestore authorization rules", () => {
     await assertFails(setDoc(doc(otherDb, "groups", groupId, "products", "product-2"), product));
   });
 
+  it("US-03 AC05/AC07: stores only bounded JPEG or HTTPS product images and locks them after publishing", async () => {
+    await testEnvironment.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "groups", groupId), groupData("draft", Timestamp.fromMillis(Date.now() + 60_000)));
+    });
+    const db = testEnvironment.authenticatedContext(ownerUid).firestore();
+    const write = (imageUrl: unknown) => {
+      const batch = writeBatch(db);
+      batch.update(doc(db, "groups", groupId), { updatedAt: serverTimestamp() });
+      batch.set(doc(db, "groups", groupId, "products", "product-1"), {
+        name: "紅茶", description: "", imageUrl, createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
+      });
+      return batch.commit();
+    };
+    const prefix = "data:image/jpeg;base64,";
+    for (const imageUrl of [
+      prefix, `${prefix}AA"onerror=`, "data:image/svg+xml;base64,AAAA", "data:text/html;base64,AAAA", "javascript:alert(1)",
+      "http://example.test/a.jpg", `https://example.test/${"a".repeat(2048)}`, prefix + "A".repeat(300_001 - prefix.length), 7,
+    ]) await assertFails(write(imageUrl));
+    await assertSucceeds(write(prefix + "A".repeat(300_000 - prefix.length)));
+    const product = doc(db, "groups", groupId, "products", "product-1");
+    await testEnvironment.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "groups", groupId), groupData("open", Timestamp.fromMillis(Date.now() + 60_000)));
+    });
+    await assertFails(updateDoc(product, { imageUrl: "", updatedAt: serverTimestamp() }));
+  });
+
+  it("US-03 AC03/AC04: enforces product and variant name lengths of 1-100 and 1-50 characters and whole prices", async () => {
+    await testEnvironment.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "groups", groupId), groupData("draft", Timestamp.fromMillis(Date.now() + 60_000)));
+    });
+    const db = testEnvironment.authenticatedContext(ownerUid).firestore();
+    const write = (name: string, variantName: string, price: number) => {
+      const batch = writeBatch(db);
+      const product = doc(db, "groups", groupId, "products", "product-1");
+      const times = { createdAt: serverTimestamp(), updatedAt: serverTimestamp() };
+      batch.update(doc(db, "groups", groupId), { updatedAt: serverTimestamp() });
+      batch.set(product, { name, description: "", imageUrl: "", ...times });
+      batch.set(doc(product, "variants", "variant-1"), { name: variantName, price, ...times });
+      return batch.commit();
+    };
+    for (const [name, variantName, price] of [
+      ["", "杯", 0], ["茶".repeat(101), "杯", 0], ["茶", "", 0], ["茶", "杯".repeat(51), 0], ["茶", "杯", -1], ["茶", "杯", 0.5],
+    ] as const) await assertFails(write(name, variantName, price));
+    for (const [name, variantName, price] of [["茶", "杯", 0], ["茶".repeat(100), "杯".repeat(50), 1]] as const) {
+      await assertSucceeds(write(name, variantName, price));
+      await testEnvironment.withSecurityRulesDisabled(async (context) => {
+        const product = doc(context.firestore(), "groups", groupId, "products", "product-1");
+        await deleteDoc(doc(product, "variants", "variant-1"));
+        await deleteDoc(product);
+      });
+    }
+  });
+
   it("rejects expired draft deadlines at the Firestore boundary", async () => {
     await testEnvironment.withSecurityRulesDisabled(async (context) => {
       await setDoc(
@@ -441,10 +495,25 @@ describe("Firestore authorization rules", () => {
     edit.update(groupRef, { updatedAt: serverTimestamp() });
     edit.update(variantRef, { price: 1, updatedAt: serverTimestamp() });
     await assertFails(edit.commit());
-    const remove = writeBatch(db);
-    remove.update(groupRef, { updatedAt: serverTimestamp() });
-    remove.delete(productRef);
-    await assertFails(remove.commit());
+    // Each write also refreshes the group, so only the draft check can reject it.
+    const times = { createdAt: serverTimestamp(), updatedAt: serverTimestamp() };
+    const variant = { name: "小杯", price: 1, ...times };
+    for (const change of [
+      (batch: WriteBatch) => batch.update(productRef, { name: "綠茶", updatedAt: serverTimestamp() }),
+      (batch: WriteBatch) => batch.update(productRef, { imageUrl: "https://example.test/new.jpg", updatedAt: serverTimestamp() }),
+      (batch: WriteBatch) => batch.set(doc(groupRef, "products", "product-2"), { name: "綠茶", description: "", imageUrl: "", ...times }),
+      (batch: WriteBatch) => batch.set(doc(productRef, "variants", "variant-2"), variant),
+      (batch: WriteBatch) => batch.delete(variantRef),
+      (batch: WriteBatch) => batch.delete(productRef),
+    ]) {
+      const batch = writeBatch(db);
+      batch.update(groupRef, { updatedAt: serverTimestamp() });
+      change(batch);
+      await assertFails(batch.commit());
+    }
+    const allowed = writeBatch(db);
+    allowed.update(groupRef, { updatedAt: serverTimestamp() });
+    await assertSucceeds(allowed.commit());
     await assertFails(updateDoc(groupRef, { deadline: Timestamp.fromMillis(Date.now() + 120_000), updatedAt: serverTimestamp() }));
     expect((await getDoc(variantRef)).data()?.price).toBe(80);
     expect((await getDoc(productRef)).data()?.name).toBe("紅茶");

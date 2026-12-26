@@ -12,3 +12,9 @@ Read `app/page.tsx`, `components/auth-provider.tsx`, `lib/firebase.ts`, and `tes
 3. If a real Google account is required, use the manual procedure in [manual acceptance](../../../docs/manual-acceptance.md). The user performs the account interaction. Do not collect passwords, tokens, cookies, or verification codes; obtain specific authorization before a production write.
 
 Output AC, environment, version, scenario, expected and observed result, exit code, sanitized evidence and status. A failed login or missing production evidence remains unresolved. Example: verify US-01 AC01 and AC04, including popup retry and reload.
+
+## Pass and failure
+
+Pass when: sign-in, cancellation, reload, sign-out and route protection match US-01 in the emulator.
+
+On failure: record the error code and step without credentials, and keep live sign-in as a separate human check.

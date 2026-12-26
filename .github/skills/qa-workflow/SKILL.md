@@ -40,3 +40,9 @@ Record `AC`, test file/case, assertions, command, status (`written`, `executed`,
 ## Example
 
 Verify valid and partially invalid CSV imports and compare persisted products before and after.
+
+## Pass and failure
+
+Pass when: each selected criterion has an executed assertion and every suite exits 0.
+
+On failure: report written, executed and passed separately, with the first failing assertion.

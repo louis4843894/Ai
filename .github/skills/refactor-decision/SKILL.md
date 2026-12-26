@@ -18,3 +18,9 @@ Return findings, tradeoffs, team decisions, actual observations, teacher confirm
 ## Example
 
 Trace R2 caller imports through unchanged exports and compare order retry behavior across the refactor.
+
+## Pass and failure
+
+Pass when: each batch has a baseline, the same cases before and after, and a recorded human decision.
+
+On failure: stop the batch, record the behavior change, and leave unknown human decisions blank.

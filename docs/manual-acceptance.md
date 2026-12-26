@@ -4,17 +4,17 @@
 
 ## 正式 Firebase 現況
 
-2026-12-26 以唯讀方式查核 `ai-deta-464d4`，隨後經使用者同意部署 `ec66a5f` 的 Firestore 與 Storage 規則，未變更索引與文件資料。可用 `npm.cmd run verify:firebase-live` 重查標示 ★ 的項目。
+2026-12-26 以唯讀方式查核 `ai-deta-464d4`，隨後經使用者同意部署 Firestore 規則（當天三次，最後一次加入商品圖片）與 Storage 規則（`ec66a5f`），未變更索引與文件資料。可用 `npm.cmd run verify:firebase-live` 重查標示 ★ 的項目。
 
 | 項目 | 實際狀態 | 影響 |
 |---|---|---|
 | Firestore 資料庫 | 只有命名資料庫 `group-buy`（Enterprise、`asia-east1`，2026-11-16 建立），沒有 `(default)` | Console 要切換到 `group-buy` 才看得到 |
-| 集合（資料表） | 0 個 | 集合會在第一筆資料寫入時自動出現。自動測試的資料只寫入本機模擬器，結束即清除 |
+| 集合（資料表） | 查核當時 0 個，本人登入後已建立草稿 | 集合會在第一筆資料寫入時自動出現。自動測試的資料只寫入本機模擬器，結束即清除 |
 | ★ Google 登入 | 已由本人啟用 | 本人已登入成功，US-01 AC01 通過 |
 | ★ Email／密碼登入 | 已由本人啟用 | 可註冊與登入，正式環境待實測 |
 | ★ 授權網域 | 已含 `localhost` 與 `group-buy-steel.vercel.app` | 兩個網址都能開啟 Google 選帳號畫面。不要用 `127.0.0.1` |
-| ★ Firestore 規則 | 已部署，取回後與 `ec66a5f` 逐字相同。先前為 `11426f4`（2026-11-16） | 舊規則造成的送單阻擋已解除。正式環境的完整下單流程尚未實測 |
-| Storage 規則 | 已部署，取回後與 `ec66a5f` 逐字相同。先前為 `11426f4` | 仍有下方的命名資料庫限制 |
+| ★ Firestore 規則 | 已部署版本庫目前的 `firestore.rules`，取回後逐字相同。2026-11-16 的舊版為 `11426f4` | 舊規則造成的送單阻擋已解除。正式環境的完整下單流程尚未實測 |
+| Storage 規則 | 已部署，取回後與 `ec66a5f` 逐字相同。先前為 `11426f4` | 網站已不使用 Storage |
 
 處理順序：
 
@@ -34,25 +34,31 @@
 
 ## US-03 AC01 商品圖片
 
-已確認正式專案沒有 `(default)` 資料庫，因此 Storage Rules 對 `group-buy` 的跨服務查詢不符合官方支援條件。新規則已部署，本項仍維持 BLOCKED。
+原本的做法是把圖片上傳到 Firebase Storage。Storage 的權限規則要先查團購是不是本人的草稿，但它只能查預設資料庫，正式專案只有自訂名稱的 `group-buy`，因此正式環境的上傳會被擋下。 [Cloud Storage 官方文件](https://firebase.google.com/docs/storage/security/rules-conditions?hl=en#enhance_with_cloud_firestore)
 
-本機配置指定 `ai-deta-464d4` 專案、Enterprise 命名資料庫 `group-buy` 及 `asia-east1`。Bucket 由 `NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET` 提供。正式 bucket、Auth Domain 與部署 Rules 請從 Console 核對。Auth、Firestore 與 Storage Emulator 使用 9099、8080 與 9199，專案為 `demo-group-buy`。Storage Rules 查詢草稿擁有者及公開狀態，Firebase 多資料庫環境的跨服務查詢限於預設資料庫。 [Cloud Storage 官方文件](https://firebase.google.com/docs/storage/security/rules-conditions?hl=en#enhance_with_cloud_firestore)
+2026-12-26 使用者選擇「壓縮後存進 Firestore」，並同意在測試通過後部署規則。
 
-可評估三種架構方案（均未執行正式變更）。
-
-| 方案 | 影響與成本 | 風險 |
+| 方案 | 結果 | 理由 |
 |---|---|---|
-| 使用 default database 管理權限資料 | 增加可信任的同步流程、測試、IAM 與維護，需評估現有資料模型 | 同步失敗可能使 Storage 權限過期或拒絕應有存取；跨資料庫沒有共同原子交易 |
-| 可信任的後端上傳服務 | 後端核對 named database 身份及狀態，管理上傳、替換、清理和公開讀取；需要服務部署與費用評估 | 必須防範上傳濫用、跨角色操作、競態與服務中斷 |
-| 經核准後評估整體遷移至 default database | 影響所有 Firestore 讀寫、索引、Rules、資料遷移及回復計畫 | 遷移成本與資料一致性風險最高 |
+| 壓縮後與商品存在同一筆 Firestore 資料 | 採用 | 權限、草稿鎖定、刪除都沿用商品規則，不需要新服務。圖片會縮小到 800 px 以內 |
+| 由後端檢查權限後存到其他服務 | 未採用 | 需要新服務、新金鑰與額外費用 |
+| 在預設資料庫同步一份權限資料 | 未採用 | 同步失敗時權限可能過期 |
+| 整體搬到預設資料庫 | 未採用 | 搬移成本與資料風險最高 |
 
-建議先確認正式專案實際的資料庫與 bucket 設定，再評估可信任後端服務或權限鏡像。未取得相容方案及授權前，維持現有權限限制。若已具備經核准的相容環境，由團長建立專用測試草稿，新增商品與圖片、儲存、重整、替換、發布並由訪客確認公開圖片。檢查資料及原圖片清理後記錄證據。
+選圖時先檢查格式與 5 MB 上限，再於瀏覽器轉成 JPEG。每張圖存成文字後不超過 300,000 字元，低於 Firestore 單筆資料約 1 MB 的上限。規則只接受 JPEG 圖片內容或 HTTPS 網址。這條規則另以 Google 的規則測試服務試算七種輸入，結果都符合預期，過程沒有寫入資料。
 
-隔離環境可驗證圖片上傳、下載及角色拒絕。Storage Emulator 傳回 HTTP 網址，Firestore 商品只接受 HTTPS。資料層整合測試只在寫入前調整測試用 URL 的協定，實際上傳、讀取、儲存、重新查詢、替換及刪除皆由模擬器處理。瀏覽器另以原始 HTTP 網址觸發儲存失敗，驗證刪除新圖與保留表單，也核對取消後清空選擇。上傳與保存商品屬於兩個服務，清理是補償動作。發布或清理連線失敗時可能留下孤兒圖片，需可信任的清理流程處理。
+本人實測步驟：
+
+1. 登入正式網站，建立草稿並填完團購資料。
+2. 新增商品並上傳一張照片，儲存後重新整理，照片應該還在。
+3. 按「編輯」換一張照片，再試一次「移除圖片」。
+4. 發布後用無痕視窗打開分享連結，應看到商品照片。
+
+Storage 規則仍在正式專案上，但網站已不使用。
 
 ### 本機後端原型
 
-執行 `npm.cmd run verify:image-service`。原型位於 `tests/prototypes/image-service.ts`，用 Request/Response 直接呼叫，合成圖片網址使用 .invalid。圖片由後端查詢命名資料庫後提供。四項測試驗證草稿所有權、公開讀取、格式和大小、替換衝突及上傳中發布後的清理。正式化另需 HTTPS 服務、正式身分驗證、IAM、流量限制以及處理跨服務提交結果不明或清理失敗的機制。原型只核對檔頭，並未完整解碼圖片。
+這是未採用方案的實驗，保留供比較。執行 `npm.cmd run verify:image-service`。原型位於 `tests/prototypes/image-service.ts`，用 Request/Response 直接呼叫，合成圖片網址使用 .invalid。圖片由後端查詢命名資料庫後提供。四項測試驗證草稿所有權、公開讀取、格式和大小、替換衝突及上傳中發布後的清理。正式化另需 HTTPS 服務、正式身分驗證、IAM、流量限制以及處理跨服務提交結果不明或清理失敗的機制。原型只核對檔頭，並未完整解碼圖片。
 
 ## US-10 AC01 精確伺服器截止
 
@@ -63,5 +69,5 @@
 | AC | 日期 | 環境 | 版本 | 操作步驟 | 預期結果 | 實際結果 | 證據（去識別） | 狀態 |
 |---|---|---|---|---|---|---|---|---|
 | US-01 AC01 | 2026-12-26 | 正式 Firebase 專案，截圖未含網址 | 待本人補填 | 使用 Google 登入 | 顯示「我的團購」與本人的團購 | 顯示「我的團購」與四個草稿 | 截圖由本人保存 | PASS |
-| US-03 AC01 | | | | | | | | BLOCKED |
+| US-03 AC01 | 2026-12-26 | Firebase Emulator | 本輪驗證提交 | 上傳、重整、換圖、移除、發布 | 圖片跟著商品保存，發布後訪客看得到 | 符合預期。正式網站待本人試一次 | `tests/e2e/product-image.spec.ts` | PASS |
 | US-10 AC01 | 2026-12-26 | Firebase Emulator | 本輪驗證提交 | 伺服器時間和截止比較，另驗實際下單 | 早於通過，相等或晚於拒絕 | 五個邊界均符合，比較式與交易分別執行 | `tests/rules/firestore.rules.test.ts`、`tests/integration/firestore.integration.test.ts` | PASS |

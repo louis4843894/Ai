@@ -256,6 +256,54 @@ label {
   color: #a33310;
 }
 
+.robot-button {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  z-index: 40;
+  display: grid;
+  width: 4.25rem;
+  height: 4.25rem;
+  place-items: center;
+  border: 3px solid #fff;
+  border-radius: 999px;
+  background: var(--leaf);
+  box-shadow: 0 10px 24px rgb(23 50 38 / 28%);
+  transition: transform 160ms ease, background-color 140ms ease;
+}
+
+.robot-button:hover {
+  background: #d3ebb0;
+  transform: translateY(-3px);
+}
+
+.icon-button {
+  display: grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  place-items: center;
+  border-radius: 999px;
+  color: #4c5c51;
+}
+
+.icon-button:hover {
+  background: #eef2e6;
+  color: var(--foreground);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .robot-eyes {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: robot-blink 5s infinite;
+  }
+}
+
+@keyframes robot-blink {
+  0%, 94%, 100% { transform: scaleY(1); }
+  97% { transform: scaleY(0.1); }
+}
+
 button:disabled {
   cursor: not-allowed;
   opacity: 0.5;

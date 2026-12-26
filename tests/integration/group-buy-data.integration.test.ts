@@ -2,16 +2,14 @@ import { readFileSync } from "node:fs";
 import { initializeTestEnvironment, type RulesTestEnvironment } from "@firebase/rules-unit-testing";
 import { deleteApp, initializeApp, type FirebaseApp } from "firebase/app";
 import { Timestamp, collection, connectFirestoreEmulator, deleteDoc, doc, getDoc, getDocs, getFirestore, setDoc, type Firestore } from "firebase/firestore";
-import { connectStorageEmulator, getMetadata, getStorage, ref, type FirebaseStorage } from "firebase/storage";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { closeGroup, createDraftGroup, createProductDocumentId, deleteProduct, getOwnedGroup, getPublicGroup, importDraftProducts, listProducts, markGroupOrdered, publishGroup, removeDraftGroup, removeProductImage, saveProduct, setGroupHidden, uploadProductImage } from "../../lib/group-buy-data";
+import { closeGroup, deleteProduct, getOwnedGroup, getPublicGroup, importDraftProducts, listProducts, markGroupOrdered, publishGroup, removeDraftGroup, saveProduct, setGroupHidden } from "../../lib/group-buy-data";
 
 // Bind the application's real data helpers to the SDK client of an isolated rules-test context.
 // The transactions, Firestore responses and rules checks are real.
-const binding = vi.hoisted(() => ({ db: null as Firestore | null, storage: null as FirebaseStorage | null }));
+const binding = vi.hoisted(() => ({ db: null as Firestore | null }));
 vi.mock("@/lib/firebase", () => ({
   get db() { return binding.db; },
-  get storage() { return binding.storage; },
 }));
 
 const runId = crypto.randomUUID();
@@ -73,81 +71,30 @@ afterAll(async () => { await environment.cleanup(); });
 const product = { name: "茶", description: "測試", imageUrl: "", variants: [{ name: "大杯", price: 90 }] };
 
 describe("Group-buy data helpers with isolated Firestore", () => {
-  it("US-03 AC01: uploads, stores, reloads and replaces a draft photo using both emulators", async () => {
-    if (process.env.FIRESTORE_EMULATOR_HOST !== "127.0.0.1:8080" || process.env.FIREBASE_STORAGE_EMULATOR_HOST !== "127.0.0.1:9199") {
-      throw new Error("Both local emulators are required for the image workflow.");
-    }
-    const app = initializeApp({ projectId: "demo-group-buy" }, `product-replacement-${runId}`);
-    const cleanupApp = initializeApp({ projectId: "demo-group-buy" }, `product-replacement-cleanup-${runId}`);
-    localApps.push(app, cleanupApp);
-    const storage = getStorage(app, "gs://demo-group-buy.appspot.com");
-    const namedDb = getFirestore(app, "group-buy");
-    const cleanupDb = getFirestore(cleanupApp, "group-buy");
-    connectFirestoreEmulator(namedDb, "127.0.0.1", 8080, { mockUserToken: { sub: owner } });
-    connectFirestoreEmulator(cleanupDb, "127.0.0.1", 8080, { mockUserToken: "owner" });
-    connectStorageEmulator(storage, "127.0.0.1", 9199, { mockUserToken: { sub: owner } });
-    binding.db = namedDb;
-    binding.storage = storage;
-    const png = Uint8Array.from(Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO5FuQAAAABJRU5ErkJggg==", "base64"));
-    const uploaded: string[] = [];
-    let draftId: string | undefined;
-    try {
-      draftId = await createDraftGroup(owner);
-      const productId = await createProductDocumentId(product.name);
-      const first = await uploadProductImage(draftId, productId, new File([png], "first.png", { type: "image/png" }));
-      uploaded.push(first);
-      async function useHttpsForFirestore(emulatorUrl: string) {
-        const url = new URL(emulatorUrl);
-        expect(url.origin).toBe("http://127.0.0.1:9199");
-        const download = await fetch(url);
-        expect(download.ok).toBe(true);
-        expect(new Uint8Array(await download.arrayBuffer())).toEqual(png);
-        // This fixture changes only the URL scheme submitted to Firestore.
-        // Upload, metadata, image bytes, authorization and persistence are real.
-        url.protocol = "https:";
-        return url.href;
-      }
-      const firstUrl = await useHttpsForFirestore(first);
-      await expect(saveProduct(draftId, owner, { ...product, imageUrl: firstUrl })).resolves.toBe(productId);
-      const [before] = await listProducts(draftId);
-      expect(before).toMatchObject({ id: productId, name: product.name, imageUrl: firstUrl });
+  it("US-03 AC01/AC06/AC07: stores, reloads, replaces and removes a draft photo, then locks it", async () => {
+    const photo = (bytes: number) => `data:image/jpeg;base64,${Buffer.alloc(bytes, 7).toString("base64")}`;
+    const id = await saveProduct(groupId, owner, { ...product, imageUrl: photo(200_000) });
+    const [first] = await listProducts(groupId);
+    expect(first).toMatchObject({ id, imageUrl: photo(200_000) });
 
-      const second = await uploadProductImage(draftId, productId, new File([png], "second.png", { type: "image/png" }));
-      uploaded.push(second);
-      const secondUrl = await useHttpsForFirestore(second);
-      expect(ref(storage, secondUrl).fullPath).not.toBe(ref(storage, firstUrl).fullPath);
-      await saveProduct(draftId, owner, { ...before, imageUrl: secondUrl });
-      await removeProductImage(firstUrl);
-      await expect(getMetadata(ref(storage, firstUrl))).rejects.toMatchObject({ code: "storage/object-not-found" });
-      const [after] = await listProducts(draftId);
-      expect(after).toEqual({ ...before, imageUrl: secondUrl });
-      await deleteProduct(draftId, owner, after);
-      await expect(getMetadata(ref(storage, secondUrl))).rejects.toMatchObject({ code: "storage/object-not-found" });
-      await expect(listProducts(draftId)).resolves.toEqual([]);
-    } finally {
-      try {
-        if (draftId) {
-          const group = doc(cleanupDb, "groups", draftId);
-          const snapshot = await getDoc(group);
-          if (snapshot.data()?.ownerUid !== owner) throw new Error("Unexpected image fixture owner.");
-          for (const url of uploaded) {
-            if (!ref(storage, url).fullPath.startsWith(`group-images/${draftId}/`)) throw new Error("Unexpected image fixture path.");
-            try {
-              await removeProductImage(url);
-            } catch (error) {
-              if (!(error instanceof Error) || !("code" in error) || error.code !== "storage/object-not-found") throw error;
-            }
-          }
-          for (const entry of (await getDocs(collection(group, "products"))).docs) {
-            for (const variant of (await getDocs(collection(entry.ref, "variants"))).docs) await deleteDoc(variant.ref);
-            await deleteDoc(entry.ref);
-          }
-          await deleteDoc(group);
-        }
-      } finally {
-        binding.storage = null;
-      }
-    }
+    binding.db = testClient(`unrelated-${runId}`);
+    await expect(saveProduct(groupId, `unrelated-${runId}`, { ...first, imageUrl: photo(3) })).rejects.toMatchObject({ code: "permission-denied" });
+    binding.db = testClient(owner);
+    await expect(saveProduct(groupId, owner, { ...first, imageUrl: photo(300_000) })).rejects.toMatchObject({ code: "permission-denied" });
+    expect(await listProducts(groupId)).toEqual([first]);
+
+    await saveProduct(groupId, owner, { ...first, imageUrl: photo(3) });
+    expect(await listProducts(groupId)).toEqual([{ ...first, imageUrl: photo(3) }]);
+    await saveProduct(groupId, owner, { ...first, imageUrl: "" });
+    expect(await listProducts(groupId)).toEqual([{ ...first, imageUrl: "" }]);
+    await deleteProduct(groupId, owner, first);
+    await expect(listProducts(groupId)).resolves.toEqual([]);
+
+    await saveProduct(groupId, owner, { ...product, imageUrl: photo(3) });
+    await publishGroup(groupId, owner);
+    const [published] = await listProducts(groupId);
+    await expect(saveProduct(groupId, owner, { ...published, imageUrl: "" })).rejects.toThrow("鎖定");
+    expect(await listProducts(groupId)).toEqual([published]);
   });
   it("US-04 AC02/AC05 and US-10 AC06: reject incomplete products, publish once, and close idempotently", async () => {
     await expect(publishGroup(groupId, owner)).rejects.toThrow("至少需要一項商品");

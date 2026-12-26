@@ -33,3 +33,9 @@ Read `docs/acceptance-matrix.md`, `.github/workflows/ci.yml`, `.github/pull_requ
 ## Example
 
 Check the current feature branch locally and list any unverified remote gates.
+
+## Pass and failure
+
+Pass when: the full preflight exits 0 on a clean tree and no secret or generated file is staged.
+
+On failure: list the failed command and leave the branch unpushed.

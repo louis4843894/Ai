@@ -19,3 +19,9 @@ Return the changed paths, suite counts, evidence mismatches, failed checks and u
 ## Example
 
 Compare the latest PR summaries with the acceptance matrix and verify that the checklist still preserves the original 178 fields.
+
+## Pass and failure
+
+Pass when: `npm run verify:delivery` matches the reports and the handbook check reports every checkbox and note preserved.
+
+On failure: keep both versions, list the differing IDs, and stop before replacing the file.

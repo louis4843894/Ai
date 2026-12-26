@@ -2,10 +2,10 @@ import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { expect, test, type Route } from "@playwright/test";
 import { toTaiwanDateTimeInput, formatTwd, formatTaiwanDate } from "../../lib/group-buy-domain";
-import { registerOrganizer } from "./organizer-fixture";
+import { registerOrganizer, rejectWrites } from "./organizer-fixture";
 import { attachExistingPhoto, fixtureImageUrl } from "./product-photo-fixture";
 
-const fixturePng = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO5FuQAAAABJRU5ErkJggg==", "base64");
+const fixturePng = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
 const serveFixturePhoto = (route: Route) => route.fulfill({ contentType: "image/png", body: fixturePng });
 
 test("US-02–US-13: draft, CSV, publish, guest order, edit, export and close", async ({ page, browser }) => {
@@ -99,7 +99,7 @@ test("US-02–US-13: draft, CSV, publish, guest order, edit, export and close", 
       await expect(page.locator("p.notice-error[role=alert]")).toContainText("價格須為大於或等於零的整數");
       await expect(page.getByRole("heading", { name: "紅茶", exact: true })).toHaveCount(0);
       await page.getByLabel("售價（元）").fill("80");
-      const image = page.getByLabel("或上傳圖片（JPEG／PNG／WebP，5 MB 以內）");
+      const image = page.getByLabel("上傳商品圖片（JPEG／PNG／WebP，5 MB 以內）");
       await image.setInputFiles({ name: "invalid.txt", mimeType: "text/plain", buffer: Buffer.from("invalid image") });
       await page.getByRole("button", { name: "儲存商品" }).click();
       await expect(page.locator("p.notice-error[role=alert]")).toContainText(/JPEG|PNG|WebP/);
@@ -114,40 +114,22 @@ test("US-02–US-13: draft, CSV, publish, guest order, edit, export and close", 
       await page.getByRole("button", { name: "儲存商品" }).click();
       await expect(page.locator("p.notice-error[role=alert]")).toContainText("圖片檔案不可為空白");
       await expect(page.getByRole("heading", { name: "紅茶", exact: true })).toHaveCount(0);
-      const storageUrl = /^http:\/\/127\.0\.0\.1:9199\/v0\/b\/demo-group-buy\.appspot\.com\/o/;
-      // The upload and cleanup use the actual Storage Emulator. Only the metadata read is forced to fail.
-      await page.route(storageUrl, (route) => route.request().method() === "GET" ? route.fulfill({
-        status: 403,
-        headers: { "access-control-allow-origin": "http://127.0.0.1:3100" },
-        json: { error: { code: 403, message: "Isolated metadata read failure" } },
-      }) : route.continue());
-      try {
-        await image.setInputFiles({ name: "fixture.png", mimeType: "image/png", buffer: fixturePng });
-        const cleanup = page.waitForResponse((response) => storageUrl.test(response.url()) && response.request().method() === "DELETE");
+      const keepsForm = async (message: string) => {
         await page.getByRole("button", { name: "儲存商品" }).click();
-        expect((await cleanup).ok()).toBe(true);
-        await expect(page.locator("p.notice-error[role=alert]")).toHaveText("無法存取圖片，請確認登入狀態及草稿權限。");
+        await expect(page.locator("p.notice-error[role=alert]")).toHaveText(message);
         await expect(page.getByLabel("商品名稱 *")).toHaveValue("紅茶");
         await expect(page.getByLabel("商品說明", { exact: true })).toHaveValue("隔離圖片測試商品說明");
         await expect(page.getByLabel("規格名稱")).toHaveValue("大杯");
         await expect(page.getByLabel("售價（元）")).toHaveValue("80");
         await expect(page.getByRole("heading", { name: "紅茶", exact: true })).toHaveCount(0);
-      } finally {
-        await page.unroute(storageUrl);
-      }
-      // A successful emulator upload returns HTTP. Firestore rejects this URL and the temporary file is removed.
+      };
+      await image.setInputFiles({ name: "damaged.png", mimeType: "image/png", buffer: Buffer.from("not an image") });
+      await keepsForm("無法讀取這張圖片，請換一張。");
+      const allowWrites = await rejectWrites(page);
       await image.setInputFiles({ name: "fixture.png", mimeType: "image/png", buffer: fixturePng });
-      const [metadata, removed] = await Promise.all([
-        page.waitForResponse((response) => storageUrl.test(response.url()) && response.request().method() === "GET"),
-        page.waitForResponse((response) => storageUrl.test(response.url()) && response.request().method() === "DELETE"),
-        page.getByRole("button", { name: "儲存商品" }).click(),
-      ]);
-      expect(metadata.ok()).toBe(true);
-      expect(removed.ok()).toBe(true);
-      expect(new URL(removed.url()).pathname).toBe(new URL(metadata.url()).pathname);
-      await expect(page.locator("p.notice-error[role=alert]")).toBeVisible();
-      await expect(page.getByLabel("商品名稱 *")).toHaveValue("紅茶");
-      await expect(page.getByRole("heading", { name: "紅茶", exact: true })).toHaveCount(0);
+      await keepsForm("無法存取或儲存資料，請確認權限、輸入內容及團購狀態。");
+      await expect(image).toHaveValue(/fixture\.png$/);
+      await allowWrites();
       await image.setInputFiles([]);
       await page.getByRole("button", { name: "儲存商品" }).click();
       await expect(page.getByRole("heading", { name: "紅茶", exact: true })).toBeVisible();

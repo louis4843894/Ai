@@ -24,12 +24,14 @@ test("AI photo: verified login, missing-key message, reviewed suggestion and sav
   await expect(page.getByText("照片標價")).toBeVisible();
   await expect(page.getByLabel("商品名稱 *")).toHaveValue("");
   await page.getByRole("button", { name: "套用到表單" }).click();
+  await expect(page.getByRole("img", { name: "商品圖片預覽" })).toBeVisible();
   await expect(page.getByLabel("商品名稱 *")).toHaveValue("高山烏龍茶");
   await expect(page.getByLabel("售價（元）")).toHaveValue("350");
   await page.getByRole("button", { name: "儲存商品" }).click();
   await expect(page.getByRole("heading", { name: "高山烏龍茶" })).toBeVisible();
   await page.reload();
   await expect(page.getByRole("heading", { name: "高山烏龍茶" })).toBeVisible();
+  await expect(page.getByRole("article").filter({ hasText: "高山烏龍茶" }).locator("img")).toHaveAttribute("src", /^data:image\/jpeg;base64,/);
 });
 
 test("AI support: missing-key message keeps the question, then answers on a phone without overflow", async ({ page }) => {
@@ -48,5 +50,11 @@ test("AI support: missing-key message keeps the question, then answers on a phon
   await expect(question).toHaveValue("");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await page.keyboard.press("Escape");
-  await expect(page.getByRole("button", { name: "AI 客服" })).toBeVisible();
+  const robot = page.getByRole("button", { name: "AI 客服" });
+  await expect(robot).toBeVisible();
+  await robot.click();
+  await expect(page.getByRole("log")).toContainText("請在截止前用管理連結取消。");
+  await page.getByRole("button", { name: "關閉客服" }).click();
+  await expect(page.getByRole("log")).toHaveCount(0);
+  await expect(robot).toBeVisible();
 });

@@ -17,3 +17,9 @@ Return a Taiwanese Traditional Chinese assessment per gate with evidence, defici
 ## Example
 
 Review PR #14 against the current branch, comparing both CI runs and listing unresolved AC.
+
+## Pass and failure
+
+Pass when: all four gates have evidence for the current head commit.
+
+On failure: recommend Request Changes with the gate, evidence and recheck step; never approve on behalf of a person.

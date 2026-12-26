@@ -1,7 +1,6 @@
 import { initializeApp, getApps } from "firebase/app";
 import { connectAuthEmulator, getAuth } from "firebase/auth";
 import { connectFirestoreEmulator, getFirestore, setLogLevel } from "firebase/firestore";
-import { connectStorageEmulator, getStorage } from "firebase/storage";
 
 const useEmulators = process.env.NEXT_PUBLIC_GROUP_BUY_EMULATOR === "1";
 
@@ -30,10 +29,8 @@ const app = isFirebaseConfigured
 
 export const auth = app ? getAuth(app) : null;
 export const db = app ? getFirestore(app, "group-buy") : null;
-export const storage = app ? getStorage(app) : null;
 
-if (useEmulators && !existingApp && auth && db && storage) {
+if (useEmulators && !existingApp && auth && db) {
   connectAuthEmulator(auth, "http://127.0.0.1:9099", { disableWarnings: true });
   connectFirestoreEmulator(db, "127.0.0.1", 8080);
-  connectStorageEmulator(storage, "127.0.0.1", 9199);
 }

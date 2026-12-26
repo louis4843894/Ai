@@ -150,13 +150,22 @@ service cloud.firestore {
         && group.progressMessage == publicGroup.progressMessage;
     }
 
+    // Uploaded photos are shrunk in the browser and stored with the product, so
+    // product ownership and draft rules also protect the image.
+    function validProductImage(url) {
+      return url is string && (
+        url == ''
+        || (url.size() <= 2048 && url.matches('^https://.*'))
+        || (url.size() <= 300000 && url.matches('^data:image/jpeg;base64,[A-Za-z0-9+/]+={0,2}$'))
+      );
+    }
+
     function validProduct(data) {
       return data.keys().hasAll(['name', 'description', 'imageUrl', 'createdAt', 'updatedAt'])
         && data.keys().hasOnly(['name', 'description', 'imageUrl', 'createdAt', 'updatedAt'])
         && data.name is string && data.name.size() > 0 && data.name.size() <= 100
         && data.description is string && data.description.size() <= 1000
-        && data.imageUrl is string && data.imageUrl.size() <= 2048
-        && (data.imageUrl == '' || data.imageUrl.matches('^https://.*'))
+        && validProductImage(data.imageUrl)
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }

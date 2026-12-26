@@ -34,7 +34,8 @@ Current repository structure:
 | `components/` | Shared React components; currently contains the Firebase auth context/provider |
 | `lib/` | Firebase initialization, domain rules, data access, CSV import parsing, and tests |
 | `lib/group-buy-data.ts` | Stable imports for existing routes and tests |
-| `lib/group-buy-data/` | Group operations and mirrors, product/CSV/Storage operations, order transactions, and shared Firestore document readers |
+| `lib/group-buy-data/` | Profiles, group operations and mirrors, product and CSV operations, order transactions, and shared Firestore document readers |
+| `lib/product-image.ts` | Image checks and browser-side shrinking before a photo is stored with its product |
 | `app/groups/[groupId]/` | Management route, controlled group and product forms, CSV preview, order lists and summaries |
 | `app/api/product-photo/`, `app/api/support/` | Server-only Gemini photo recognition and Groq support chat routes |
 | `lib/ai/` | Request guards, input limits, provider calls and response validation for the AI routes |
@@ -58,13 +59,12 @@ flowchart TD
   Products --> Shared
   Orders --> Shared
   Shared --> SDK["Firebase Web SDK and Security Rules"]
-  Products --> Storage["Cloud Storage SDK and Rules"]
 ```
 
 ## Authentication and Firebase SDK Boundaries
 
-- The current app initializes Firebase from `lib/firebase.ts` using the Firebase Web SDK. `components/auth-provider.tsx` observes the client authentication state; `app/page.tsx` performs client-side authentication and user-profile Firestore operations.
-- `.firebaserc` selects the existing production project `ai-deta-464d4`. The app checks this project ID before normal initialization. The explicit `NEXT_PUBLIC_GROUP_BUY_EMULATOR=1` mode instead requires `demo-group-buy` and connects Auth, Firestore and Storage to localhost. Do not switch production projects or create a new one.
+- The current app initializes Firebase from `lib/firebase.ts` using the Firebase Web SDK. `components/auth-provider.tsx` observes the client authentication state; `app/page.tsx` performs client-side authentication and saves profiles through `saveUserProfile`.
+- `.firebaserc` selects the existing production project `ai-deta-464d4`. The app checks this project ID before normal initialization. The explicit `NEXT_PUBLIC_GROUP_BUY_EMULATOR=1` mode instead requires `demo-group-buy` and connects Auth and Firestore to localhost. Do not switch production projects or create a new one.
 - The Firebase initialization module lists browser configuration variables prefixed with `NEXT_PUBLIC_`. These variables contain browser-visible Firebase Web App configuration. Keep service-account credentials server-side.
 - Keep service-account private keys and other privileged credentials server-side only. If Firebase Admin SDK or a privileged API is added, put it in server-only modules/routes; never expose its credentials in client bundles or `NEXT_PUBLIC_` variables.
 - `.env.local` is ignored by `.gitignore` and must never be committed. Keep example files free of private keys and real credentials.
@@ -74,7 +74,7 @@ flowchart TD
 - `users/{uid}` stores private profile fields and is readable/writable only by its owner.
 - `groups/{groupId}` stores organizer-only group metadata. Only the owner may manage it.
 - `groups/{groupId}/products/{productId}` and nested variants are public after publication, but draft-only writes are owner-only.
-- The Storage Emulator enforces per-draft image access and validates nonempty files of up to 5 MB. Failed image metadata reads and failed product writes trigger cleanup of the new upload. Treat retrieved download URLs as shareable links. The local Storage Rules suite uses the named emulator database. In a multi-database Firebase deployment, Storage Rules can use only the default Firestore database for cross-service lookups. See the [Storage Rules documentation](https://firebase.google.com/docs/storage/security/rules-conditions?hl=en#enhance_with_cloud_firestore) and [manual acceptance record](docs/manual-acceptance.md).
+- Uploaded product photos are checked (JPEG, PNG or WebP, 1 byte to 5 MB), shrunk in the browser to a JPEG of at most 800 px and 300,000 encoded characters, and stored in the product's `imageUrl` as a data URL. Ownership, the draft lock, publication and deletion therefore follow the product, and a failed save leaves no separate file. Existing HTTPS image URLs stay valid. The app does not use Cloud Storage: its Rules can only look up the default Firestore database, and this project has a named one. `storage.rules` remains deployed and tested but has no caller. See the [image decision](docs/manual-acceptance.md).
 - `groups/{groupId}/orders/{orderToken}` stores private order data. A random 128-bit token is the bearer credential; the human-readable order number is not an access credential.
 - An organizer can delete a draft (products first, then the group) but never a published group. A published group can be hidden with `groups/{groupId}.hidden`, which only affects the organizer's own list; the public page, orders and registration are unchanged.
 - `publicGroups/{groupId}` exposes only approved public fields and excludes owner UID and order data.
@@ -147,7 +147,7 @@ The PR template asks reviewers to map changes and tests to User Story acceptance
 
 1. Provision isolated live Firebase accounts and test data before live E2E flows.
 2. Configure branch protection so the CI checks are required before merge.
-3. Verify external Google OAuth and the production-compatible image path. The emulator evaluates the checked-in deadline comparison against a same-write server timestamp using a test-only document path. See [manual acceptance and test scope](docs/manual-acceptance.md).
+3. Verify image upload, publishing and guest ordering on the live site. The emulator evaluates the checked-in deadline comparison against a same-write server timestamp using a test-only document path. See [manual acceptance and test scope](docs/manual-acceptance.md).
 4. The data-access module currently uses Firestore pipeline queries. `firebase.json` declares the Enterprise edition locally, but the deployed edition/API availability was not independently verified; confirm it before release or replace those queries with a supported standard query path.
 5. See [current verification](docs/current-acceptance.md) for local runs and revision-specific remote runs.
 6. See the [dependency audit](docs/dependency-audit.md) for current findings, patched dependency paths, and the `firebase-tools` upgrade decision.

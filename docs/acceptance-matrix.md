@@ -32,7 +32,7 @@ Implementation: `app/groups/[groupId]/page.tsx`, `lib/group-buy-data.ts`, `lib/g
 
 ## US-03 — Manage products and variants (7 ACs)
 
-Implementation: `app/groups/[groupId]/page.tsx`, `lib/group-buy-data.ts`, `firestore.rules`, `storage.rules`.
+Implementation: `app/groups/[groupId]/page.tsx`, `lib/group-buy-data.ts`, `lib/product-image.ts`, `firestore.rules`.
 
 | AC | Given | When | Then | Existing evidence / result |
 |---|---|---|---|---|
@@ -194,13 +194,13 @@ These are additional end-to-end scenarios from the source User Story document. T
 
 ## 本輪 AC 狀態回算（原 OneDrive 工作目錄）
 
-狀態依 2026-12-26 原工作區的實際證據判定。PASS 需有執行結果與足夠斷言。NOT RUN 表示尚未執行。BLOCKED 表示圖片的正式 Firebase 部署相容性仍需確認。
+狀態依 2026-12-26 原工作區的實際證據判定。PASS 需有執行結果與足夠斷言。NOT RUN 表示尚未執行。
 
 | US | PASS | FAIL | BLOCKED | PENDING REVIEW | NOT RUN | N/A | 自動化覆蓋（完整／部分／無） |
 |---|---|---|---|---|---|---|---|
 | US-01 | AC01、AC02、AC03、AC04、AC05、AC06 | — | — | — | — | — | 完整：AC02、AC03、AC04、AC05、AC06；部分：AC01 |
 | US-02 | AC01、AC02、AC03、AC04、AC05、AC06 | — | — | — | — | — | 完整：AC01、AC02、AC03、AC04、AC05、AC06 |
-| US-03 | AC02、AC03、AC04、AC05、AC06、AC07 | — | AC01 | — | — | — | 完整：AC02、AC03、AC04、AC05、AC06、AC07；部分：AC01 |
+| US-03 | AC01、AC02、AC03、AC04、AC05、AC06、AC07 | — | — | — | — | — | 完整：AC01、AC02、AC03、AC04、AC05、AC06、AC07 |
 | US-04 | AC01、AC02、AC03、AC04、AC05、AC06 | — | — | — | — | — | 完整：AC01、AC02、AC03、AC04、AC05、AC06 |
 | US-05 | AC01、AC02、AC03、AC04、AC05、AC06 | — | — | — | — | — | 完整：AC01、AC02、AC03、AC04、AC05、AC06 |
 | US-06 | AC01、AC02、AC03、AC04、AC05、AC06 | — | — | — | — | — | 完整：AC01、AC02、AC03、AC04、AC05、AC06 |
@@ -211,9 +211,9 @@ These are additional end-to-end scenarios from the source User Story document. T
 | US-11 | AC01、AC02、AC03、AC04、AC05、AC06、AC07 | — | — | — | — | — | 完整：AC01、AC02、AC03、AC04、AC05、AC06、AC07 |
 | US-12 | AC01、AC02、AC03、AC04、AC05、AC06 | — | — | — | — | — | 完整：AC01、AC02、AC03、AC04、AC05、AC06 |
 | US-13 | AC01、AC02、AC03、AC04、AC05、AC06、AC07 | — | — | — | — | — | 完整：AC01、AC02、AC03、AC04、AC05、AC06、AC07 |
-| **合計** | **81** | **0** | **0** | **0** | **3** | **0** | **完整 81、部分 3、無 0** |
+| **合計** | **84** | **0** | **0** | **0** | **0** | **0** | **完整 83、部分 1、無 0** |
 
-2026-12-25 基準為 PASS 81、NOT RUN 3。2026-12-26 為 PASS 83、BLOCKED 1，完整覆蓋 82、部分 2、無覆蓋 0。真人 PR 審查待確認。
+2026-12-25 基準為 PASS 81、NOT RUN 3。2026-12-26 為 PASS 84，完整覆蓋 83、部分 1、無覆蓋 0。真人 PR 審查待確認。
 
 
 ## 本輪逐條證據更新
@@ -236,12 +236,12 @@ GitHub Issue 已實際建立與更新，各 US 使用對應連結： [US-01 #1](
 | US-02 AC04 | PASS | 完整 | lifecycle 重整後比對團購資料。 |
 | US-02 AC05 | PASS | 完整 | lifecycle 拒絕公開草稿；Integration 模擬草稿與過時公開鏡像，拒絕訂單和 Reservation 寫入。 |
 | US-02 AC06 | PASS | 完整 | lifecycle 過期截止儲存失敗，逐一比對五項已填值並修正後成功保存。 |
-| US-03 AC01 | BLOCKED | 部分 | 瀏覽器驗商品增修刪除、取消圖片選擇與失敗清理。整合測試實跑圖片上傳、查回、置換與刪除，測試將 Emulator 網址的 HTTP 方案轉成 Firestore 可保存的 HTTPS。正式專案只有 named database，不符合 Storage 跨服務查詢的官方條件，完整正式流程待授權驗證。另以 product-image.spec 驗證實際位元、替換及公開讀取，後端原型另有四項模擬器測試。 |
+| US-03 AC01 | PASS | 完整 | product-image.spec 在瀏覽器新增、重整、換圖、移除及編輯商品，核對圖片尺寸與顏色，發布後訪客看到同一張圖。Integration 驗證儲存、替換、移除、刪除與非擁有者被拒。圖片壓縮後與商品存在同一筆 Firestore 資料，正式規則已部署。正式網站的實際上傳待本人試一次。 |
 | US-03 AC02 | PASS | 完整 | lifecycle 驗證初始單一規格名稱與最後一個規格不可移除，再成功儲存。 |
 | US-03 AC03 | PASS | 完整 | lifecycle 手動 Large／large 重複規格遭拒且未新增商品，domain 及 CSV 驗證相同規則。 |
 | US-03 AC04 | PASS | 完整 | lifecycle 實際拒絕空白名稱、負數、小數與超出安全整數的價格，且未新增商品；零元與正整數儲存成功。Domain／CSV 另驗安全整數上限。 |
-| US-03 AC05 | PASS | 完整 | lifecycle 以不支援的文字檔與超過 5 MB 的圖片提交，顯示對應錯誤且商品未新增。 |
-| US-03 AC06 | PASS | 完整 | lifecycle 實際上傳至 Storage Emulator，模擬取回網址被拒後確認新檔清理、商品未寫入、所有已填欄位保留；Storage Rules 實測另一團長不能讀取、改寫或刪除草稿圖片。 |
+| US-03 AC05 | PASS | 完整 | unit 驗證三種格式、剛好 5 MB 可用、多 1 byte 與空白檔被拒。lifecycle 顯示對應錯誤且商品未新增。Rules 拒絕其他格式、過長內容與非 HTTPS 網址。 |
+| US-03 AC06 | PASS | 完整 | lifecycle 以損壞圖片與被拒絕的寫入重試，兩次都保留所有已填欄位且商品未新增。Integration 與 Rules 拒絕其他團長修改商品圖片。圖片與商品同一次寫入，失敗時不會留下檔案。 |
 | US-03 AC07 | PASS | 完整 | Rules 拒絕發布後修改商品、規格及刪除，確認原資料不變。 |
 | US-04 AC01 | PASS | 完整 | lifecycle 實際嘗試缺說明、已過截止，均提示錯誤且草稿可編輯，修正才成功發布。 |
 | US-04 AC02 | PASS | 完整 | 資料層實際以無商品、商品缺規格兩次呼叫 publishGroup 均被拒；查驗公開鏡像未建立，補有效規格後成功。 |

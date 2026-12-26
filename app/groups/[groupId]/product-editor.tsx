@@ -53,6 +53,18 @@ export function ProductList({ products, isDraft, busy, beginEditProduct, removeE
   );
 }
 
+function ProductImagePreview({ file, url }: { file: File | null; url: string }) {
+  const image = useRef<HTMLImageElement>(null);
+  useEffect(() => {
+    if (!file || !image.current) return;
+    const fileUrl = URL.createObjectURL(file);
+    image.current.src = fileUrl;
+    return () => URL.revokeObjectURL(fileUrl);
+  }, [file]);
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img ref={image} src={file ? undefined : url} alt="商品圖片預覽" className="h-20 w-20 rounded-xl border border-slate-200 object-cover" />;
+}
+
 export interface ProductFormVariant {
   id?: string;
   name: string;
@@ -64,18 +76,20 @@ interface ProductEditorProps {
   productId: string;
   productName: string;
   productDescription: string;
+  imageUrl: string;
   imageFile: File | null;
   variants: ProductFormVariant[];
   setProductName: (value: string) => void;
   setProductDescription: (value: string) => void;
   setImageFile: (file: File | null) => void;
+  removeImage: () => void;
   setVariants: Dispatch<SetStateAction<ProductFormVariant[]>>;
   resetProductForm: () => void;
   saveProductForm: (event: FormEvent<HTMLFormElement>) => Promise<void>;
 }
 
 export function ProductEditor({
-  busy, productId, productName, productDescription, imageFile, variants, setProductName, setProductDescription, setImageFile,
+  busy, productId, productName, productDescription, imageUrl, imageFile, variants, setProductName, setProductDescription, setImageFile, removeImage,
   setVariants, resetProductForm, saveProductForm,
 }: ProductEditorProps) {
   const imageInput = useRef<HTMLInputElement>(null);
@@ -92,7 +106,8 @@ export function ProductEditor({
       <ProductPhotoAssist
         key={productId}
         disabled={busy}
-        onApply={(suggestion) => {
+        onApply={(suggestion, photo) => {
+          if (!imageFile) setImageFile(photo);
           setProductName(suggestion.name);
           setProductDescription(suggestion.description);
           const { price } = suggestion;
@@ -108,8 +123,14 @@ export function ProductEditor({
         <textarea id="product-description" maxLength={1000} rows={2} value={productDescription} onChange={(event) => setProductDescription(event.target.value)} />
       </div>
       <div>
-        <label htmlFor="product-image-file">或上傳圖片（JPEG／PNG／WebP，5 MB 以內）</label>
+        <label htmlFor="product-image-file">上傳商品圖片（JPEG／PNG／WebP，5 MB 以內）</label>
         <input ref={imageInput} id="product-image-file" type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={(event) => setImageFile(event.target.files?.[0] ?? null)} />
+        {(imageFile || imageUrl) && (
+          <div className="mt-3 flex items-center gap-3">
+            <ProductImagePreview key={imageFile ? "file" : "saved"} file={imageFile} url={imageUrl} />
+            <button type="button" className="button-quiet danger" disabled={busy} onClick={removeImage}>移除圖片</button>
+          </div>
+        )}
       </div>
       <div className="space-y-3">
         <div className="flex items-center justify-between gap-3">

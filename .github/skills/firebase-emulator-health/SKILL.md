@@ -31,3 +31,9 @@ Return the environment facts, diagnostics, test counts, exit codes, evidence pat
 ## Example
 
 Diagnose a blocked Firestore emulator port and report which isolated suites could run.
+
+## Pass and failure
+
+Pass when: `npm run verify:environment` exits 0 for dependencies, Java, ports and isolation.
+
+On failure: report the failed prerequisite and stop before starting tests.

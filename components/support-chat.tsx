@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useRef, useState } from "react";
+import { Robot } from "./robot";
 
 interface Message {
   role: "user" | "assistant";
@@ -55,8 +56,8 @@ export function SupportChat() {
 
   if (!open) {
     return (
-      <button type="button" className="button-accent fixed bottom-4 right-4 z-40 shadow-lg" onClick={() => setOpen(true)}>
-        AI 客服
+      <button type="button" className="robot-button" aria-label="AI 客服" title="AI 客服" onClick={() => setOpen(true)}>
+        <Robot className="h-12 w-12" />
       </button>
     );
   }
@@ -68,8 +69,12 @@ export function SupportChat() {
       onKeyDown={(event) => { if (event.key === "Escape") setOpen(false); }}
     >
       <header className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
-        <h2 className="font-bold">AI 客服</h2>
-        <button type="button" className="button-quiet" onClick={() => setOpen(false)}>關閉客服</button>
+        <h2 className="flex items-center gap-2 font-bold"><Robot className="h-9 w-9" />AI 客服</h2>
+        <button type="button" className="icon-button" aria-label="關閉客服" title="關閉" onClick={() => setOpen(false)}>
+          <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true" focusable="false">
+            <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
+          </svg>
+        </button>
       </header>
       <div ref={log} role="log" aria-live="polite" className="min-h-40 flex-1 space-y-3 overflow-y-auto p-4 text-sm leading-6">
         <p className="rounded-xl bg-slate-50 p-3">你好，可以問我怎麼開團、下單、改單或取消。我看不到訂單資料，請不要輸入個人資料或管理連結。</p>

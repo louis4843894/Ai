@@ -13,3 +13,14 @@ export async function registerOrganizer(page: Page, name: string) {
   await expect(page.getByRole("heading", { name: "我的團購" })).toBeVisible();
   return email;
 }
+
+/** Makes the browser see a denied write. Returns a function that restores real writes. */
+export async function rejectWrites(page: Page) {
+  const commit = (url: URL) => url.origin === "http://127.0.0.1:8080" && url.pathname.endsWith("/documents:commit");
+  await page.route(commit, (route) => route.request().method() === "POST" ? route.fulfill({
+    status: 403,
+    headers: { "access-control-allow-origin": "http://127.0.0.1:3100", "access-control-allow-credentials": "true" },
+    json: { error: { code: 403, status: "PERMISSION_DENIED", message: "Isolated write failure" } },
+  }) : route.continue());
+  return () => page.unroute(commit);
+}

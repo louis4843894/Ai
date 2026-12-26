@@ -1,5 +1,6 @@
 "use client";
 
+import { createProductImage } from "@/lib/product-image";
 import { userMessage } from "@/lib/user-message";
 import { ChangeEvent, FormEvent, Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
@@ -11,7 +12,6 @@ import { ProductCsvPanel } from "./product-csv-panel";
 import { ProductEditor, ProductList, type ProductFormVariant } from "./product-editor";
 import {
   closeGroup,
-  createProductDocumentId,
   deleteProduct,
   getOwnedGroup,
   importDraftProducts,
@@ -22,8 +22,6 @@ import {
   saveGroupInput,
   saveProduct,
   updatePublicDetails,
-  uploadProductImage,
-  removeProductImage,
   type GroupInput,
 } from "@/lib/group-buy-data";
 import {
@@ -277,23 +275,17 @@ function GroupManagementContent() {
   async function saveProductForm(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!user || busy) return;
-    let uploadedImageUrl = "";
     let productSaved = false;
-    let cleanupWarning = "";
     setBusy(true);
     setError("");
     setMessage("");
     try {
-      if (imageFile) {
-        const id = productId || await createProductDocumentId(productName);
-        uploadedImageUrl = await uploadProductImage(groupId, id, imageFile);
-      }
-      const nextImageUrl = uploadedImageUrl || productImageUrl;
+      const imageUrl = imageFile ? await createProductImage(imageFile) : productImageUrl;
       await saveProduct(groupId, user.uid, {
         ...(productId ? { id: productId } : {}),
         name: productName,
         description: productDescription,
-        imageUrl: nextImageUrl,
+        imageUrl,
         variants: variants.map((variant) => ({
           ...(variant.id ? { id: variant.id } : {}),
           name: variant.name,
@@ -301,26 +293,10 @@ function GroupManagementContent() {
         })),
       });
       productSaved = true;
-      if (uploadedImageUrl && productImageUrl && productImageUrl !== uploadedImageUrl) {
-        try {
-          await removeProductImage(productImageUrl);
-        } catch {
-          cleanupWarning = "商品已儲存，但舊圖片未能刪除；請稍後檢查 Storage。";
-        }
-      }
       await loadData();
       resetProductForm();
-      setMessage(cleanupWarning || "商品已儲存。");
+      setMessage("商品已儲存。");
     } catch (saveError) {
-      if (uploadedImageUrl && !productSaved) {
-        try {
-          await removeProductImage(uploadedImageUrl);
-        } catch {
-          setError("商品儲存失敗，且新圖片清理失敗；請稍後檢查 Storage。");
-          setBusy(false);
-          return;
-        }
-      }
       setError(productSaved
         ? "商品已儲存，但重新載入失敗；請重新整理頁面確認。"
         : userMessage(saveError, "商品儲存失敗。"));
@@ -450,8 +426,8 @@ function GroupManagementContent() {
                 />
                 <ProductEditor
                   busy={busy} productId={productId} productName={productName} productDescription={productDescription}
-                    imageFile={imageFile} variants={variants} setProductName={setProductName} setProductDescription={setProductDescription}
-                  setImageFile={setImageFile} setVariants={setVariants} resetProductForm={resetProductForm} saveProductForm={saveProductForm}
+                  imageUrl={productImageUrl} imageFile={imageFile} variants={variants} setProductName={setProductName} setProductDescription={setProductDescription}
+                  setImageFile={setImageFile} removeImage={() => { setImageFile(null); setProductImageUrl(""); }} setVariants={setVariants} resetProductForm={resetProductForm} saveProductForm={saveProductForm}
                 />
               </>
             )}

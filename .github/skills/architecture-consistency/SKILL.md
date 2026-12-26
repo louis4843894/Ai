@@ -12,3 +12,9 @@ Use for architectural review and documentation after code changes. Read `ARCHITE
 3. Run `npm run typecheck`, `npm run verify:agents`, `npm run verify:ac` and `npm run verify:group-buy` as applicable. Update versioned documentation only with observed facts. Production architecture decisions require authorization.
 
 Output a module-to-responsibility map, Mermaid dependency graph when it clarifies the change, mismatches with paths, actual test results, and decisions requiring human input. Example: validate R2 data-module extraction against unchanged callers.
+
+## Pass and failure
+
+Pass when: pages use the public data facade, no import cycle exists, and type and data checks exit 0.
+
+On failure: report the path and the broken boundary; leave the code unchanged unless a fix is authorized.

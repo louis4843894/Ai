@@ -31,3 +31,9 @@ Provide a Traditional Chinese speaking script, expected evidence, precise comman
 ## Example
 
 Rehearse the five-minute route in the demo guide and identify a fallback for a missing image.
+
+## Pass and failure
+
+Pass when: each demonstrated step shows its documented result on screen.
+
+On failure: say which step failed, show the saved test evidence for it, and record the gap.

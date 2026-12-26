@@ -37,3 +37,9 @@ Read `docs/user-story-v1.1.md`, `docs/acceptance-matrix.md`, `AGENTS.md` and the
 ## Example
 
 Map a proposed US-13 improvement onto the existing architecture and tests before editing.
+
+## Pass and failure
+
+Pass when: the new behavior is covered by a focused test and the affected suites exit 0.
+
+On failure: report the unmet criterion or blocked check; do not mark the feature complete.

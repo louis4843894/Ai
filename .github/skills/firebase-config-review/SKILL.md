@@ -14,3 +14,9 @@ Use when authentication, image access, rules, or emulator behavior differs betwe
 5. If a deployed fact needs Console access, list the exact settings for the user to inspect. A database migration, permissions mirror, or trusted upload service requires a separate architecture decision; preserve the existing security model until authorized.
 
 Output a table of setting, expected value, observed evidence, environment, mismatch, and next action. Include command exit codes and missing evidence in `docs/current-acceptance.md`. Example: review the named database and Storage rules for US-03 AC01.
+
+## Pass and failure
+
+Pass when: every configured value matches the repository or is listed as an unverified live setting.
+
+On failure: list the mismatch and its effect; do not change live Firebase settings.

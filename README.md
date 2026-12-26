@@ -1,11 +1,11 @@
 # 團購好朋友
 
-以 Next.js App Router、TypeScript strict、Firebase Authentication、Cloud Firestore 與 Firebase Storage 建置的繁體中文團購 MVP。`firebase.json` 設定資料庫 `group-buy` 為 Enterprise edition、`asia-east1`；正式專案的實際部署狀態尚未在本機獨立確認。
+以 Next.js App Router、TypeScript strict、Firebase Authentication、Cloud Firestore 建置的繁體中文團購 MVP。`firebase.json` 設定資料庫 `group-buy` 為 Enterprise edition、`asia-east1`；正式專案的實際部署狀態尚未在本機獨立確認。
 
 ## 目前功能
 
 - 團長使用 Google 或 Email／密碼登入，建立及管理自己的團購草稿。
-- 編輯團購資訊、商品、規格與新臺幣整數售價；商品圖片支援 JPEG、PNG、WebP，單張最多 5 MB。
+- 編輯團購資訊、商品、規格與新臺幣整數售價；商品圖片支援 JPEG、PNG、WebP，單張最多 5 MB，會在瀏覽器縮小後與商品一起存進 Firestore。
 - 草稿可下載 UTF-8 CSV 範本、上傳預覽、逐列驗證並一次原子匯入商品與規格；同名商品會被拒絕。
 - 發布後產生公開團購頁；團員免註冊即可選購、確認金額並送出訂單。
 - 草稿可以刪除；已發布的團購可以從自己的列表隱藏或恢復，團員連結仍然有效。
@@ -27,7 +27,7 @@
 
 `.env.local` 使用 Firebase Console 的 Web App 公開設定值。可從 [公開設定範本](docs/firebase-web.example) 建立本機設定。變數名稱列於 [Firebase 初始化](lib/firebase.ts)，Emulator 的合成設定見 [Demo 指南](docs/demo-guide.md#現場操作環境)。`.env.local` 與任何 service-account 金鑰皆應留在 Git 之外。
 
-執行 `npm.cmd run verify:firebase-live` 可唯讀檢查正式專案的登入方式、授權網域與 Firestore 規則版本。2026-12-26 已部署目前的 Firestore 與 Storage 規則，Google 與 Email／密碼登入已啟用，其餘步驟見 [正式 Firebase 現況](docs/manual-acceptance.md#正式-firebase-現況)。在 Firebase Console 確認 Authentication 已啟用 Google 與 Email／密碼登入，並將本機開發網域 `localhost` 加入授權網域。圖片上傳需在 Firebase Console 建立／啟用 Storage bucket，且 `NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET` 必須指向該 bucket；建議選擇鄰近資料庫的台灣區域。
+執行 `npm.cmd run verify:firebase-live` 可唯讀檢查正式專案的登入方式、授權網域與 Firestore 規則版本。2026-12-26 已部署目前的 Firestore 規則，Google 與 Email／密碼登入已啟用，其餘步驟見 [正式 Firebase 現況](docs/manual-acceptance.md#正式-firebase-現況)。在 Firebase Console 確認 Authentication 已啟用 Google 與 Email／密碼登入，並將本機開發網域 `localhost` 加入授權網域。商品圖片不使用 Firebase Storage，不需要另外建立 bucket。
 
 ## 本機啟動
 
@@ -43,7 +43,7 @@ npm.cmd run dev
 正式部署需另獲授權。確認 Firebase CLI 登入並選定 `ai-deta-464d4` 後：
 
 ```powershell
-firebase deploy --only firestore:rules,firestore:indexes,storage --project ai-deta-464d4
+firebase deploy --only firestore:rules,firestore:indexes --project ai-deta-464d4
 ```
 
 版本庫內的 Firestore 規則只公開發布後的團購內容；團員聯絡資料與訂單只供該團長及持有高熵管理連結者讀取。Security Rules 是重要安全邊界；公開分享前仍應檢視規則並以獨立測試帳號／Firebase Emulator 驗證權限。
@@ -55,9 +55,9 @@ firebase deploy --only firestore:rules,firestore:indexes,storage --project ai-de
 | 照片辨識商品 | 草稿的「新增商品」，`/api/product-photo` | `GEMINI_API_KEY`，選填 `GEMINI_MODEL`（預設 `gemini-3.5-flash-lite`） |
 | AI 客服 | 每頁右下角，`/api/support` | `GROQ_API_KEY`、`GROQ_MODEL`（實測可用 `openai/gpt-oss-120b`） |
 
-金鑰寫在 `.env.local` 與 Vercel 環境變數，名稱不可加 `NEXT_PUBLIC_`，否則會公開。照片辨識需登入，照片只送交 Gemini 辨識，本站不儲存，結果由團長確認後才套用。客服不會取得訂單資料，並會遮蔽貼上的管理連結代碼。每個伺服器執行個體限制每人每分鐘 10 次，跨執行個體的總量請在供應商後台設定上限。未設定金鑰時顯示提示，其他功能照常運作。
+金鑰寫在 `.env.local` 與 Vercel 環境變數，名稱不可加 `NEXT_PUBLIC_`，否則會公開。照片辨識需登入，照片送交 Gemini 辨識，團長確認並套用後，同一張照片才會成為商品圖片。客服不會取得訂單資料，並會遮蔽貼上的管理連結代碼。每個伺服器執行個體限制每人每分鐘 10 次，跨執行個體的總量請在供應商後台設定上限。未設定金鑰時顯示提示，其他功能照常運作。
 
-這兩項是 v1.1 的 84 條 AC 以外的新增功能，不影響 US-03 AC01 的圖片儲存判定。
+這兩項是 v1.1 的 84 條 AC 以外的新增功能，範圍見 [產品需求文件](docs/prd.md)。
 
 ## Vercel 部署
 

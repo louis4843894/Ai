@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { registerOrganizer } from "./organizer-fixture";
+import { registerOrganizer, rejectWrites } from "./organizer-fixture";
 
 async function addProduct(page: Page, name: string) {
   await page.getByLabel("商品名稱 *").fill(name);
@@ -23,6 +23,12 @@ test("Group list: repeated clicks create one draft, which can be deleted after c
   page.once("dialog", (dialog) => dialog.dismiss());
   await page.getByRole("button", { name: "刪除草稿" }).click();
   await expect(page.getByRole("article")).toHaveCount(1);
+  const allowWrites = await rejectWrites(page);
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.getByRole("button", { name: "刪除草稿" }).click();
+  await expect(page.locator("p.notice-error[role=alert]")).toContainText("無法存取或儲存資料");
+  await expect(page.getByRole("article")).toHaveCount(1);
+  await allowWrites();
   page.once("dialog", (dialog) => dialog.accept());
   await page.getByRole("button", { name: "刪除草稿" }).click();
   await expect(page.getByRole("status")).toHaveText("草稿已刪除。");

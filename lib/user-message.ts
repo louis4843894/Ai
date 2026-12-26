@@ -17,7 +17,6 @@ export function userMessage(error: unknown, fallback: string): string {
         return "這個網站尚未啟用此登入方式，請聯絡管理者。";
       case "auth/network-request-failed":
       case "unavailable":
-      case "storage/retry-limit-exceeded":
         return "連線失敗，請確認網路後再試。";
       case "auth/invalid-credential":
       case "auth/user-not-found":
@@ -28,9 +27,6 @@ export function userMessage(error: unknown, fallback: string): string {
         return "這個電子郵件已註冊，請改用登入。";
       case "auth/too-many-requests":
         return "嘗試次數過多，請稍後再試。";
-      case "storage/unauthorized":
-      case "storage/unauthenticated":
-        return "無法存取圖片，請確認登入狀態及草稿權限。";
       case "permission-denied":
         return "無法存取或儲存資料，請確認權限、輸入內容及團購狀態。";
       default:

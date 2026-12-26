@@ -18,3 +18,9 @@ Return a Taiwanese Traditional Chinese comparison by case, revision, observed re
 ## Example
 
 Compare blank and negative prices in both R3 revisions and confirm that a failed import leaves the product set unchanged.
+
+## Pass and failure
+
+Pass when: the same inputs give the same results before and after in all three product paths.
+
+On failure: report the differing input and stop the refactoring batch.

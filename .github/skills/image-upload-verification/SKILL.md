@@ -5,11 +5,17 @@ description: Verify product image validation, owner-only draft uploads, persiste
 
 # Image upload verification
 
-Read `storage.rules`, `firebase.json`, `lib/group-buy-data/products.ts`, `app/groups/[groupId]/page.tsx`, `tests/rules/storage.rules.test.ts`, `tests/integration/group-buy-data.integration.test.ts`, and the image cases under `tests/e2e/`. Check actual image code via imports if it has moved.
+Photos are shrunk in the browser and stored in the product document; the app does not call Cloud Storage. Read `lib/product-image.ts`, `lib/group-buy-data/products.ts`, `firestore.rules`, `app/groups/[groupId]/page.tsx`, `tests/rules/firestore.rules.test.ts`, `tests/integration/group-buy-data.integration.test.ts`, and the image cases under `tests/e2e/`. Check actual image code via imports if it has moved.
 
 1. Run `npm run verify:environment` and `npm run verify:group-buy`. Use only synthetic images in the configured demo project.
-2. Inspect tests for valid JPEG/PNG/WebP metadata, zero/oversize/invalid files, unauthorized read/write/delete, reload, image replacement, upload or save failure cleanup, and public display. Document any test-only URL transformation and verify actual image bytes. When authorized, add focused readback or no-write assertions for missing cases.
-3. Review the official default-database cross-service restriction with `firebase-config-review`. Do not weaken authorization or change production database architecture to obtain a pass.
+2. Inspect tests for valid JPEG/PNG/WebP metadata, zero/oversize/invalid files, unauthorized read/write/delete, reload, image replacement, image removal, preserved form values after a failed save, and public display. Verify actual dimensions and pixels. When authorized, add focused readback or no-write assertions for missing cases.
+3. Read the image decision in `docs/manual-acceptance.md` before proposing another storage design. Do not weaken authorization to obtain a pass.
 4. Record failures separately and preserve sanitized evidence. Use the manual acceptance procedure for any real-environment compatibility gap.
 
-Output a table by scenario including AC, file, actual assertion, result, environment, and unresolved evidence. Example: verify that a failed product save removes only the newly uploaded image.
+Output a table by scenario including AC, file, actual assertion, result, environment, and unresolved evidence. Example: verify that a failed product save keeps the previous image and every filled field.
+
+## Pass and failure
+
+Pass when: valid photos survive reload, replacement and publication, and invalid, oversized or unauthorized writes change nothing.
+
+On failure: report the scenario and layer; do not loosen the size, format or ownership checks.

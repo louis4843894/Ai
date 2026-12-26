@@ -19,3 +19,9 @@ Report in Taiwanese Traditional Chinese. Preserve original files and user edits.
 ## Example
 
 Reconcile US-01 AC01 and US-03 AC01 against the latest emulator results and list the specific missing production evidence.
+
+## Pass and failure
+
+Pass when: all 84 criteria appear once, `npm run verify:ac` exits 0, and every PASS cites an assertion or a human record.
+
+On failure: keep the lower status, name the missing outcome, and do not edit the criterion.

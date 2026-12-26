@@ -1,6 +1,4 @@
 import { collection, doc, getDoc, getDocs, runTransaction, serverTimestamp } from "firebase/firestore";
-import { deleteObject, getDownloadURL, ref, uploadBytes } from "firebase/storage";
-import { storage } from "@/lib/firebase";
 import { areProductVariantsValid, isValidProductLabel, productLabelKey, type Product } from "@/lib/group-buy-domain";
 import type { CsvImportProduct } from "@/lib/csv-import";
 import { parseProduct, parseVariant, pipelineDocuments, requireDb, requiredString, timestampValue } from "./firestore";
@@ -13,48 +11,12 @@ export interface ProductInput {
   variants: Array<{ id?: string; name: string; price: number }>;
 }
 
-function requireStorage() {
-  if (!storage) throw new Error("Firebase Storage 尚未設定。");
-  return storage;
-}
-
 export async function createProductDocumentId(name: string): Promise<string> {
   const bytes = await crypto.subtle.digest(
     "SHA-256",
     new TextEncoder().encode(name.trim().toLowerCase()),
   );
   return [...new Uint8Array(bytes)].map((value) => value.toString(16).padStart(2, "0")).join("");
-}
-
-export async function uploadProductImage(
-  groupId: string,
-  productId: string,
-  file: File,
-): Promise<string> {
-  const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
-  if (!allowedTypes.includes(file.type)) throw new Error("圖片僅支援 JPEG、PNG 或 WebP。");
-  if (file.size === 0) throw new Error("圖片檔案不可為空白。");
-  if (file.size > 5 * 1024 * 1024) throw new Error("圖片大小不可超過 5 MB。");
-  const objectRef = ref(
-    requireStorage(),
-    `group-images/${groupId}/${productId}/${crypto.randomUUID()}`,
-  );
-  await uploadBytes(objectRef, file, { contentType: file.type });
-  try {
-    return await getDownloadURL(objectRef);
-  } catch (error) {
-    try {
-      await deleteObject(objectRef);
-    } catch {
-      throw new Error("無法取得新圖片網址，而且暫存圖片未能清理。請稍後檢查 Storage。", { cause: error });
-    }
-    throw error;
-  }
-}
-
-export async function removeProductImage(imageUrl: string): Promise<void> {
-  if (!imageUrl) return;
-  await deleteObject(ref(requireStorage(), imageUrl));
 }
 
 export async function saveProduct(
@@ -257,7 +219,6 @@ export async function deleteProduct(
   const firestore = requireDb();
   const groupRef = doc(firestore, "groups", groupId);
   const productRef = doc(firestore, "groups", groupId, "products", product.id);
-  let imageUrlToDelete = product.imageUrl;
   let deleted = false;
 
   for (let attempt = 0; attempt < 3 && !deleted; attempt += 1) {
@@ -290,9 +251,6 @@ export async function deleteProduct(
       }
       if (!currentProduct.exists()) return true;
 
-      imageUrlToDelete = typeof currentProduct.data().imageUrl === "string"
-        ? currentProduct.data().imageUrl
-        : "";
       for (let index = 0; index < variantRefs.length; index += 1) {
         if (currentVariants[index].exists()) transaction.delete(variantRefs[index]);
       }
@@ -302,7 +260,6 @@ export async function deleteProduct(
     });
   }
   if (!deleted) throw new Error("團購資料正在更新，請重新載入後再刪除商品。");
-  if (imageUrlToDelete) await removeProductImage(imageUrlToDelete);
 }
 
 export async function listProducts(groupId: string): Promise<Product[]> {

@@ -39,3 +39,9 @@ If the Emulator cannot start, record the actual environment error and which case
 ## Example
 
 Verify that a second organizer cannot update a private draft or list its orders.
+
+## Pass and failure
+
+Pass when: allowed and denied cases both pass, including owner, other organizer and guest.
+
+On failure: report the operation, actor and expected decision; do not widen a rule to make a test pass.

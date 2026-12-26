@@ -20,3 +20,9 @@ Return AC, setup, action, expected and actual outcomes, command, exit code, retr
 ## Example
 
 Verify a guest edits the order and the organizer sees the same totals after reload.
+
+## Pass and failure
+
+Pass when: `npm run verify:group-buy` exits 0 and the organizer and guest see the same totals after reload.
+
+On failure: keep the failing step, trace and command; rerun only after identifying the cause.
