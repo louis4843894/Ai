@@ -12,13 +12,13 @@
 | 集合（資料表） | 0 個 | 集合會在第一筆資料寫入時自動出現。自動測試的資料只寫入本機模擬器，結束即清除 |
 | ★ Google 登入 | 已由本人啟用 | `localhost` 可進行 US-01 AC01 驗收 |
 | ★ Email／密碼登入 | 已由本人啟用 | 可註冊與登入，正式環境待實測 |
-| ★ 授權網域 | 已含 `localhost`，未含 `group-buy-steel.vercel.app` | 本機請用 `http://localhost:3000`。Vercel 網站的 Google 登入會被拒絕，直到加入該網域 |
+| ★ 授權網域 | 已含 `localhost` 與 `group-buy-steel.vercel.app` | 兩個網址都能開啟 Google 選帳號畫面。不要用 `127.0.0.1` |
 | ★ Firestore 規則 | 已部署，取回後與 `ec66a5f` 逐字相同。先前為 `11426f4`（2026-11-16） | 舊規則造成的送單阻擋已解除。正式環境的完整下單流程尚未實測 |
 | Storage 規則 | 已部署，取回後與 `ec66a5f` 逐字相同。先前為 `11426f4` | 仍有下方的命名資料庫限制 |
 
 處理順序：
 
-1. 本人在 [授權網域](https://console.firebase.google.com/project/ai-deta-464d4/authentication/settings) 新增 `group-buy-steel.vercel.app`。登入方式已啟用。
+1. 登入方式與授權網域已由本人設定完成。
 2. 規則已部署。若需回復，取 `11426f4` 的 `firestore.rules` 與 `storage.rules`，經核准後重新部署。
 3. 重跑 `npm.cmd run verify:firebase-live`，全部為 OK 後再登入。
 4. 登入後按「建立團購」，到 [group-buy 資料頁](https://console.firebase.google.com/project/ai-deta-464d4/firestore/databases/group-buy/data) 重新整理，應出現 `groups` 集合。

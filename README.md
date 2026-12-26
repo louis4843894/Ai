@@ -49,7 +49,7 @@ firebase deploy --only firestore:rules,firestore:indexes,storage --project ai-de
 
 ## Vercel 部署
 
-正式網址為 <https://group-buy-steel.vercel.app>，專案 `group-buy` 以 CLI 部署，未連接 Git 自動部署。`vercel.json` 指定 Next.js 框架。Vercel 的 Production 環境設定 6 個 `NEXT_PUBLIC_FIREBASE_*` 公開值。此網址須列入 Firebase 授權網域才能使用 Google 登入。重新部署前需另獲授權，並使用已提交且通過 CI 的版本。
+正式網址為 <https://group-buy-steel.vercel.app>，專案 `group-buy` 以 CLI 部署，未連接 Git 自動部署。`vercel.json` 指定 Next.js 框架。Vercel 的 Production 環境設定 6 個 `NEXT_PUBLIC_FIREBASE_*` 公開值。此網址已列入 Firebase 授權網域。重新部署前需另獲授權，並使用已提交且通過 CI 的版本。
 
 ## 驗證指令
 
