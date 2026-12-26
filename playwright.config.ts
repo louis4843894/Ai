@@ -27,7 +27,8 @@ export default defineConfig({
   workers: 1,
   timeout: 90_000,
   expect: { timeout: 20_000 },
-  reporter: "list",
+  // CI also publishes each failure as a public annotation, readable without the job log.
+  reporter: process.env.CI ? [["list"], ["github"]] : "list",
   use: {
     baseURL: "http://127.0.0.1:3100",
     ...devices["Desktop Chrome"],
