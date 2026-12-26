@@ -492,4 +492,45 @@ describe("Firestore authorization rules", () => {
     expect(updated).toMatchObject({ status: "ordered", progressMessage: "可取貨" });
     expect(updated?.orderedAt.toMillis()).toBe(privateData?.orderedAt.toMillis());
   });
+
+  it("US-10 AC01: evaluates the project's rule comparison at the emulator's exact request time", async () => {
+    const orderWindow = rules.match(/function isRegistrationOpen\(groupId\) \{([^}]+)\}/)?.[1];
+    const comparison = orderWindow?.match(/(request\.time\s*[<>=!]+\s*)get\(groupPath\(groupId\)\)\.data\.deadline/)?.[1];
+    if (!comparison) throw new Error("The order-window comparison in firestore.rules could not be located.");
+
+    // serverTimestamp() resolves to request.time for this write. Only the
+    // comparator's deadline input changes in the test-only document path.
+    const probeRules = rules.replace("match /databases/{database}/documents {", `$&
+      match /deadlineProbes/{probeOwner}/cases/{testCase} {
+        allow create: if request.auth.uid == probeOwner
+          && request.resource.data.serverTime == request.time
+          && (${comparison}(request.resource.data.serverTime
+            + duration.value(request.resource.data.deadlineOffsetMs, 'ms')))
+            == request.resource.data.expectedOpen;
+        allow read, delete: if request.auth.uid == probeOwner;
+      }
+    `);
+    const probe = await initializeTestEnvironment({ projectId, firestore: { rules: probeRules } });
+    const db = probe.authenticatedContext(ownerUid).firestore();
+    const cases = collection(db, "deadlineProbes", ownerUid, "cases");
+    const documents = [];
+    try {
+      for (const [deadlineOffsetMs, expectedOpen] of [[1_000, true], [1, true], [0, false], [-1, false], [-1_000, false]] as const) {
+        const record = doc(cases, String(deadlineOffsetMs));
+        documents.push(record);
+        const fields = { serverTime: serverTimestamp(), deadlineOffsetMs };
+        await assertFails(setDoc(record, { ...fields, expectedOpen: !expectedOpen }));
+        await assertSucceeds(setDoc(record, { ...fields, expectedOpen }));
+        expect((await getDoc(record)).data()).toMatchObject({ deadlineOffsetMs, expectedOpen });
+      }
+    } finally {
+      try {
+        for (const record of documents) await deleteDoc(record);
+      } finally {
+        await probe.cleanup();
+        const restored = await initializeTestEnvironment({ projectId, firestore: { rules } });
+        await restored.cleanup();
+      }
+    }
+  });
 });

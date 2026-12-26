@@ -283,6 +283,36 @@ describe("Firestore order integration", () => {
     });
   });
 
+  it("US-07: two guests can concurrently submit independent orders with correct item snapshots", async () => {
+    const firstGuest = testEnvironment.unauthenticatedContext().firestore();
+    const secondGuest = testEnvironment.unauthenticatedContext().firestore();
+    const firstToken = crypto.randomUUID().replaceAll("-", "");
+    const secondToken = crypto.randomUUID().replaceAll("-", "");
+    const firstNumber = orderNumber;
+    const first = orderBatch(firstGuest, firstToken);
+    orderNumber = `GB-${crypto.randomUUID().replaceAll("-", "").toUpperCase()}`;
+    const second = orderBatch(secondGuest, secondToken, secondToken, { unitPrice: 80, quantity: 3, subtotal: 240 });
+    await Promise.all([assertSucceeds(first.commit()), assertSucceeds(second.commit())]);
+
+    const firstOrder = doc(firstGuest, "groups", groupId, "orders", firstToken);
+    const secondOrder = doc(secondGuest, "groups", groupId, "orders", secondToken);
+    const [firstSnapshot, secondSnapshot, firstItem, secondItem] = await Promise.all([
+      getDoc(firstOrder),
+      getDoc(secondOrder),
+      getDoc(doc(firstOrder, "items", "tea_large")),
+      getDoc(doc(secondOrder, "items", "tea_large")),
+    ]);
+    expect(firstSnapshot.data()).toMatchObject({ orderNumber: firstNumber, version: 1, status: "active" });
+    expect(secondSnapshot.data()).toMatchObject({ orderNumber, version: 1, status: "active" });
+    expect(firstItem.data()).toMatchObject({ unitPrice: 80, quantity: 2, subtotal: 160 });
+    expect(secondItem.data()).toMatchObject({ unitPrice: 80, quantity: 3, subtotal: 240 });
+    await testEnvironment.withSecurityRulesDisabled(async (context) => {
+      const admin = context.firestore();
+      expect((await getDoc(doc(admin, "orderNumberReservations", firstNumber))).data()).toMatchObject({ orderToken: firstToken });
+      expect((await getDoc(doc(admin, "orderNumberReservations", orderNumber))).data()).toMatchObject({ orderToken: secondToken });
+    });
+  });
+
   it("US-07 AC02: rejects a forged price or quantity without order or reservation writes", async () => {
     const guestDb = testEnvironment.unauthenticatedContext().firestore();
     const token = crypto.randomUUID().replaceAll("-", "");

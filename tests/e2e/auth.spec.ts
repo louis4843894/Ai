@@ -29,7 +29,7 @@ test("US-01 AC02/AC03: email registration, profile persistence, sign-out and log
   await expect(page.getByRole("alert").filter({ hasText: "email-already-in-use" })).toBeVisible();
 });
 
-test("US-01 AC01/AC04: Google emulator popup cancellation and retry", async ({ page }) => {
+test("US-01 AC01/AC04: Google emulator popup cancellation, session persistence and re-login", async ({ page }) => {
   await page.goto("/");
   const google = page.getByRole("button", { name: "使用 Google 登入" });
   await expect(google).toBeVisible();
@@ -39,14 +39,42 @@ test("US-01 AC01/AC04: Google emulator popup cancellation and retry", async ({ p
   await expect(page.getByRole("alert").filter({ hasText: "auth/popup-closed-by-user" })).toBeVisible();
   await expect(google).toBeEnabled();
 
+  const email = `google-${randomUUID()}@example.test`;
   const [popup] = await Promise.all([page.waitForEvent("popup"), google.click()]);
   await popup.waitForURL(/127\.0\.0\.1:9099/);
   await popup.getByRole("button", { name: "Add new account" }).click();
-  await popup.locator("#email-input").fill(`google-${randomUUID()}@example.test`);
+  await popup.locator("#email-input").fill(email);
   await popup.locator("#display-name-input").fill("Google 隔離測試團長");
   await popup.locator("#sign-in").click();
   await expect(page.getByRole("heading", { name: "我的團購" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "早安，Google 隔離測試團長" })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "早安，Google 隔離測試團長" })).toBeVisible();
   await page.getByRole("button", { name: "登出" }).click();
   await expect(page.getByRole("heading", { name: "登入團購好朋友" })).toBeVisible();
+  await page.goto("/groups/signed-out-test-group");
+  await page.getByRole("button", { name: "前往登入" }).click();
+  const [returningPopup] = await Promise.all([page.waitForEvent("popup"), google.click()]);
+  await returningPopup.waitForURL(/127\.0\.0\.1:9099/);
+  await returningPopup.getByText(email, { exact: true }).click();
+  await expect(page.getByRole("heading", { name: "早安，Google 隔離測試團長" })).toBeVisible();
+});
+
+test("US-01 AC01/AC04: Google session stays signed out after a failed local credential exchange", async ({ page, context }) => {
+  await page.goto("/");
+  const google = page.getByRole("button", { name: "使用 Google 登入" });
+  const exchange = /^http:\/\/127\.0\.0\.1:9099\/identitytoolkit\.googleapis\.com\/v1\/accounts:signInWithIdp\?/;
+  await context.route(exchange, (route) => route.abort("internetdisconnected"));
+  const [popup] = await Promise.all([page.waitForEvent("popup"), google.click()]);
+  await popup.waitForURL(/127\.0\.0\.1:9099/);
+  await popup.getByRole("button", { name: "Add new account" }).click();
+  await popup.locator("#email-input").fill(`offline-${randomUUID()}@example.test`);
+  await popup.locator("#display-name-input").fill("登入失敗隔離測試");
+  const attempted = page.waitForEvent("requestfailed", (request) => exchange.test(request.url()));
+  await popup.locator("#sign-in").click();
+  await attempted;
+  await expect(page.getByRole("alert").filter({ hasText: "auth/network-request-failed" })).toBeVisible();
+  await expect(google).toBeEnabled();
+  await page.goto("/groups/signed-out-test-group");
+  await expect(page.getByRole("button", { name: "前往登入" })).toBeVisible();
 });
