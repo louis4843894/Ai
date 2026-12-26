@@ -14,7 +14,7 @@ The repository implements the MVP workflow through US-13. The original OneDrive 
 | Routing/rendering | Next.js App Router under `app/` | Configured |
 | Authentication | Firebase Authentication Client SDK; email/password and Google popup flows are present | Implemented on the sign-in/profile page |
 | Database | Firebase Cloud Firestore Client SDK and `firestore.rules` | Groups, products, public mirrors, orders, snapshots, and authorization are implemented |
-| Server-side Firebase | No Firebase Admin SDK dependency or server-side Firebase data layer found | Client SDK plus trusted Security Rules and transactions are used |
+| Server-side Firebase | No Firebase Admin SDK. The photo route validates organizer ID tokens through the Firebase Auth REST API | Client SDK plus trusted Security Rules and transactions are used |
 | Lint/build | ESLint `9`; package scripts `lint` and `build` | Configured |
 | Unit tests | Vitest configuration and `lib/**/*.test.ts` | Covers profile normalization, domain rules, CSV parsing, and formula-safe export |
 | Rules tests | Firebase Emulators and `tests/rules/` | Covers ownership, public/private isolation, deadlines, bearer credentials, reservations, draft writes, and image access |
@@ -36,6 +36,8 @@ Current repository structure:
 | `lib/group-buy-data.ts` | Stable imports for existing routes and tests |
 | `lib/group-buy-data/` | Group operations and mirrors, product/CSV/Storage operations, order transactions, and shared Firestore document readers |
 | `app/groups/[groupId]/` | Management route, controlled group and product forms, CSV preview, order lists and summaries |
+| `app/api/product-photo/`, `app/api/support/` | Server-only Gemini photo recognition and Groq support chat routes |
+| `lib/ai/` | Request guards, input limits, provider calls and response validation for the AI routes |
 | `public/` | Static assets |
 | `firestore.rules` | Firestore authorization rules |
 | `tests/rules/` | Firebase Emulator authorization tests |

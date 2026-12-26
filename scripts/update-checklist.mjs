@@ -1,6 +1,10 @@
-import { constants, copyFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
-import { resolve, dirname, basename, extname, join } from "node:path";
+import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { resolve } from "node:path";
 
+// Pass --fill once to tick verified items and complete blank notes from docs/checklist-record.json.
+// Later runs leave every existing tick and note alone, including the ones a person cleared.
+const fill = process.argv.includes("--fill");
+if (fill) process.argv.splice(process.argv.indexOf("--fill"), 1);
 const file = resolve(process.argv[2] ?? "../期末驗收_互動檢查表.html");
 const commit = process.argv[3];
 if (!/^[a-f0-9]{40}$/.test(commit ?? "")) throw new Error("Provide the verified full Git commit SHA");
@@ -135,14 +139,20 @@ const controls = `<script id="current-checklist-controls">
         checked: Object.fromEntries(checkboxList.map((box, index) => [box.id || 'index-' + index, box.checked])),
         notes: notes.map(area => area.value),
         evidence: Object.fromEntries(records.map(area => [area.dataset.evidence, area.value])),
+        base: {
+          checked: Object.fromEntries(checkboxList.map((box, index) => [box.id || 'index-' + index, box.defaultChecked])),
+          notes: notes.map(area => area.defaultValue),
+        },
       }));
     } catch { /* exported file remains available */ }
   };
   try {
     const saved = JSON.parse(localStorage.getItem(key) || 'null');
     if (saved) {
-      checkboxList.forEach((box, index) => { const id = box.id || 'index-' + index; if (typeof saved.checked?.[id] === 'boolean') box.checked = saved.checked[id]; });
-      notes.forEach((area, i) => { if (typeof saved.notes?.[i] === 'string') { area.value = saved.notes[i]; sync(area); } });
+      // Restore only what the person changed, so a newer file can show its own ticks and notes.
+      // Data saved before "base" existed came from a file with nothing ticked or filled in.
+      checkboxList.forEach((box, index) => { const id = box.id || 'index-' + index; const value = saved.checked?.[id]; if (typeof value === 'boolean' && value !== (saved.base?.checked?.[id] ?? false)) box.checked = value; });
+      notes.forEach((area, i) => { const value = saved.notes?.[i]; if (typeof value === 'string' && value !== (saved.base?.notes?.[i] ?? '')) { area.value = value; sync(area); } });
       records.forEach(area => {
         const value = saved.evidence?.[area.dataset.evidence];
         if (typeof value === 'string') { area.value = value; sync(area); }
@@ -207,18 +217,41 @@ const mainEnd = updated.lastIndexOf("</main>");
 if (mainEnd < 0 || !updated.includes("<body>") || !updated.includes("</body>")) throw new Error("Unexpected checklist HTML structure");
 updated = updated.slice(0, mainEnd) + section + updated.slice(mainEnd);
 updated = updated.replace("<body>", () => style + "<body>").replace("</body>", () => controls + "</body>");
+if (fill) {
+  const { checks, labels, notes } = JSON.parse(readFileSync("docs/checklist-record.json", "utf8"));
+  const passed = rows.filter((row) => row[2] === "PASS").map((row) => row[1]);
+  const passedStories = stories.map(([id]) => id).filter((id) => rows.every((row) => !row[1].startsWith(`${id} `) || row[2] === "PASS"));
+  const wanted = new Set([...checks.map((id) => `id="${id}"`), ...[
+    ...labels, ...passed.map((id) => `${id} 已驗收`), ...passedStories.map((id) => `${id} 已複驗`),
+  ].map((label) => `aria-label="${label}"`)]);
+  let ticked = 0;
+  updated = updated.replace(/<input\b[^>]*type="checkbox"[^>]*>/g, (tag) => {
+    if (![...wanted].some((key) => tag.includes(key))) return tag;
+    ticked++;
+    return /\schecked\b/.test(tag) ? tag : tag.replace(/>$/, " checked>");
+  });
+  if (ticked !== wanted.size) throw new Error(`Expected ${wanted.size} checklist items, matched ${ticked}`);
+  let index = -1;
+  let filled = 0;
+  updated = updated.replace(/(<textarea\b(?![^>]*data-evidence)[^>]*>)([\s\S]*?)(<\/textarea>)/g, (whole, open, value, close) => {
+    const note = notes[++index];
+    if (!note || value.trim()) return whole;
+    filled++;
+    return `${open}【依證據代填，待本人複核】${escape(note)}${close}`;
+  });
+  if (index !== 39) throw new Error(`Expected 40 notes, found ${index + 1}`);
+  console.log(`Ticked ${ticked} verified items and filled ${filled} blank notes`);
+}
 const originalCount = (original.match(/type="checkbox"/g) ?? []).length;
 const updatedCount = (updated.match(/type="checkbox"/g) ?? []).length;
 if (originalCount !== updatedCount || originalCount < 178) throw new Error(`Changed checkbox count ${originalCount}/${updatedCount}`);
 if (original === updated) {
   console.log(`Already current: ${file}, ${accepted}/84 ACs, ${updatedCount} preserved checkboxes`);
 } else {
-  const base = join(dirname(file), `${basename(file, extname(file))}_${reportDate}_更新前`);
-  let backup = base + ".html";
-  for (let index = 2; existsSync(backup) && readFileSync(backup, "utf8") !== original; index++) {
-    backup = `${base}_${index}.html`;
-  }
-  if (!existsSync(backup)) copyFileSync(file, backup, constants.COPYFILE_EXCL);
+  // Keep one rolling backup in the ignored reports folder, not beside the handbook.
+  mkdirSync("reports", { recursive: true });
+  const backup = resolve("reports/handbook-previous.html");
+  copyFileSync(file, backup);
   if (readFileSync(file, "utf8") !== original || readFileSync(backup, "utf8") !== original) {
     throw new Error("Checklist changed during update or backup verification failed");
   }

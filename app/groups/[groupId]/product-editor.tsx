@@ -1,4 +1,5 @@
 import { formatTwd, type Product } from "@/lib/group-buy-domain";
+import { ProductPhotoAssist } from "./product-photo-assist";
 import { useEffect, useRef, type Dispatch, type FormEvent, type SetStateAction } from "react";
 
 interface ProductListProps {
@@ -88,6 +89,16 @@ export function ProductEditor({
         <h2 className="text-xl font-bold">{productId ? "編輯商品" : "新增商品"}</h2>
         {productId && <button type="button" className="text-sm underline" onClick={resetProductForm}>取消編輯</button>}
       </div>
+      <ProductPhotoAssist
+        key={productId}
+        disabled={busy}
+        onApply={(suggestion) => {
+          setProductName(suggestion.name);
+          setProductDescription(suggestion.description);
+          const { price } = suggestion;
+          if (price !== null) setVariants((current) => current.map((item, index) => index === 0 ? { ...item, price: String(price) } : item));
+        }}
+      />
       <div>
         <label htmlFor="product-name">商品名稱 *</label>
         <input id="product-name" maxLength={100} required value={productName} onChange={(event) => setProductName(event.target.value)} />

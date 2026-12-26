@@ -41,6 +41,10 @@ export default defineConfig({
     env: {
       // Test credentials and all Firebase endpoints are isolated from production.
       GROUP_BUY_E2E: "1",
+      // Empty values override .env.local so tests never call paid AI services.
+      GEMINI_API_KEY: "",
+      GROQ_API_KEY: "",
+      GROQ_MODEL: "",
       NEXT_PUBLIC_GROUP_BUY_EMULATOR: "1",
       NEXT_PUBLIC_FIREBASE_API_KEY: "playwright-emulator-key",
       NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: "localhost",

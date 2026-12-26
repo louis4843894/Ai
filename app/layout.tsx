@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import { AuthProvider } from "@/components/auth-provider";
+import { SupportChat } from "@/components/support-chat";
 
 export const metadata: Metadata = {
   title: "團購好朋友",
@@ -12,6 +13,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="zh-Hant" className="h-full antialiased">
       <body className="min-h-full">
         <AuthProvider>{children}</AuthProvider>
+        <SupportChat />
       </body>
     </html>
   );

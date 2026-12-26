@@ -47,6 +47,17 @@ firebase deploy --only firestore:rules,firestore:indexes,storage --project ai-de
 
 版本庫內的 Firestore 規則只公開發布後的團購內容；團員聯絡資料與訂單只供該團長及持有高熵管理連結者讀取。Security Rules 是重要安全邊界；公開分享前仍應檢視規則並以獨立測試帳號／Firebase Emulator 驗證權限。
 
+## AI 功能
+
+| 功能 | 位置 | 伺服器端環境變數 |
+|---|---|---|
+| 照片辨識商品 | 草稿的「新增商品」，`/api/product-photo` | `GEMINI_API_KEY`，選填 `GEMINI_MODEL`（預設 `gemini-3.5-flash-lite`） |
+| AI 客服 | 每頁右下角，`/api/support` | `GROQ_API_KEY`、`GROQ_MODEL`（實測可用 `openai/gpt-oss-120b`） |
+
+金鑰寫在 `.env.local` 與 Vercel 環境變數，名稱不可加 `NEXT_PUBLIC_`，否則會公開。照片辨識需登入，照片只送交 Gemini 辨識，本站不儲存，結果由團長確認後才套用。客服不會取得訂單資料，並會遮蔽貼上的管理連結代碼。每個伺服器執行個體限制每人每分鐘 10 次，跨執行個體的總量請在供應商後台設定上限。未設定金鑰時顯示提示，其他功能照常運作。
+
+這兩項是 v1.1 的 84 條 AC 以外的新增功能，不影響 US-03 AC01 的圖片儲存判定。
+
 ## Vercel 部署
 
 正式網址為 <https://group-buy-steel.vercel.app>，專案 `group-buy` 以 CLI 部署，未連接 Git 自動部署。`vercel.json` 指定 Next.js 框架。Vercel 的 Production 環境設定 6 個 `NEXT_PUBLIC_FIREBASE_*` 公開值。此網址已列入 Firebase 授權網域。重新部署前需另獲授權，並使用已提交且通過 CI 的版本。
