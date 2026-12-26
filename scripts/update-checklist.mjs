@@ -67,8 +67,24 @@ if (evidence.size) throw new Error("Unknown manual fields would be lost. Review 
 
 const pending = rows.filter((row) => row[2] !== "PASS");
 const chapterCount = (original.match(/<section id="p(?!29")\d+"/g) ?? []).length + 1;
+// Plain-language overview. Story totals come from the matrix, status rows from section I of the report.
+const stories = [...readFileSync("docs/user-story-v1.1.md", "utf8").matchAll(/^## (US-\d{2})  (.+)$/gm)].map((match) => [match[1], match[2].trim()]);
+if (stories.length !== 13) throw new Error(`Expected 13 user stories, found ${stories.length}`);
+const progress = [...(report.split(/^## /m).find((part) => part.startsWith("I. ")) ?? "").matchAll(/^\| ([^|]+) \| ([^|]+) \| ([^|]+) \|\r?$/gm)].slice(1).map((match) => match.slice(1));
+if (!progress.length) throw new Error("Missing progress overview in section I");
+const inline = (value) => escape(value).replace(/`([^`]+)`/g, "<code>$1</code>");
+const overview = `<div id="progress-overview"><h2>目前完成了什麼</h2>
+<table><thead><tr><th>項目</th><th>狀態</th><th>白話說明</th></tr></thead><tbody>${progress.map((row) => `<tr>${row.map((cell) => `<td>${inline(cell)}</td>`).join("")}</tr>`).join("")}</tbody></table>
+<h2>13 個功能的完成度</h2>
+<p>以下是測試環境的驗收結果，正式網站的狀態請看上表。</p>
+<table><thead><tr><th>功能</th><th>通過</th><th>還缺</th></tr></thead><tbody>${stories.map(([id, title]) => {
+    const own = rows.filter((row) => row[1].startsWith(`${id} `));
+    const open = own.filter((row) => row[2] !== "PASS").map((row) => `${row[1].slice(6)} ${row[2]}`);
+    return `<tr><td>${id}　${escape(title)}</td><td>${own.length - open.length}/${own.length}</td><td>${escape(open.join("、") || "無")}</td></tr>`;
+  }).join("")}</tbody></table></div>`;
 const section = `<section id="p29" class="p29">
 <header><b>團購好朋友</b><span>${reportDate} 最新驗收</span></header><h1>本輪實作與驗收證據</h1>
+${overview}
 <p>功能分支 <code>copilot/acceptance-readiness-20261225</code>，版本 <a href="${repo}/commit/${commit}"><code>${commit}</code></a>。</p>
 <p><a href="${repo}">GitHub Repository</a> · <a href="${repo}/issues">Issues #1～#13</a> · <a href="${prUrl}">PR${pr ? ` #${pr}` : ""}</a> · <a href="${runUrl}">Actions${run ? ` #${run}` : ""}</a></p>
 <h2>實際測試成果</h2>

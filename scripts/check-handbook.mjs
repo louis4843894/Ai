@@ -94,6 +94,9 @@ try {
   if (await page.locator('#current-ac tbody tr:not(.filtered-out)').count() !== passCount) throw new Error("AC filter does not match the matrix");
   await page.locator("#check-query").fill("本輪實作與驗收證據");
   if (!await page.locator("#p29").isVisible() || await page.locator("#p01").isVisible()) throw new Error("Search filter failed");
+  const totals = await page.locator("#progress-overview table").nth(1).locator("tbody tr td:nth-child(2)").allTextContents();
+  const [done, all] = [0, 1].map((index) => totals.reduce((sum, text) => sum + Number(text.split("/")[index]), 0));
+  if (totals.length !== 13 || done !== passCount || all !== 84) throw new Error("Progress overview does not match the matrix");
   const downloadPromise = page.waitForEvent("download");
   await page.locator("#save").click();
   const downloaded = await downloadPromise;
