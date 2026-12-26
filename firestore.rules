@@ -5,7 +5,8 @@
 // users/{uid}: private {uid, displayName, email, createdAt, updatedAt}.
 // groups/{groupId}: organizer-only {ownerUid, name, description, deadline,
 //   pickupInfo, contactInfo, status, orderEta, progressMessage, createdAt,
-//   updatedAt, orderedAt?}. ownerUid/createdAt are immutable.
+//   updatedAt, orderedAt?, hidden?}. ownerUid/createdAt are immutable. hidden
+//   only affects the organizer's own list. Only drafts can be deleted.
 // groups/{groupId}/products/{productId}: {name, description, imageUrl,
 //   createdAt, updatedAt}; draft-only writes.
 // groups/{groupId}/products/{productId}/variants/{variantId}: {name, price,
@@ -13,13 +14,15 @@
 // groups/{groupId}/orders/{orderToken}: private {groupId, orderNumber, name,
 //   email, phone, note, searchName, status, version, createdAt, updatedAt}.
 //   orderToken is a 32-character random lowercase-hex bearer credential;
-//   orderNumber is not an access credential.
+//   orderNumber is an independent 128-bit random uppercase-hex display number.
 // groups/{groupId}/orders/{orderToken}/items/{productId_variantId}: immutable
 //   price/name snapshot {groupId, productId, productName, variantId,
 //   variantName, unitPrice, quantity, subtotal, createdAt}.
 // publicGroups/{groupId}: guest-visible, no UID/order data
 //   {name, description, deadline, pickupInfo, contactInfo, status, orderEta,
 //   progressMessage, updatedAt}.
+// orderNumberReservations/{orderNumber}: write-only unique-number reservation
+//   {groupId, orderToken, createdAt}; never readable by clients.
 //
 // Timestamps are Firestore timestamp values. Monetary values and quantities
 // are integers. Public group details and product/variant documents contain no
@@ -40,6 +43,10 @@ service cloud.firestore {
 
     function publicGroupPath(groupId) {
       return /databases/$(database)/documents/publicGroups/$(groupId);
+    }
+
+    function orderNumberReservationPath(orderNumber) {
+      return /databases/$(database)/documents/orderNumberReservations/$(orderNumber);
     }
 
     function ownsGroup(groupId) {
@@ -88,7 +95,7 @@ service cloud.firestore {
         && data.keys().hasOnly([
           'ownerUid', 'name', 'description', 'deadline', 'pickupInfo',
           'contactInfo', 'status', 'orderEta', 'progressMessage',
-          'createdAt', 'updatedAt', 'orderedAt'
+          'createdAt', 'updatedAt', 'orderedAt', 'hidden'
         ])
         && data.ownerUid == ownerUid
         && data.name is string && data.name.size() <= 100
@@ -101,7 +108,8 @@ service cloud.firestore {
         && data.progressMessage is string && data.progressMessage.size() <= 1000
         && data.createdAt is timestamp
         && data.updatedAt is timestamp
-        && (!('orderedAt' in data) || data.orderedAt is timestamp);
+        && (!('orderedAt' in data) || data.orderedAt is timestamp)
+        && (!('hidden' in data) || data.hidden is bool);
     }
 
     function validPublicGroup(data) {
@@ -142,13 +150,22 @@ service cloud.firestore {
         && group.progressMessage == publicGroup.progressMessage;
     }
 
+    // Uploaded photos are shrunk in the browser and stored with the product, so
+    // product ownership and draft rules also protect the image.
+    function validProductImage(url) {
+      return url is string && (
+        url == ''
+        || (url.size() <= 2048 && url.matches('^https://.*'))
+        || (url.size() <= 300000 && url.matches('^data:image/jpeg;base64,[A-Za-z0-9+/]+={0,2}$'))
+      );
+    }
+
     function validProduct(data) {
       return data.keys().hasAll(['name', 'description', 'imageUrl', 'createdAt', 'updatedAt'])
         && data.keys().hasOnly(['name', 'description', 'imageUrl', 'createdAt', 'updatedAt'])
         && data.name is string && data.name.size() > 0 && data.name.size() <= 100
         && data.description is string && data.description.size() <= 1000
-        && data.imageUrl is string && data.imageUrl.size() <= 2048
-        && (data.imageUrl == '' || data.imageUrl.matches('^https://.*'))
+        && validProductImage(data.imageUrl)
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
@@ -173,7 +190,7 @@ service cloud.firestore {
         ])
         && data.groupId == groupId
         && data.orderNumber is string
-        && data.orderNumber.matches('^GB-[A-F0-9]{8}$')
+        && data.orderNumber.matches('^GB-([A-F0-9]{8}|[A-F0-9]{32})$')
         && data.name is string && data.name.size() > 0 && data.name.size() <= 80
         && data.email is string && data.email.size() <= 254
         && validOptionalEmail(data.email)
@@ -220,6 +237,10 @@ service cloud.firestore {
       return validOrderToken(orderToken)
         && isRegistrationOpen(groupId)
         && validOrder(request.resource.data, groupId)
+        && request.resource.data.orderNumber.matches('^GB-[A-F0-9]{32}$')
+        && existsAfter(orderNumberReservationPath(request.resource.data.orderNumber))
+        && getAfter(orderNumberReservationPath(request.resource.data.orderNumber)).data.groupId == groupId
+        && getAfter(orderNumberReservationPath(request.resource.data.orderNumber)).data.orderToken == orderToken
         && request.resource.data.status == 'active'
         && request.resource.data.version == 1
         && request.resource.data.createdAt == request.time
@@ -263,6 +284,19 @@ service cloud.firestore {
         && request.resource.data.createdAt == request.time;
     }
 
+    match /orderNumberReservations/{orderNumber} {
+      allow create: if orderNumber.matches('^GB-[A-F0-9]{32}$')
+        && request.resource.data.keys().hasAll(['groupId', 'orderToken', 'createdAt'])
+        && request.resource.data.keys().hasOnly(['groupId', 'orderToken', 'createdAt'])
+        && request.resource.data.groupId is string
+        && validOrderToken(request.resource.data.orderToken)
+        && request.resource.data.createdAt == request.time
+        && isRegistrationOpen(request.resource.data.groupId)
+        && existsAfter(/databases/$(database)/documents/groups/$(request.resource.data.groupId)/orders/$(request.resource.data.orderToken))
+        && getAfter(/databases/$(database)/documents/groups/$(request.resource.data.groupId)/orders/$(request.resource.data.orderToken)).data.orderNumber == orderNumber;
+      allow read, update, delete: if false;
+    }
+
     // Private account profiles; email and display name are never publicly readable.
     match /users/{userId} {
       allow get, list: if signedIn() && request.auth.uid == userId;
@@ -288,6 +322,7 @@ service cloud.firestore {
       allow create: if signedIn()
         && validGroup(request.resource.data, request.auth.uid)
         && request.resource.data.status == 'draft'
+        && request.resource.data.deadline > request.time
         && request.resource.data.createdAt == request.time
         && request.resource.data.updatedAt == request.time;
       allow update: if ownsGroup(groupId)
@@ -299,6 +334,10 @@ service cloud.firestore {
           (
             resource.data.status == 'draft'
             && request.resource.data.status == 'draft'
+            && (
+              request.resource.data.deadline == resource.data.deadline
+              || request.resource.data.deadline > request.time
+            )
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
               'name', 'description', 'deadline', 'pickupInfo', 'contactInfo',
               'orderEta', 'progressMessage', 'updatedAt'
@@ -342,8 +381,15 @@ service cloud.firestore {
             ])
             && publicMirrorMatches(groupId)
           )
+          || (
+            resource.data.status in ['open', 'closed', 'ordered']
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['hidden', 'updatedAt'])
+          )
         );
-      allow delete: if false;
+      // Drafts have no public page or orders. Published groups can only be hidden.
+      allow delete: if signedIn()
+        && resource.data.ownerUid == request.auth.uid
+        && resource.data.status == 'draft';
 
       match /products/{productId} {
         allow get, list: if ownsGroup(groupId)
@@ -353,16 +399,19 @@ service cloud.firestore {
           );
         allow create: if ownsGroup(groupId)
           && get(groupPath(groupId)).data.status == 'draft'
+          && getAfter(groupPath(groupId)).data.updatedAt == request.time
           && validProduct(request.resource.data)
           && request.resource.data.createdAt == request.time
           && request.resource.data.updatedAt == request.time;
         allow update: if ownsGroup(groupId)
           && get(groupPath(groupId)).data.status == 'draft'
+          && getAfter(groupPath(groupId)).data.updatedAt == request.time
           && validProduct(request.resource.data)
           && request.resource.data.createdAt == resource.data.createdAt
           && request.resource.data.updatedAt == request.time;
         allow delete: if ownsGroup(groupId)
-          && get(groupPath(groupId)).data.status == 'draft';
+          && getAfter(groupPath(groupId)).data.status == 'draft'
+          && getAfter(groupPath(groupId)).data.updatedAt == request.time;
 
         match /variants/{variantId} {
           allow get, list: if ownsGroup(groupId)
@@ -372,17 +421,20 @@ service cloud.firestore {
             );
           allow create: if ownsGroup(groupId)
             && get(groupPath(groupId)).data.status == 'draft'
-            && exists(/databases/$(database)/documents/groups/$(groupId)/products/$(productId))
+            && getAfter(groupPath(groupId)).data.updatedAt == request.time
+            && existsAfter(/databases/$(database)/documents/groups/$(groupId)/products/$(productId))
             && validVariant(request.resource.data)
             && request.resource.data.createdAt == request.time
             && request.resource.data.updatedAt == request.time;
           allow update: if ownsGroup(groupId)
             && get(groupPath(groupId)).data.status == 'draft'
+            && getAfter(groupPath(groupId)).data.updatedAt == request.time
             && validVariant(request.resource.data)
             && request.resource.data.createdAt == resource.data.createdAt
             && request.resource.data.updatedAt == request.time;
           allow delete: if ownsGroup(groupId)
-            && get(groupPath(groupId)).data.status == 'draft';
+            && getAfter(groupPath(groupId)).data.status == 'draft'
+            && getAfter(groupPath(groupId)).data.updatedAt == request.time;
         }
       }
 
@@ -390,7 +442,7 @@ service cloud.firestore {
       // separate human-readable orderNumber is never an access credential.
       match /orders/{orderToken} {
         allow get: if validOrderToken(orderToken)
-          && resource.data.groupId == groupId;
+          && (resource == null || resource.data.groupId == groupId);
         allow list: if ownsGroup(groupId);
         allow create: if validNewOrder(groupId, orderToken);
         allow update: if validOrderUpdate(groupId, orderToken);
@@ -403,14 +455,13 @@ service cloud.firestore {
               && get(/databases/$(database)/documents/groups/$(groupId)/orders/$(orderToken)).data.groupId == groupId
             )
             || ownsGroup(groupId);
-          allow create: if validOrderItemWrite(
+          allow create, update: if validOrderItemWrite(
             groupId,
             orderToken,
             request.resource.data.productId,
             request.resource.data.variantId,
             itemId
           );
-          allow update: if false;
           allow delete: if validOrderToken(orderToken)
             && isRegistrationOpen(groupId)
             && existsAfter(/databases/$(database)/documents/groups/$(groupId)/orders/$(orderToken))

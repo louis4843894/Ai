@@ -1,0 +1,13 @@
+# Copy to .env.local and fill in the public Firebase Web App settings locally.
+# Keep the existing project. Never add private keys, tokens or service accounts.
+# The automated tests supply separate demo settings and emulator addresses.
+NEXT_PUBLIC_FIREBASE_PROJECT_ID=ai-deta-464d4
+NEXT_PUBLIC_FIREBASE_API_KEY=
+NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN=
+NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET=
+NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID=
+NEXT_PUBLIC_FIREBASE_APP_ID=
+# Optional server-only AI keys. Never add the NEXT_PUBLIC_ prefix to these names.
+GEMINI_API_KEY=
+GROQ_API_KEY=
+GROQ_MODEL=openai/gpt-oss-120b

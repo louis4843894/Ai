@@ -1,0 +1,41 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - run: npm ci
+      - run: npm run verify:capture -- verify:environment
+      - run: npm run verify:capture -- verify:agents
+      - run: npm run verify:capture -- verify:ac
+      - run: node scripts/generate-issue-drafts.mjs "${{ github.event.pull_request.head.sha || github.sha }}"
+      - run: npm audit --omit=dev
+      - run: npm run verify:capture -- lint
+      - run: npm run verify:capture -- typecheck
+      - run: npm run verify:capture -- test:unit
+      - run: npx playwright install --with-deps chromium
+      - run: npm run verify:capture -- verify:group-buy
+      - run: npm run verify:capture -- build
+      - run: npm run verify:capture -- verify:smoke
+      - run: npm run verify:delivery
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: verification-summaries
+          path: reports/*.json

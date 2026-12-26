@@ -1,0 +1,73 @@
+# 剩餘 AC 人工驗收紀錄
+
+以下程序保留原始需求與既有隔離測試的證據。正式環境的部署狀態、帳號及資料寫入需要使用者自行確認並授權。記錄時遮蔽帳號、管理網址、憑證與私人資料。
+
+## 正式 Firebase 現況
+
+2026-12-26 以唯讀方式查核 `ai-deta-464d4`，隨後經使用者同意部署 Firestore 規則（當天三次，最後一次加入商品圖片）與 Storage 規則（`ec66a5f`），未變更索引與文件資料。可用 `npm.cmd run verify:firebase-live` 重查標示 ★ 的項目。
+
+| 項目 | 實際狀態 | 影響 |
+|---|---|---|
+| Firestore 資料庫 | 只有命名資料庫 `group-buy`（Enterprise、`asia-east1`，2026-11-16 建立），沒有 `(default)` | Console 要切換到 `group-buy` 才看得到 |
+| 集合（資料表） | 查核當時 0 個，本人登入後已建立草稿 | 集合會在第一筆資料寫入時自動出現。自動測試的資料只寫入本機模擬器，結束即清除 |
+| ★ Google 登入 | 已由本人啟用 | 本人已登入成功，US-01 AC01 通過 |
+| ★ Email／密碼登入 | 已由本人啟用 | 可註冊與登入，正式環境待實測 |
+| ★ 授權網域 | 已含 `localhost` 與 `group-buy-steel.vercel.app` | 兩個網址都能開啟 Google 選帳號畫面。不要用 `127.0.0.1` |
+| ★ Firestore 規則 | 已部署版本庫目前的 `firestore.rules`，取回後逐字相同。2026-11-16 的舊版為 `11426f4` | 舊規則造成的送單阻擋已解除。2026-12-26 以測試帳號在正式網站走完發布、下單、改單、取消與結單 |
+| Storage 規則 | 已部署，取回後與 `ec66a5f` 逐字相同。先前為 `11426f4` | 網站已不使用 Storage |
+
+處理順序：
+
+1. 登入方式與授權網域已由本人設定完成。
+2. 規則已部署。若需回復，取 `11426f4` 的 `firestore.rules` 與 `storage.rules`，經核准後重新部署。
+3. 重跑 `npm.cmd run verify:firebase-live`，全部為 OK 後再登入。
+4. 登入後按「建立團購」，到 [group-buy 資料頁](https://console.firebase.google.com/project/ai-deta-464d4/firestore/databases/group-buy/data) 重新整理，應出現 `groups` 集合。
+
+## US-01 AC01 Google 登入
+
+2026-12-26 以全新 Chrome 瀏覽器在 http://localhost:3000 開啟「使用 Google 登入」，Firebase 回傳 auth/operation-not-allowed。公開 Auth 設定已包含 localhost，未列入 127.0.0.1。請到 [此專案的登入供應商設定](https://console.firebase.google.com/project/ai-deta-464d4/authentication/providers)，選 Google、啟用、填專案支援信箱並儲存，回到 localhost 重新操作。
+
+1. 在 Firebase Console 選取既有 `ai-deta-464d4` 專案，確認 Authentication 的 Google 登入方式已啟用，並確認使用中的網域已列入授權網域。設定參考 [Firebase Auth 說明](https://firebase.google.com/docs/auth/faq-and-troubleshooting)。
+2. 確認驗收版本使用正確的 Firebase Web App、Auth Domain 與 OAuth handler。現有入口使用 `signInWithPopup`；成功時由 Auth observer 更新首頁。首次登入可能建立 Firebase Authentication 使用者。另行儲存顯示名稱會寫入 Firestore 個人資料。由使用者知悉後自行操作。
+3. 從驗收網址開啟首頁，按「使用 Google 登入」，自行選擇 Google 帳號並完成授權。應出現「我的團購」與本人的團購清單。
+4. 重新整理、登出、直接開啟管理頁、重新登入。取消登入時應顯示提示且可重試；確認身份及資料隔離。
+
+## US-03 AC01 商品圖片
+
+原本的做法是把圖片上傳到 Firebase Storage。Storage 的權限規則要先查團購是不是本人的草稿，但它只能查預設資料庫，正式專案只有自訂名稱的 `group-buy`，因此正式環境的上傳會被擋下。 [Cloud Storage 官方文件](https://firebase.google.com/docs/storage/security/rules-conditions?hl=en#enhance_with_cloud_firestore)
+
+2026-12-26 使用者選擇「壓縮後存進 Firestore」，並同意在測試通過後部署規則。
+
+| 方案 | 結果 | 理由 |
+|---|---|---|
+| 壓縮後與商品存在同一筆 Firestore 資料 | 採用 | 權限、草稿鎖定、刪除都沿用商品規則，不需要新服務。圖片會縮小到 800 px 以內 |
+| 由後端檢查權限後存到其他服務 | 未採用 | 需要新服務、新金鑰與額外費用 |
+| 在預設資料庫同步一份權限資料 | 未採用 | 同步失敗時權限可能過期 |
+| 整體搬到預設資料庫 | 未採用 | 搬移成本與資料風險最高 |
+
+選圖時先檢查格式與 5 MB 上限，再於瀏覽器轉成 JPEG。每張圖存成文字後不超過 300,000 字元，低於 Firestore 單筆資料約 1 MB 的上限。規則只接受 JPEG 圖片內容或 HTTPS 網址。這條規則另以 Google 的規則測試服務試算七種輸入，結果都符合預期，過程沒有寫入資料。
+
+本人實測步驟：
+
+1. 登入正式網站，建立草稿並填完團購資料。
+2. 新增商品並上傳一張照片，儲存後重新整理，照片應該還在。
+3. 按「編輯」換一張照片，再試一次「移除圖片」。
+4. 發布後用無痕視窗打開分享連結，應看到商品照片。
+
+Storage 規則仍在正式專案上，但網站已不使用。
+
+### 本機後端原型
+
+這是未採用方案的實驗，保留供比較。執行 `npm.cmd run verify:image-service`。原型位於 `tests/prototypes/image-service.ts`，用 Request/Response 直接呼叫，合成圖片網址使用 .invalid。圖片由後端查詢命名資料庫後提供。四項測試驗證草稿所有權、公開讀取、格式和大小、替換衝突及上傳中發布後的清理。正式化另需 HTTPS 服務、正式身分驗證、IAM、流量限制以及處理跨服務提交結果不明或清理失敗的機制。原型只核對檔頭，並未完整解碼圖片。
+
+## US-10 AC01 精確伺服器截止
+
+原需求要求伺服器時間等於或晚於截止時間即停止收單。正式規則使用 `request.time < deadline`。實際下單交易已驗證截止前成功與截止後拒絕。只載入 Emulator 的測試路徑取用原規則的比較式，把同一次寫入的 `serverTimestamp()` 作為基準，先驗證與可信 `request.time` 相等，再驗證 ±1 毫秒、±1 秒與完全相等。原規則維持原樣，截止精確相等的證據來自這個獨立的運算測試。Domain 另驗台灣跨日、跨月、跨年與 UTC 轉換。Playwright 驗證頁面自動更新，裝置時鐘偏快時可能提早停用介面，Firestore Rules 仍負責真正的寫入判定。 [Rules 測試文件](https://firebase.google.com/docs/rules/unit-tests) · [Firestore Request API](https://firebase.google.com/docs/reference/rules/rules.firestore.Request#time)
+
+## 實際驗收填寫欄位
+
+| AC | 日期 | 環境 | 版本 | 操作步驟 | 預期結果 | 實際結果 | 證據（去識別） | 狀態 |
+|---|---|---|---|---|---|---|---|---|
+| US-01 AC01 | 2026-12-26 | 正式 Firebase 專案，截圖未含網址 | 待本人補填 | 使用 Google 登入 | 顯示「我的團購」與本人的團購 | 顯示「我的團購」與四個草稿 | 截圖由本人保存 | PASS |
+| US-03 AC01 | 2026-12-26 | Firebase Emulator | 本輪驗證提交 | 上傳、重整、換圖、移除、發布 | 圖片跟著商品保存，發布後訪客看得到 | 符合預期。正式網站也以測試帳號上傳成功 | `tests/e2e/product-image.spec.ts` | PASS |
+| US-10 AC01 | 2026-12-26 | Firebase Emulator | 本輪驗證提交 | 伺服器時間和截止比較，另驗實際下單 | 早於通過，相等或晚於拒絕 | 五個邊界均符合，比較式與交易分別執行 | `tests/rules/firestore.rules.test.ts`、`tests/integration/firestore.integration.test.ts` | PASS |
