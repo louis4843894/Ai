@@ -303,7 +303,8 @@ export default function Home() {
           <section className="panel mt-6 flex flex-wrap items-end gap-3">
             <div className="min-w-0 flex-1 basis-64">
               <label htmlFor="display-name">顯示名稱</label>
-              <input id="display-name" maxLength={50} value={displayName ?? user.displayName ?? ""} onChange={(event) => setDisplayName(event.target.value)} />
+              {/* Locked while registration still saves the name, which would otherwise merge with typed text. */}
+              <input id="display-name" maxLength={50} disabled={busy} value={displayName ?? user.displayName ?? ""} onChange={(event) => setDisplayName(event.target.value)} />
             </div>
             <button type="button" className="button-secondary" disabled={busy} onClick={saveProfile}>儲存顯示名稱</button>
           </section>

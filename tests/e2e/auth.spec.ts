@@ -29,7 +29,14 @@ test("US-01 AC02/AC06: logout clears private fields and revokes an open manageme
 });
 
 test("US-01 AC02/AC03: email registration, profile persistence, sign-out and login retry", async ({ page }) => {
+  // Hold the profile update: typing before it finishes used to merge both names.
+  let release = () => {};
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  await page.route("**/accounts:update?**", async (route) => { await held; await route.continue(); });
   const email = await registerOrganizer(page, "測試團長");
+  await expect(page.getByLabel("顯示名稱", { exact: true })).toBeDisabled();
+  release();
+  await expect(page.getByLabel("顯示名稱", { exact: true })).toHaveValue("測試團長");
   await page.getByLabel("顯示名稱", { exact: true }).fill("更新的測試團長");
   await page.getByRole("button", { name: "儲存顯示名稱" }).click();
   await expect(page.getByRole("status")).toHaveText("個人資料已儲存。");
