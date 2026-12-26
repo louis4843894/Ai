@@ -35,10 +35,10 @@
 
 | 剩餘 AC | 已取得證據與完成方式 |
 |---|---|
-| US-01 AC01 | NOT RUN。模擬器已實測 Google popup 成功、取消、斷線、重整、登出及重新登入。正式專案的 Google 與 Email／密碼登入皆未啟用。啟用後由本人在正式驗收網址用授權 Google 帳號登入，確認顯示「我的團購」。 |
+| US-01 AC01 | NOT RUN。模擬器已實測 Google popup 成功、取消、斷線、重整、登出及重新登入。正式專案的 Google 與 Email／密碼登入已啟用。請由本人在正式驗收網址用授權 Google 帳號登入，確認顯示「我的團購」。 |
 | US-03 AC01 | BLOCKED。實際上傳、讀回、替換與清理已在 Storage 和 Firestore Emulator 驗證，交界的 HTTP 傳輸網址在整合測試轉成 HTTPS 後寫入。已查證正式專案只有命名資料庫 `group-buy`，沒有官方跨服務查詢所需的預設資料庫。目前規則已部署，仍需決定相容架構並取得試寫許可。 |
 
-2026-12-26 經使用者同意，已將 `ec66a5f` 的 Firestore 與 Storage 規則部署至正式專案，並取回核對一致。正式登入尚未啟用，完整開團與下單尚未在正式環境實測。矩陣中的 PASS 來自隔離模擬器，不代表正式網站可用。唯讀查核結果與處理順序見 [正式 Firebase 現況](manual-acceptance.md#正式-firebase-現況)，可用 `npm.cmd run verify:firebase-live` 重查。
+2026-12-26 經使用者同意，已將 `ec66a5f` 的 Firestore 與 Storage 規則部署至正式專案，並取回核對一致。登入方式已啟用，完整登入、開團與下單尚未在正式環境實測。矩陣中的 PASS 來自隔離模擬器，不代表正式網站可用。唯讀查核結果與處理順序見 [正式 Firebase 現況](manual-acceptance.md#正式-firebase-現況)，可用 `npm.cmd run verify:firebase-live` 重查。
 
 US-10 AC01 的完整訂單流程在截止前通過、截止後拒絕。精確相等使用隔離的 Rules 測試路徑，以同次請求的服務端 timestamp 驗證原比較式。這兩種證據合併支持原 AC，固定既有團購文件的 deadline 並讓完整送單請求恰好同毫秒仍非本輪的測法。[人工操作、設定選項及限制](manual-acceptance.md)
 
@@ -108,7 +108,7 @@ US-10 AC01 的完整訂單流程在截止前通過、截止後拒絕。精確相
 | 使用者登入或操作 | 按 [Google 驗收](manual-acceptance.md#us-01-ac01-google-登入) 以自己的授權帳號操作，保存去識別畫面與版本。依 Demo 指南實際觸發 VS Code Agents／Skills，保留輸入及輸出。 |
 | 小組填寫 | 由實際參與者填姓名、分工、貢獻、觀摩及老師驗收。 |
 | 額外授權 | 必要的正式圖片試寫或架構變更。Firestore／Storage 規則已獲同意並部署。CLI 16 升級依紀錄為已授權，請本人在審查 PR 時確認。 |
-| 外部服務 | 授權網域已含 `localhost`。Google 與 Email／密碼登入需由本人在 Console 啟用。Storage 跨服務查詢不支援命名資料庫。 |
+| 外部服務 | 授權網域已含 `localhost`，需由本人加入 `group-buy-steel.vercel.app`。Storage 跨服務查詢不支援命名資料庫。 |
 | 人工審查 | 本人檢查 Draft PR #14 的最新 CI、風險與兩條缺口，再決定恢復審查或合併。 |
 | 依指示跳過 | 課堂同儕檢核。真人裁決及觀摩欄位保留給實際紀錄。 |
 
@@ -121,9 +121,9 @@ US-10 AC01 的完整訂單流程在截止前通過、截止後拒絕。精確相
 | 程式重構 R1～R4 | 已完成 | 大檔案已拆小，並核對前後行為 |
 | Firebase 資料庫 | 已完成 | `group-buy` 已建立，第一筆資料寫入後才會出現集合 |
 | Firebase 安全規則 | 已完成 | 2026-12-26 部署最新版，取回後核對一致 |
-| Firebase 登入方式 | 待本人操作 | Google 與 Email／密碼都要在 Firebase 後台啟用，目前無法登入正式網站 |
-| Vercel 公開網站 | 待本人操作 | 等待本人登入 Vercel 授權，尚未部署 |
+| Firebase 登入方式 | 已啟用，待本人驗收 | Google 與 Email／密碼都已開啟，需本人實際登入一次 |
+| Vercel 公開網站 | 已上線 | https://group-buy-steel.vercel.app 可開啟。Google 登入要先把網址加入 Firebase 授權網域 |
 | 正式圖片上傳 | 受阻 | 圖片規則不支援查詢自訂名稱的資料庫，需先決定替代做法 |
-| 正式環境開團與下單 | 尚未測試 | 啟用登入後才能走完整流程 |
+| 正式環境開團與下單 | 尚未測試 | 由本人登入後走一次開團、發布與下單 |
 | 分工、貢獻度與觀摩紀錄 | 待小組填寫 | 必須由實際參與者填寫 |
 | PR 審查與合併 | 待本人決定 | PR #14 維持草稿，尚未合併 |

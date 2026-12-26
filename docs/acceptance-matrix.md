@@ -224,7 +224,7 @@ GitHub Issue 已實際建立與更新，各 US 使用對應連結： [US-01 #1](
 
 | AC | 本輪結果 | 自動覆蓋 | 證據與未完成條件 |
 |---|---|---|---|
-| US-01 AC01 | NOT RUN | 部分 | Auth Emulator 的 Google popup 驗證取消、斷線仍為登出、成功導向我的團購、重整持久性、登出後拒絕及同帳號重新登入。唯讀查核確認正式專案的 Google provider 未啟用，需啟用後由本人驗收。 |
+| US-01 AC01 | NOT RUN | 部分 | Auth Emulator 的 Google popup 驗證取消、斷線仍為登出、成功導向我的團購、重整持久性、登出後拒絕及同帳號重新登入。正式專案的 Google provider 已啟用，待本人登入驗收。 |
 | US-01 AC02 | PASS | 完整 | auth.spec 實際登出後顯示登入表單。 |
 | US-01 AC03 | PASS | 完整 | auth.spec 未登入管理頁提供登入按鈕，Rules 拒絕訪客操作。 |
 | US-01 AC04 | PASS | 完整 | auth.spec 實際關閉 Auth Emulator Google popup，檢查錯誤提示與重試可用，再透過合成 Google 身分成功登入；另驗錯誤 Email 密碼登入。 |

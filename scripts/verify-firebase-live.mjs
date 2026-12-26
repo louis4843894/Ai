@@ -29,7 +29,10 @@ const identity = "https://identitytoolkit.googleapis.com/v1/accounts";
 const disabled = /OPERATION_NOT_ALLOWED|PASSWORD_LOGIN_DISABLED|CONFIGURATION_NOT_FOUND/;
 
 const config = await request("Auth config", "https://www.googleapis.com/identitytoolkit/v3/relyingparty/getProjectConfig");
-record(config.data.authorizedDomains?.includes("localhost") === true, "localhost authorized", `HTTP ${config.status}`);
+for (const domain of ["localhost", "group-buy-steel.vercel.app"]) {
+  const listed = config.data.authorizedDomains?.includes(domain) === true;
+  record(listed, `${domain} authorized`, listed ? "listed" : `not listed, HTTP ${config.status}`);
+}
 
 const google = await request("Google provider", `${identity}:createAuthUri`, { providerId: "google.com", continueUri: "http://localhost:3000" });
 const googleError = google.data.error?.message ?? "";
