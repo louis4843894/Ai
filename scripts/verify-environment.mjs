@@ -1,16 +1,19 @@
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { spawnSync } from "node:child_process";
 import { createServer } from "node:net";
+import { emulatorJava } from "./emulator-java.mjs";
 
 const require = createRequire(import.meta.url);
 const errors = [];
 const configuration = JSON.parse(readFileSync("firebase.json", "utf8"));
 
 console.log(`Node ${process.version}`);
-const java = spawnSync("java", ["-version"], { encoding: "utf8" });
-if (java.status !== 0) errors.push("Java cannot start");
-else console.log(java.stderr.trim());
+try {
+  const java = emulatorJava();
+  console.log(`Java ${java.version} (${java.source})`);
+} catch (error) {
+  errors.push(error.message);
+}
 
 try {
   const cli = JSON.parse(readFileSync("node_modules/firebase-tools/package.json", "utf8"));
