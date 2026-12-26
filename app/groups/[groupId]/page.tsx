@@ -274,8 +274,7 @@ function GroupManagementContent() {
 
   async function saveProductForm(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!user) return;
-    const id = productId || await createProductDocumentId(productName);
+    if (!user || busy) return;
     let uploadedImageUrl = "";
     let productSaved = false;
     let cleanupWarning = "";
@@ -283,7 +282,10 @@ function GroupManagementContent() {
     setError("");
     setMessage("");
     try {
-      if (imageFile) uploadedImageUrl = await uploadProductImage(groupId, id, imageFile);
+      if (imageFile) {
+        const id = productId || await createProductDocumentId(productName);
+        uploadedImageUrl = await uploadProductImage(groupId, id, imageFile);
+      }
       const nextImageUrl = uploadedImageUrl || productImageUrl;
       await saveProduct(groupId, user.uid, {
         ...(productId ? { id: productId } : {}),
@@ -429,7 +431,7 @@ function GroupManagementContent() {
               />
               <ProductEditor
                 busy={busy} productId={productId} productName={productName} productDescription={productDescription}
-                variants={variants} setProductName={setProductName} setProductDescription={setProductDescription}
+                  imageFile={imageFile} variants={variants} setProductName={setProductName} setProductDescription={setProductDescription}
                 setImageFile={setImageFile} setVariants={setVariants} resetProductForm={resetProductForm} saveProductForm={saveProductForm}
               />
             </>

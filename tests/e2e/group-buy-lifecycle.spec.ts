@@ -110,6 +110,10 @@ test("US-02–US-13: draft, CSV, publish, guest order, edit, export and close", 
       await page.getByRole("button", { name: "儲存商品" }).click();
       await expect(page.locator("p.notice-error[role=alert]")).toContainText(/5\s*MB/);
       await expect(page.getByLabel("商品名稱 *")).toHaveValue("紅茶");
+      await image.setInputFiles({ name: "empty.png", mimeType: "image/png", buffer: Buffer.alloc(0) });
+      await page.getByRole("button", { name: "儲存商品" }).click();
+      await expect(page.locator("p.notice-error[role=alert]")).toContainText("圖片檔案不可為空白");
+      await expect(page.getByRole("heading", { name: "紅茶", exact: true })).toHaveCount(0);
       const storageUrl = /^http:\/\/127\.0\.0\.1:9199\/v0\/b\/demo-group-buy\.appspot\.com\/o/;
       // The upload and cleanup use the actual Storage Emulator. Only the metadata read is forced to fail.
       await page.route(storageUrl, (route) => route.request().method() === "GET" ? route.fulfill({
@@ -131,10 +135,29 @@ test("US-02–US-13: draft, CSV, publish, guest order, edit, export and close", 
       } finally {
         await page.unroute(storageUrl);
       }
+      // A successful emulator upload returns HTTP. Firestore rejects this URL and the temporary file is removed.
+      await image.setInputFiles({ name: "fixture.png", mimeType: "image/png", buffer: fixturePng });
+      const [metadata, removed] = await Promise.all([
+        page.waitForResponse((response) => storageUrl.test(response.url()) && response.request().method() === "GET"),
+        page.waitForResponse((response) => storageUrl.test(response.url()) && response.request().method() === "DELETE"),
+        page.getByRole("button", { name: "儲存商品" }).click(),
+      ]);
+      expect(metadata.ok()).toBe(true);
+      expect(removed.ok()).toBe(true);
+      expect(new URL(removed.url()).pathname).toBe(new URL(metadata.url()).pathname);
+      await expect(page.locator("p.notice-error[role=alert]")).toBeVisible();
+      await expect(page.getByLabel("商品名稱 *")).toHaveValue("紅茶");
+      await expect(page.getByRole("heading", { name: "紅茶", exact: true })).toHaveCount(0);
       await image.setInputFiles([]);
       await page.getByRole("button", { name: "儲存商品" }).click();
       await expect(page.getByRole("heading", { name: "紅茶", exact: true })).toBeVisible();
       await page.getByRole("button", { name: "編輯", exact: true }).click();
+      await image.setInputFiles({ name: "cancelled.png", mimeType: "image/png", buffer: fixturePng });
+      await expect(image).toHaveValue(/cancelled\.png$/);
+      await page.getByRole("button", { name: "取消編輯" }).click();
+      await expect(image).toHaveValue("");
+      await page.getByRole("button", { name: "編輯", exact: true }).click();
+      await expect(image).toHaveValue("");
       await page.getByLabel("售價（元）").fill("90");
       await page.getByRole("button", { name: "儲存商品" }).click();
       await expect(page.getByText("商品已儲存。", { exact: true })).toBeVisible();

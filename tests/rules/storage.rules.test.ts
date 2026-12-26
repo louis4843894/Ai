@@ -48,16 +48,22 @@ it("US-03 AC05/AC06: only the owner can upload and read draft images; published 
     expect(await getMetadata(ownerRef)).toMatchObject({ contentType: "image/png", size: png.length });
     await assertFails(getDownloadURL(otherRef));
     await assertFails(getDownloadURL(guestRef));
+    await assertFails(uploadBytes(guestRef, png, metadata));
     await assertFails(uploadBytes(otherRef, png, metadata));
     await assertFails(deleteObject(otherRef));
     await assertFails(uploadBytes(ownerRef, png, { contentType: "text/plain" }));
+    await assertFails(uploadBytes(ownerRef, new Uint8Array(0), metadata));
+    await assertFails(uploadBytes(ownerRef, new Uint8Array(5 * 1024 * 1024 + 1), metadata));
     expect(await getMetadata(ownerRef)).toMatchObject({ contentType: "image/png", size: png.length });
 
     const publish = writeBatch(fixtureDb);
     publish.update(group, { status: "open" });
     publish.set(publicGroup, { status: "open" });
     await publish.commit();
-    await assertSucceeds(getDownloadURL(guestRef));
+    const publicUrl = await assertSucceeds(getDownloadURL(guestRef));
+    const download = await fetch(publicUrl);
+    expect(download.ok).toBe(true);
+    expect(new Uint8Array(await download.arrayBuffer())).toEqual(png);
     await assertFails(uploadBytes(ownerRef, png, metadata));
     await assertFails(deleteObject(ownerRef));
   } finally {

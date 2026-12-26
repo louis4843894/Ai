@@ -33,6 +33,7 @@ export async function uploadProductImage(
 ): Promise<string> {
   const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
   if (!allowedTypes.includes(file.type)) throw new Error("圖片僅支援 JPEG、PNG 或 WebP。");
+  if (file.size === 0) throw new Error("圖片檔案不可為空白。");
   if (file.size > 5 * 1024 * 1024) throw new Error("圖片大小不可超過 5 MB。");
   const objectRef = ref(
     requireStorage(),

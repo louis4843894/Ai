@@ -1,5 +1,5 @@
 import { formatTwd, type Product } from "@/lib/group-buy-domain";
-import type { ChangeEvent, Dispatch, FormEvent, SetStateAction } from "react";
+import { useEffect, useRef, type Dispatch, type FormEvent, type SetStateAction } from "react";
 
 interface ProductListProps {
   products: Product[];
@@ -63,6 +63,7 @@ interface ProductEditorProps {
   productId: string;
   productName: string;
   productDescription: string;
+  imageFile: File | null;
   variants: ProductFormVariant[];
   setProductName: (value: string) => void;
   setProductDescription: (value: string) => void;
@@ -73,9 +74,14 @@ interface ProductEditorProps {
 }
 
 export function ProductEditor({
-  busy, productId, productName, productDescription, variants, setProductName, setProductDescription, setImageFile,
+  busy, productId, productName, productDescription, imageFile, variants, setProductName, setProductDescription, setImageFile,
   setVariants, resetProductForm, saveProductForm,
 }: ProductEditorProps) {
+  const imageInput = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (!imageFile && imageInput.current) imageInput.current.value = "";
+  }, [imageFile]);
+
   return (
     <form className="panel space-y-4" onSubmit={saveProductForm}>
       <div className="flex items-center justify-between gap-3">
@@ -92,7 +98,7 @@ export function ProductEditor({
       </div>
       <div>
         <label htmlFor="product-image-file">或上傳圖片（JPEG／PNG／WebP，5 MB 以內）</label>
-        <input id="product-image-file" type="file" accept="image/jpeg,image/png,image/webp" onChange={(event: ChangeEvent<HTMLInputElement>) => setImageFile(event.target.files?.[0] ?? null)} />
+        <input ref={imageInput} id="product-image-file" type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={(event) => setImageFile(event.target.files?.[0] ?? null)} />
       </div>
       <div className="space-y-3">
         <div className="flex items-center justify-between gap-3">
