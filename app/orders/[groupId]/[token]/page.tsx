@@ -1,5 +1,6 @@
 "use client";
 
+import { userMessage } from "@/lib/user-message";
 import { FormEvent, Suspense, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -68,7 +69,7 @@ function MemberOrderContent() {
         quantity: item.quantity,
       })));
     }).catch((loadError: unknown) => {
-      if (active) setError(loadError instanceof Error ? loadError.message : "無法載入訂單。");
+      if (active) setError(userMessage(loadError, "無法載入訂單。"));
     });
     const timer = window.setInterval(() => setNow(Date.now()), 15_000);
     return () => {
@@ -124,7 +125,7 @@ function MemberOrderContent() {
       setEditing(false);
       setMessage("訂單已更新，金額依商品資料重新計算。");
     } catch (saveError) {
-      setError(saveError instanceof Error ? saveError.message : "訂單更新失敗。");
+      setError(userMessage(saveError, "訂單更新失敗。"));
     } finally {
       setBusy(false);
     }
@@ -141,7 +142,7 @@ function MemberOrderContent() {
       setEditing(false);
       setMessage("訂單已取消。");
     } catch (cancelError) {
-      setError(cancelError instanceof Error ? cancelError.message : "取消訂單失敗。");
+      setError(userMessage(cancelError, "取消訂單失敗。"));
     } finally {
       setBusy(false);
     }

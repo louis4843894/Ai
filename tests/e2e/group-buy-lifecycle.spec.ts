@@ -126,7 +126,7 @@ test("US-02–US-13: draft, CSV, publish, guest order, edit, export and close", 
         const cleanup = page.waitForResponse((response) => storageUrl.test(response.url()) && response.request().method() === "DELETE");
         await page.getByRole("button", { name: "儲存商品" }).click();
         expect((await cleanup).ok()).toBe(true);
-        await expect(page.locator("p.notice-error[role=alert]")).toContainText("storage/unauthorized");
+        await expect(page.locator("p.notice-error[role=alert]")).toHaveText("無法存取圖片，請確認登入狀態及草稿權限。");
         await expect(page.getByLabel("商品名稱 *")).toHaveValue("紅茶");
         await expect(page.getByLabel("商品說明", { exact: true })).toHaveValue("隔離圖片測試商品說明");
         await expect(page.getByLabel("規格名稱")).toHaveValue("大杯");

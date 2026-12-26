@@ -1,5 +1,6 @@
 "use client";
 
+import { userMessage } from "@/lib/user-message";
 import { ChangeEvent, FormEvent, Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
@@ -70,9 +71,10 @@ function fetchGroupManagementData(groupId: string, ownerUid: string) {
 }
 
 export default function GroupManagementPage() {
+  const { user } = useAuth();
   return (
     <Suspense fallback={<main className="page-shell"><p className="notice">載入團購管理頁面…</p></main>}>
-      <GroupManagementContent />
+      <GroupManagementContent key={user?.uid ?? "signed-out"} />
     </Suspense>
   );
 }
@@ -129,7 +131,7 @@ function GroupManagementContent() {
     fetchGroupManagementData(groupId, user.uid).then((loaded) => {
       if (active) applyGroupData(loaded);
     }).catch((loadError: unknown) => {
-      if (active) setError(loadError instanceof Error ? loadError.message : "讀取團購資料失敗。");
+      if (active) setError(userMessage(loadError, "讀取團購資料失敗。"));
     });
     return () => {
       active = false;
@@ -166,7 +168,7 @@ function GroupManagementContent() {
       return true;
     } catch (actionError) {
       setMessage("");
-      setError(actionError instanceof Error ? actionError.message : "操作失敗，請稍後重試。");
+      setError(userMessage(actionError, "操作失敗，請稍後重試。"));
       return false;
     } finally {
       setBusy(false);
@@ -321,7 +323,7 @@ function GroupManagementContent() {
       }
       setError(productSaved
         ? "商品已儲存，但重新載入失敗；請重新整理頁面確認。"
-        : saveError instanceof Error ? saveError.message : "商品儲存失敗。");
+        : userMessage(saveError, "商品儲存失敗。"));
     } finally {
       setBusy(false);
     }
@@ -379,10 +381,10 @@ function GroupManagementContent() {
     downloadCsv(`團購訂單明細-${groupId}.csv`, rows);
   }
 
-  if (loading || !group) {
+  if (loading || !user || !group || group.ownerUid !== user.uid || group.id !== groupId) {
     return (
       <main className="mx-auto max-w-4xl px-4 py-10">
-        {error ? <p role="alert" className="notice-error">{error}</p> : <p>載入團購資料中…</p>}
+        {error ? <p role="alert" className="notice-error">{error}</p> : <p>{!loading && !user ? "請先登入再管理團購。" : "載入團購資料中…"}</p>}
         {!loading && !user && <button className="button-primary mt-4" onClick={() => router.push("/")}>前往登入</button>}
       </main>
     );

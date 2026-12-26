@@ -7,7 +7,7 @@ const useEmulators = process.env.NEXT_PUBLIC_GROUP_BUY_EMULATOR === "1";
 
 // Browser SDK warning logs may include request document paths containing bearer IDs.
 // Keep SDK errors and application exception handling active; emulator diagnostics remain available.
-if (!useEmulators) setLogLevel("error");
+setLogLevel("error");
 
 const firebaseConfig = {
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,

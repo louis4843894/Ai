@@ -1,5 +1,6 @@
 "use client";
 
+import { userMessage } from "@/lib/user-message";
 import { FormEvent, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -68,7 +69,7 @@ function PublicGroupContent() {
         ));
       })
       .catch((loadError: unknown) => {
-        if (active) setError(loadError instanceof Error ? loadError.message : "無法載入團購內容。");
+        if (active) setError(userMessage(loadError, "無法載入團購內容。"));
       });
     const timer = window.setInterval(() => setNow(Date.now()), 15_000);
     return () => {
@@ -107,7 +108,7 @@ function PublicGroupContent() {
       setError("");
       setMessage(`${product.name} 已加入選購清單。`);
     } catch (cartError) {
-      setError(cartError instanceof Error ? cartError.message : "無法加入商品。");
+      setError(userMessage(cartError, "無法加入商品。"));
     }
   }
 
@@ -163,7 +164,7 @@ function PublicGroupContent() {
       setManageUrl(`/orders/${groupId}/${token}`);
       setMessage("訂單已成功送出，請保存專屬管理連結。");
     } catch (submitError) {
-      setError(submitError instanceof Error ? submitError.message : "訂單送出失敗，請保留資料後重試。");
+      setError(userMessage(submitError, "訂單送出失敗，請保留資料後重試。"));
     } finally {
       setBusy(false);
     }

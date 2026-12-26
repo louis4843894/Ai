@@ -2,6 +2,32 @@ import { expect, test } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import { registerOrganizer, testPassword } from "./organizer-fixture";
 
+test("US-01 AC02/AC06: logout clears private fields and revokes an open management tab on account change", async ({ page, context }) => {
+  await registerOrganizer(page, "第一位團長");
+  await page.getByRole("button", { name: "＋ 建立團購" }).click();
+  const draft = page.getByLabel("團購名稱 *", { exact: true });
+  await draft.fill("未儲存的私人草稿");
+  const home = await context.newPage();
+  await home.goto("/");
+  await expect(home.getByRole("heading", { name: "未命名團購草稿" })).toBeVisible();
+  await home.getByLabel("顯示名稱", { exact: true }).fill("僅限本人查看");
+  await home.getByRole("button", { name: "登出" }).click();
+  await expect(home.getByRole("heading", { name: "登入團購好朋友" })).toBeVisible();
+  await expect.soft(home.getByLabel("顯示名稱（註冊時使用）")).toHaveValue("", { timeout: 3000 });
+  await expect(page.getByRole("button", { name: "前往登入" })).toBeVisible();
+  await expect(draft).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "儲存資料" })).toHaveCount(0);
+  await registerOrganizer(home, "第二位團長");
+  await expect(home.getByRole("heading", { name: "還沒有團購" })).toBeVisible();
+  await expect(page.locator("p.notice-error[role=alert]")).toBeVisible();
+  await expect(draft).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "團員訂單" })).toHaveCount(0);
+  await home.getByRole("button", { name: "登出" }).click();
+  await expect(home.getByLabel("電子郵件")).toHaveValue("");
+  await expect(home.getByLabel("密碼", { exact: true })).toHaveValue("");
+  await expect(home.getByLabel("顯示名稱（註冊時使用）")).toHaveValue("");
+});
+
 test("US-01 AC02/AC03: email registration, profile persistence, sign-out and login retry", async ({ page }) => {
   const email = await registerOrganizer(page, "測試團長");
   await page.getByLabel("顯示名稱", { exact: true }).fill("更新的測試團長");
@@ -15,7 +41,7 @@ test("US-01 AC02/AC03: email registration, profile persistence, sign-out and log
   await page.getByLabel("電子郵件").fill(email);
   await page.getByLabel("密碼", { exact: true }).fill("wrong-emulator-password");
   await page.getByRole("button", { name: "Email／密碼登入" }).click();
-  await expect(page.getByRole("alert").filter({ hasText: "auth/wrong-password" })).toBeVisible();
+  await expect(page.locator("p[role=alert]")).toHaveText("電子郵件或密碼不正確，請重新輸入。");
   await expect(page.getByRole("heading", { name: "登入團購好朋友" })).toBeVisible();
   await page.getByLabel("密碼", { exact: true }).fill(testPassword);
   await page.getByRole("button", { name: "Email／密碼登入" }).click();
@@ -26,7 +52,7 @@ test("US-01 AC02/AC03: email registration, profile persistence, sign-out and log
   await page.getByLabel("電子郵件").fill(email);
   await page.getByLabel("密碼", { exact: true }).fill(testPassword);
   await page.getByRole("button", { name: "註冊新帳號" }).click();
-  await expect(page.getByRole("alert").filter({ hasText: "email-already-in-use" })).toBeVisible();
+  await expect(page.locator("p[role=alert]")).toHaveText("這個電子郵件已註冊，請改用登入。");
 });
 
 test("US-01 AC01/AC04: Google emulator popup cancellation, session persistence and re-login", async ({ page }) => {
@@ -36,7 +62,7 @@ test("US-01 AC01/AC04: Google emulator popup cancellation, session persistence a
   const [cancelled] = await Promise.all([page.waitForEvent("popup"), google.click()]);
   await cancelled.waitForURL(/127\.0\.0\.1:9099/);
   await cancelled.close();
-  await expect(page.getByRole("alert").filter({ hasText: "auth/popup-closed-by-user" })).toBeVisible();
+  await expect(page.locator("p[role=alert]")).toHaveText("已取消 Google 登入，可以再試一次。");
   await expect(google).toBeEnabled();
 
   const email = `google-${randomUUID()}@example.test`;
@@ -73,7 +99,7 @@ test("US-01 AC01/AC04: Google session stays signed out after a failed local cred
   const attempted = page.waitForEvent("requestfailed", (request) => exchange.test(request.url()));
   await popup.locator("#sign-in").click();
   await attempted;
-  await expect(page.getByRole("alert").filter({ hasText: "auth/network-request-failed" })).toBeVisible();
+  await expect(page.locator("p[role=alert]")).toHaveText("連線失敗，請確認網路後再試。");
   await expect(google).toBeEnabled();
   await page.goto("/groups/signed-out-test-group");
   await expect(page.getByRole("button", { name: "前往登入" })).toBeVisible();

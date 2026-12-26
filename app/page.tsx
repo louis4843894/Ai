@@ -1,5 +1,6 @@
 "use client";
 
+import { userMessage } from "@/lib/user-message";
 import { FormEvent, useEffect, useState } from "react";
 import {
   GoogleAuthProvider,
@@ -42,6 +43,18 @@ export default function Home() {
   const [groups, setGroups] = useState<Group[]>([]);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+  const [sessionUid, setSessionUid] = useState(user?.uid);
+
+  // Firebase can switch accounts in another tab. Reset before rendering the
+  // new session so even a slow or failed list request cannot reveal old data.
+  if (sessionUid !== user?.uid) {
+    setSessionUid(user?.uid);
+    setEmail("");
+    setPassword("");
+    setDisplayName(null);
+    setGroups([]);
+    setMessage("");
+  }
 
   useEffect(() => {
     if (!user || !db) return;
@@ -51,7 +64,7 @@ export default function Home() {
         if (active) setGroups(ownedGroups);
       })
       .catch((error: unknown) => {
-        if (active) setMessage(error instanceof Error ? error.message : "讀取團購失敗。");
+        if (active) setMessage(userMessage(error, "讀取團購失敗。"));
       });
     return () => {
       active = false;
@@ -77,7 +90,7 @@ export default function Home() {
       }, { merge: true });
       setMessage("個人資料已儲存。");
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "個人資料儲存失敗。");
+      setMessage(userMessage(error, "個人資料儲存失敗。"));
     } finally {
       setBusy(false);
     }
@@ -101,7 +114,7 @@ export default function Home() {
         updatedAt: serverTimestamp(),
       });
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "註冊失敗。");
+      setMessage(userMessage(error, "註冊失敗。"));
     } finally {
       setBusy(false);
     }
@@ -114,7 +127,7 @@ export default function Home() {
     try {
       await signInWithEmailAndPassword(auth, normalizeEmail(email), password);
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "登入失敗。");
+      setMessage(userMessage(error, "登入失敗。"));
     } finally {
       setBusy(false);
     }
@@ -127,7 +140,7 @@ export default function Home() {
     try {
       await signInWithPopup(auth, new GoogleAuthProvider());
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Google 登入失敗。");
+      setMessage(userMessage(error, "Google 登入失敗。"));
     } finally {
       setBusy(false);
     }
@@ -141,7 +154,7 @@ export default function Home() {
       const groupId = await createDraftGroup(user.uid);
       router.push(`/groups/${groupId}`);
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "建立草稿失敗。");
+      setMessage(userMessage(error, "建立草稿失敗。"));
     } finally {
       setBusy(false);
     }
@@ -158,7 +171,7 @@ export default function Home() {
           <p className="eyebrow">Firebase 尚未完成設定</p>
           <h1 className="mt-3 text-2xl font-bold">請設定 Firebase Web App</h1>
           <p className="mt-3 leading-7 text-slate-600">
-            複製 <code>.env.local.example</code> 為 <code>.env.local</code>，並填入 Firebase Web SDK 設定。
+            複製 <code>docs/firebase-web.example</code> 為 <code>.env.local</code>，並填入 Firebase Web SDK 設定。
           </p>
         </section>
       </main>
@@ -179,7 +192,7 @@ export default function Home() {
             <button type="button" className="button-secondary" disabled={busy} onClick={saveProfile}>
               儲存顯示名稱
             </button>
-            <button type="button" className="button-secondary" onClick={() => auth && signOut(auth)}>
+            <button type="button" className="button-secondary" disabled={busy} onClick={() => auth && signOut(auth).catch(() => setMessage("登出失敗，請再試一次。"))}>
               登出
             </button>
           </div>
