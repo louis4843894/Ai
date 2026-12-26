@@ -28,7 +28,7 @@
 |---|---|---|---|---|
 | 名稱及規格 | `isValidProductLabel`、`areProductVariantsValid` | `isValidProductLabel` | 同手動 | trim 後非空白；共用 |
 | 重複規格 | `productLabelKey`（在共用檢查中） | `productLabelKey`，同商品分組 | 同手動 | trim 後不區分大小寫；共用 |
-| 價格 | `isValidPrice`（在共用檢查中） | 十進位字串格式之後 `isValidPrice` | 同手動 | 非負安全整數；共用數值規則，保留 CSV 字串轉型與列號 |
+| 價格 | `isValidPrice`（在共用檢查中） | 十進位字串格式之後 `isValidPrice` | 同手動 | 重構時為非負安全整數，2026-12-27 起為 0 到 9,999,999；共用數值規則，保留 CSV 字串轉型與列號 |
 | 權限、狀態與衝突 | Transaction 與原始查詢 | 預覽及列錯誤 | Transaction、原子性和衝突檢查 | 原責任邊界保持 |
 
 ### 前後實際檢查
@@ -70,7 +70,7 @@
 
 | 檢查面向 | CSV 解析 `parseProductCsv` | 手動商品 `saveProduct` | 批次寫入 `importDraftProducts` | 結論 |
 |---|---|---|---|---|
-| 名稱 | trim；空白名稱列出 row／field／reason；相同字串商品合併 | trim；拒絕空白；商品名稱以不區分大小寫方式檢查衝突 | trim；拒絕空白與本批重複名稱；與既有商品不區分大小寫檢查衝突 | 輸入格式不同屬刻意差異；CSV 預覽未先檢出大小寫不同的同名商品，可能延後到確認階段才報衝突，待需求確認。 |
+| 名稱 | trim；空白名稱列出 row／field／reason；相同字串商品合併 | trim；拒絕空白；商品名稱以不區分大小寫方式檢查衝突 | trim；拒絕空白與本批重複名稱；與既有商品不區分大小寫檢查衝突 | 輸入格式不同屬刻意差異；CSV 預覽未先檢出大小寫不同的同名商品，可能延後到確認階段才報衝突。2026-12-27 已改為預覽時就合併。 |
 | 規格名稱 | trim；同商品內不區分大小寫檢查重複 | trim；不區分大小寫檢查重複 | trim；不區分大小寫檢查本批重複 | 規則大致一致，但沒有對三條真實資料路徑做本輪整合對照。 |
 | 售價 | 只接受非負十進位數字字串及 JavaScript safe integer；`0`、前導零可用 | 接收 number；要求 `Number.isSafeInteger` 且 `>= 0` | 接收 number；要求 `Number.isSafeInteger` 且 `>= 0` | 數值規則一致，文字表示因 CSV 格式而不同。`isValidPrice` 尚未被三路共用。 |
 | 錯誤與寫入 | 回傳預覽錯誤；解析階段不寫入 | 以錯誤中止表單保存；確認團購 owner／draft 後 transaction 寫入 | 先檢查資料與既有名稱，再在 transaction 重查 owner／draft 並原子寫入 | 權限、狀態、衝突、交易與原子性不能併入純價格 helper。 |

@@ -328,6 +328,23 @@ describe("Firestore order integration", () => {
     });
   });
 
+  it("US-07 AC02: checks order items against the published price list instead of the product documents", async () => {
+    const guestDb = testEnvironment.unauthenticatedContext().firestore();
+    const token = crypto.randomUUID().replaceAll("-", "");
+    const publishedAs = (priceList: unknown) => testEnvironment.withSecurityRulesDisabled(async (context) => {
+      await updateDoc(doc(context.firestore(), "publicGroups", groupId), { priceList });
+    });
+    const tea = (name: string, variantName: string, price: number) => ({ tea: { name, variants: { large: { name: variantName, price } } } });
+    for (const priceList of [{}, { tea: { name: "紅茶", variants: {} } }, tea("綠茶", "大杯", 80), tea("紅茶", "小杯", 80), tea("紅茶", "大杯", 81)]) {
+      await publishedAs(priceList);
+      await assertFails(orderBatch(guestDb, token).commit());
+    }
+    await publishedAs(tea("紅茶", "大杯", -80));
+    await assertFails(orderBatch(guestDb, token, token, { unitPrice: -80, quantity: 2, subtotal: -160 }).commit());
+    await publishedAs(tea("紅茶", "大杯", 90));
+    await assertSucceeds(orderBatch(guestDb, token, token, { unitPrice: 90, quantity: 2, subtotal: 180 }).commit());
+  });
+
   it("US-08 AC04/AC05/AC07: rejects a stale update and preserves cancelled order snapshots", async () => {
     const guestDb = testEnvironment.unauthenticatedContext().firestore();
     const token = crypto.randomUUID().replaceAll("-", "");

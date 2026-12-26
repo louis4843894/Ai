@@ -1,5 +1,5 @@
 import { collection, doc, getDoc, getDocs, runTransaction, serverTimestamp } from "firebase/firestore";
-import { areProductVariantsValid, isValidProductLabel, productLabelKey, type Product } from "@/lib/group-buy-domain";
+import { areProductVariantsValid, isValidProductLabel, priceRange, productLabelKey, type PriceList, type Product } from "@/lib/group-buy-domain";
 import type { CsvImportProduct } from "@/lib/csv-import";
 import { parseProduct, parseVariant, pipelineDocuments, requireDb, requiredString, timestampValue } from "./firestore";
 
@@ -19,6 +19,16 @@ export async function createProductDocumentId(name: string): Promise<string> {
   return [...new Uint8Array(bytes)].map((value) => value.toString(16).padStart(2, "0")).join("");
 }
 
+/**
+ * A renamed product keeps its ID, so the ID for a new name can already be taken.
+ * The next ID is still predictable: two tabs adding the same name must collide.
+ */
+async function createFreeProductId(name: string, takenIds: ReadonlySet<string>): Promise<string> {
+  let id = await createProductDocumentId(name);
+  while (takenIds.has(id)) id = await createProductDocumentId(id);
+  return id;
+}
+
 export async function saveProduct(
   groupId: string,
   ownerUid: string,
@@ -29,20 +39,19 @@ export async function saveProduct(
   if (!isValidProductLabel(name)) throw new Error("請填寫商品名稱。");
   if (input.variants.length === 0) throw new Error("每項商品至少需要一個規格。");
   if (!areProductVariantsValid(input.variants)) {
-    throw new Error("規格名稱不可空白或重複，價格須為大於或等於零的整數。");
+    throw new Error(`規格名稱不可空白或重複，價格須為 ${priceRange}。`);
   }
 
   const groupRef = doc(firestore, "groups", groupId);
   const productCollection = collection(firestore, "groups", groupId, "products");
-  const productRef = input.id
-    ? doc(productCollection, input.id)
-    : doc(productCollection, await createProductDocumentId(name));
   const existingProducts = await getDocs(productCollection);
   const duplicate = existingProducts.docs.find((snapshot) =>
-    snapshot.id !== productRef.id &&
+    snapshot.id !== input.id &&
     requiredString(snapshot.data(), "name").trim().toLowerCase() === name.toLowerCase(),
   );
   if (duplicate) throw new Error("商品名稱已存在，請使用其他名稱。");
+  const takenIds = new Set(existingProducts.docs.map((snapshot) => snapshot.id));
+  const productRef = doc(productCollection, input.id ?? await createFreeProductId(name, takenIds));
 
   const existingVariantSnapshots = await getDocs(collection(productRef, "variants"));
   const currentVariantIds = existingVariantSnapshots.docs.map((snapshot) => snapshot.id);
@@ -73,6 +82,9 @@ export async function saveProduct(
     }
     if (!input.id && productSnapshot.exists()) {
       throw new Error("商品名稱已存在，請使用其他名稱。");
+    }
+    if (input.id && !productSnapshot.exists()) {
+      throw new Error("這項商品已被刪除，請取消編輯後重新新增。");
     }
     const existingProductSnapshots = readSnapshots
       .slice(0, existingProductRefs.length)
@@ -126,18 +138,17 @@ export async function importDraftProducts(
   if (products.length === 0) throw new Error("匯入資料至少需要一項商品。");
   const productNames = new Set<string>();
   let variantCount = 0;
-  const importEntries = await Promise.all(products.map(async (product) => {
+  for (const product of products) {
     const name = product.name.trim();
     const normalizedName = productLabelKey(name);
     if (!isValidProductLabel(name) || productNames.has(normalizedName)) throw new Error("匯入商品名稱不可空白或重複。");
     productNames.add(normalizedName);
     if (product.variants.length === 0) throw new Error("每項匯入商品至少需要一個規格。");
     if (!areProductVariantsValid(product.variants)) {
-      throw new Error("匯入規格名稱不可空白或重複，價格須為大於或等於零的整數。");
+      throw new Error(`匯入規格名稱不可空白或重複，價格須為 ${priceRange}。`);
     }
     variantCount += product.variants.length;
-    return { product, productRef: doc(productCollection, await createProductDocumentId(name)) };
-  }));
+  }
 
   const existingProducts = await getDocs(productCollection);
   const existingNames = new Set(
@@ -145,16 +156,21 @@ export async function importDraftProducts(
       requiredString(snapshot.data(), "name").trim().toLowerCase(),
     ),
   );
-  const conflicts = importEntries.filter(({ product }) =>
+  const conflicts = products.filter((product) =>
     existingNames.has(product.name.trim().toLowerCase()),
   );
   if (conflicts.length > 0) {
-    throw new Error(`商品名稱已存在：${conflicts.map(({ product }) => product.name).join("、")}。`);
+    throw new Error(`商品名稱已存在：${conflicts.map((product) => product.name).join("、")}。`);
   }
   if (products.length + variantCount > 499) {
     throw new Error("單次匯入最多建立 499 個商品與規格文件，請拆分檔案後分次匯入。");
   }
 
+  const takenIds = new Set(existingProducts.docs.map((snapshot) => snapshot.id));
+  const importEntries = await Promise.all(products.map(async (product) => ({
+    product,
+    productRef: doc(productCollection, await createFreeProductId(product.name, takenIds)),
+  })));
   const existingProductRefs = existingProducts.docs.map((snapshot) => snapshot.ref);
   await runTransaction(firestore, async (transaction) => {
     const [groupSnapshot, ...productSnapshots] = await Promise.all([
@@ -262,12 +278,20 @@ export async function deleteProduct(
   if (!deleted) throw new Error("團購資料正在更新，請重新載入後再刪除商品。");
 }
 
-export async function listProducts(groupId: string): Promise<Product[]> {
+/** With a price list, names and variants come from the list that orders are checked against. */
+export async function listProducts(groupId: string, priceList: PriceList | null = null): Promise<Product[]> {
   const products = await pipelineDocuments(
     `groups/${groupId}/products`,
     parseProduct,
     "name",
   );
+  if (priceList) {
+    return products.filter(({ id }) => priceList[id]).map((product) => ({
+      ...product,
+      name: priceList[product.id].name,
+      variants: Object.values(priceList[product.id].variants).sort((left, right) => left.name < right.name ? -1 : 1),
+    }));
+  }
   return Promise.all(products.map(async (product) => ({
     ...product,
     variants: await pipelineDocuments(

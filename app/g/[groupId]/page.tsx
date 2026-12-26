@@ -7,7 +7,7 @@ import { GroupIntro, ProductCards } from "@/components/group-view";
 import { OrderDetails } from "@/components/order-details";
 import { QuantityStepper } from "@/components/quantity-stepper";
 import { useParams } from "next/navigation";
-import { getMemberOrder, getPublicGroup, listProducts, submitOrder } from "@/lib/group-buy-data";
+import { getMemberOrder, getPublicGroupWithProducts, submitOrder } from "@/lib/group-buy-data";
 import {
   formatTaiwanDate,
   formatTwd,
@@ -61,12 +61,12 @@ function PublicGroupContent() {
 
   useEffect(() => {
     let active = true;
-    Promise.all([getPublicGroup(groupId), listProducts(groupId)])
-      .then(([publicGroup, groupProducts]) => {
+    getPublicGroupWithProducts(groupId)
+      .then((loaded) => {
         if (!active) return;
-        setGroup(publicGroup);
+        setGroup(loaded.group);
         setNow(Date.now());
-        setProducts(groupProducts);
+        setProducts(loaded.products);
       })
       .catch((loadError: unknown) => {
         if (active) setError(userMessage(loadError, "無法載入團購內容。"));
@@ -220,7 +220,7 @@ function PublicGroupContent() {
               <p className="mt-1 text-sm text-slate-600">選擇規格加入清單，價格以新臺幣計算。</p>
             </div>
           </div>
-          <ProductCards products={products} disabled={!registrationOpen} onAdd={addToCart} />
+          <ProductCards products={products} disabled={!registrationOpen} cart={cart} onAdd={addToCart} />
         </section>
 
         <section className="mt-8 grid items-start gap-6 lg:grid-cols-[1fr_0.85fr]">

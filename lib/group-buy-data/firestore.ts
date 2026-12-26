@@ -1,7 +1,7 @@
 import { Timestamp } from "firebase/firestore";
 import { ascending, descending, execute } from "firebase/firestore/pipelines";
 import { db } from "@/lib/firebase";
-import type { Group, GroupStatus, Order, OrderItem, Product, PublicGroup, Variant } from "@/lib/group-buy-domain";
+import type { Group, GroupStatus, Order, OrderItem, PriceList, Product, PublicGroup, Variant } from "@/lib/group-buy-domain";
 
 export function requireDb() {
   if (!db) throw new Error("Firebase 尚未設定，無法連線資料庫。");
@@ -64,8 +64,19 @@ export function parsePublicGroup(id: string, input: unknown): PublicGroup {
     status: status as PublicGroup["status"],
     orderEta: typeof input.orderEta === "string" ? input.orderEta : "",
     progressMessage: typeof input.progressMessage === "string" ? input.progressMessage : "",
+    priceList: input.priceList === undefined ? null : parsePriceList(input.priceList),
     updatedAt: timestampValue(input, "updatedAt"),
   };
+}
+
+function parsePriceList(input: unknown): PriceList {
+  if (!isRecord(input)) throw new Error("價目表資料格式不正確。");
+  return Object.fromEntries(Object.entries(input).map(([productId, product]) => {
+    if (!isRecord(product) || !isRecord(product.variants)) throw new Error("價目表資料格式不正確。");
+    const variants = Object.entries(product.variants)
+      .map(([variantId, variant]) => [variantId, parseVariant(variantId, variant)] as const);
+    return [productId, { name: requiredString(product, "name"), variants: Object.fromEntries(variants) }];
+  }));
 }
 
 export function parseProduct(id: string, input: unknown): Omit<Product, "variants"> {

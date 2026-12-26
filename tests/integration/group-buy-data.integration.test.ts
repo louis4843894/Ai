@@ -1,9 +1,10 @@
 import { readFileSync } from "node:fs";
 import { initializeTestEnvironment, type RulesTestEnvironment } from "@firebase/rules-unit-testing";
 import { deleteApp, initializeApp, type FirebaseApp } from "firebase/app";
-import { Timestamp, collection, connectFirestoreEmulator, deleteDoc, doc, getDoc, getDocs, getFirestore, setDoc, updateDoc, type Firestore } from "firebase/firestore";
+import { Timestamp, collection, connectFirestoreEmulator, deleteDoc, deleteField, doc, getDoc, getDocs, getFirestore, setDoc, updateDoc, type Firestore } from "firebase/firestore";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { closeGroup, deleteProduct, getOwnedGroup, getPublicGroup, importDraftProducts, listProducts, markGroupOrdered, publishGroup, removeDraftGroup, saveProduct, setGroupHidden } from "../../lib/group-buy-data";
+import { closeGroup, deleteProduct, getMemberOrder, getOwnedGroup, getPublicGroup, getPublicGroupWithProducts, importDraftProducts, listProducts, markGroupOrdered, publishGroup, removeDraftGroup, saveProduct, setGroupHidden, submitOrder, updateMemberOrder, updatePublicDetails } from "../../lib/group-buy-data";
+import { calculateOrderTotal } from "../../lib/group-buy-domain";
 
 // Bind the application's real data helpers to the SDK client of an isolated rules-test context.
 // The transactions, Firestore responses and rules checks are real.
@@ -18,14 +19,14 @@ let groupId: string;
 let environment: RulesTestEnvironment;
 const localApps: FirebaseApp[] = [];
 
-function testClient(uid: string): Firestore {
+function testClient(uid?: string): Firestore {
   if (process.env.FIRESTORE_EMULATOR_HOST !== "127.0.0.1:8080") {
     throw new Error("This suite requires the configured localhost Firestore Emulator.");
   }
   const app = initializeApp({ projectId: "demo-group-buy" }, `group-buy-test-${crypto.randomUUID()}`);
   localApps.push(app);
   const firestore = getFirestore(app);
-  connectFirestoreEmulator(firestore, "127.0.0.1", 8080, { mockUserToken: { sub: uid } });
+  connectFirestoreEmulator(firestore, "127.0.0.1", 8080, uid ? { mockUserToken: { sub: uid } } : {});
   return firestore;
 }
 
@@ -57,6 +58,11 @@ afterEach(async () => {
     for (const product of (await getDocs(collection(group, "products"))).docs) {
       for (const variant of (await getDocs(collection(product.ref, "variants"))).docs) await deleteDoc(variant.ref);
       await deleteDoc(product.ref);
+    }
+    for (const order of (await getDocs(collection(group, "orders"))).docs) {
+      for (const item of (await getDocs(collection(order.ref, "items"))).docs) await deleteDoc(item.ref);
+      await deleteDoc(doc(db, "orderNumberReservations", order.data().orderNumber));
+      await deleteDoc(order.ref);
     }
     const publicRef = doc(db, "publicGroups", groupId);
     if ((await getDoc(publicRef)).exists()) await deleteDoc(publicRef);
@@ -96,7 +102,7 @@ describe("Group-buy data helpers with isolated Firestore", () => {
     await expect(saveProduct(groupId, owner, { ...published, imageUrl: "" })).rejects.toThrow("鎖定");
     expect(await listProducts(groupId)).toEqual([published]);
   });
-  it("US-04 AC02/AC05 and US-10 AC06: reject incomplete products, publish once, and close idempotently", async () => {
+  it("US-04 AC02/AC05/AC06 and US-10 AC06: reject incomplete products, publish once, change only filled details, and close idempotently", async () => {
     await expect(publishGroup(groupId, owner)).rejects.toThrow("至少需要一項商品");
     await environment.withSecurityRulesDisabled(async (context) => {
       const ref = doc(context.firestore(), "groups", groupId, "products", "missing-variants");
@@ -114,6 +120,13 @@ describe("Group-buy data helpers with isolated Firestore", () => {
     await publishGroup(groupId, owner);
     expect(await getPublicGroup(groupId)).toEqual(opened);
     expect(opened.status).toBe("open");
+    const details = { description: "新的說明", pickupInfo: "新的取貨點", contactInfo: "new@example.test" };
+    for (const blank of ["description", "pickupInfo", "contactInfo"]) {
+      await expect(updatePublicDetails(groupId, owner, { ...details, [blank]: " " })).rejects.toThrow("不可空白");
+    }
+    expect(await getPublicGroup(groupId)).toEqual(opened);
+    await updatePublicDetails(groupId, owner, details);
+    expect(await getPublicGroup(groupId)).toMatchObject(details);
     await closeGroup(groupId, owner);
     const closed = await getPublicGroup(groupId);
     await closeGroup(groupId, owner);
@@ -140,6 +153,60 @@ describe("Group-buy data helpers with isolated Firestore", () => {
       const variants = await getDocs(collection(saved.docs[0].ref, "variants"));
       expect(variants.docs.map((item) => ({ name: item.data().name, price: item.data().price }))).toEqual([{ name: "大杯", price: 90 }]);
     });
+  });
+
+  it("US-07 AC03 / US-08 AC03: one order holds any number of products, except in groups published before price lists", async () => {
+    await importDraftProducts(groupId, owner, Array.from({ length: 60 }, (_, index) => ({ name: `商品${index}`, variants: [{ name: "單包", price: index }] })));
+    await publishGroup(groupId, owner);
+    binding.db = testClient();
+    const { group, products } = await getPublicGroupWithProducts(groupId);
+    expect(Object.keys(group.priceList ?? {})).toHaveLength(60);
+    const cart = products.map((item) => ({ productId: item.id, variantId: item.variants[0].id, quantity: 2 }));
+    const member = { name: "團員", email: "", phone: "0900-000-000", note: "" };
+    const [large, legacy] = [0, 1].map(() => crypto.randomUUID().replaceAll("-", ""));
+    await expect(submitOrder(groupId, large, { ...member, email: "guest@example", items: cart })).rejects.toThrow("電子郵件格式不正確");
+    await submitOrder(groupId, large, { ...member, items: cart });
+    const { items } = await getMemberOrder(groupId, large);
+    expect(items).toHaveLength(60);
+    expect(calculateOrderTotal(items)).toBe(2 * products.reduce((sum, item) => sum + item.variants[0].price, 0));
+    await updateMemberOrder(groupId, large, 1, member, cart.slice(5).map((item) => ({ ...item, quantity: 3 })));
+    const edited = await getMemberOrder(groupId, large);
+    expect(edited.order.version).toBe(2);
+    expect(edited.items.map((item) => item.quantity)).toEqual(Array(55).fill(3));
+
+    await environment.withSecurityRulesDisabled(async (context) => {
+      await updateDoc(doc(context.firestore(), "publicGroups", groupId), { priceList: deleteField() });
+    });
+    const before = await getPublicGroupWithProducts(groupId);
+    expect(before.group.priceList).toBeNull();
+    const labels = (list: typeof products) => list.map((item) => [item.id, item.name, item.variants.map(({ id, name, price }) => [id, name, price])]);
+    expect(labels(before.products)).toEqual(labels(products));
+    await expect(submitOrder(groupId, legacy, { ...member, items: cart.slice(0, 8) })).rejects.toThrow("較早發布");
+    await submitOrder(groupId, legacy, { ...member, items: cart.slice(0, 7) });
+    await expect(updateMemberOrder(groupId, legacy, 1, member, cart.slice(0, 8))).rejects.toThrow("較早發布");
+    await updateMemberOrder(groupId, legacy, 1, member, cart.slice(7, 14));
+    const names = (await getMemberOrder(groupId, legacy)).items.map((item) => item.productName);
+    expect(names.sort()).toEqual(products.slice(7, 14).map((item) => item.name).sort());
+  });
+
+  it("US-03 AC01 / US-13 AC05: a renamed product frees its old name and a deleted one is not brought back", async () => {
+    const names = async () => (await listProducts(groupId)).map((item) => item.name).sort();
+    await saveProduct(groupId, owner, product);
+    const [tea] = await listProducts(groupId);
+    await saveProduct(groupId, owner, { ...tea, name: "奶茶" });
+    // Two tabs adding the freed name at once still create one product.
+    const added = await Promise.allSettled([1, 2].map(() => saveProduct(groupId, owner, product)));
+    expect(added.map((result) => result.status).sort()).toEqual(["fulfilled", "rejected"]);
+    const second = (await listProducts(groupId)).find((item) => item.name === product.name)!;
+    await saveProduct(groupId, owner, { ...second, name: "綠茶" });
+    await importDraftProducts(groupId, owner, [{ name: product.name, variants: product.variants }]);
+    expect(await names()).toEqual(["奶茶", "綠茶", "茶"].sort());
+    await expect(saveProduct(groupId, owner, product)).rejects.toThrow("商品名稱已存在");
+    await expect(saveProduct(groupId, owner, { ...second, name: "奶茶" })).rejects.toThrow("商品名稱已存在");
+
+    await deleteProduct(groupId, owner, tea);
+    await expect(saveProduct(groupId, owner, { ...tea, name: "奶茶" })).rejects.toThrow("已被刪除");
+    expect(await names()).toEqual(["綠茶", "茶"].sort());
   });
 
   it("US-12 AC01: draft and open groups cannot be marked ordered before closing", async () => {

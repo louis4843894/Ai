@@ -9,8 +9,7 @@ import { QuantityStepper } from "@/components/quantity-stepper";
 import {
   cancelMemberOrder,
   getMemberOrder,
-  getPublicGroup,
-  listProducts,
+  getPublicGroupWithProducts,
   updateMemberOrder,
 } from "@/lib/group-buy-data";
 import {
@@ -53,14 +52,13 @@ function MemberOrderContent() {
     let active = true;
     Promise.all([
       getMemberOrder(groupId, token),
-      getPublicGroup(groupId),
-      listProducts(groupId),
-    ]).then(([memberOrder, publicGroup, groupProducts]) => {
+      getPublicGroupWithProducts(groupId),
+    ]).then(([memberOrder, loaded]) => {
       if (!active) return;
       setEntry(memberOrder);
-      setGroup(publicGroup);
+      setGroup(loaded.group);
       setNow(Date.now());
-      setProducts(groupProducts);
+      setProducts(loaded.products);
       setName(memberOrder.order.name);
       setEmail(memberOrder.order.email);
       setPhone(memberOrder.order.phone);
@@ -90,14 +88,13 @@ function MemberOrderContent() {
   const canEdit = Boolean(entry && entry.order.status === "active" && registrationOpen);
 
   async function reload() {
-    const [memberOrder, publicGroup, groupProducts] = await Promise.all([
+    const [memberOrder, loaded] = await Promise.all([
       getMemberOrder(groupId, token),
-      getPublicGroup(groupId),
-      listProducts(groupId),
+      getPublicGroupWithProducts(groupId),
     ]);
     setEntry(memberOrder);
-    setGroup(publicGroup);
-    setProducts(groupProducts);
+    setGroup(loaded.group);
+    setProducts(loaded.products);
     setName(memberOrder.order.name);
     setEmail(memberOrder.order.email);
     setPhone(memberOrder.order.phone);
@@ -263,7 +260,9 @@ function MemberOrderContent() {
                         <div><p className="font-semibold">{product?.name ?? item.productId}</p><p className="text-xs text-slate-500">{variant?.name ?? item.variantId} · {formatTwd(variant?.price ?? 0)}</p></div>
                         <button className="button-quiet danger" type="button" onClick={() => setCart((current) => current.filter((entry) => entry.productId !== item.productId || entry.variantId !== item.variantId))}>移除</button>
                       </div>
-                      <QuantityStepper id={`edit-quantity-${item.productId}-${item.variantId}`} label={`${product?.name ?? ""} ${variant?.name ?? ""}`} quantity={item.quantity} onChange={(value) => updateQuantity(item.productId, item.variantId, value)} />
+                      <div className="mt-1">
+                        <QuantityStepper id={`edit-quantity-${item.productId}-${item.variantId}`} label={`${product?.name ?? ""} ${variant?.name ?? ""}`} quantity={item.quantity} onChange={(value) => updateQuantity(item.productId, item.variantId, value)} />
+                      </div>
                     </div>
                   );
                 })}

@@ -72,8 +72,14 @@ test("US-01 AC02/AC03: email registration, profile persistence, sign-out and log
   await page.getByRole("button", { name: "Email／密碼登入" }).click();
   await expect(page.locator("p[role=alert]")).toHaveText("電子郵件或密碼不正確，請重新輸入。");
   await expect(page.getByRole("heading", { name: "登入團購好朋友" })).toBeVisible();
+  // Enter signs in. With a mistyped address it must not create a new account.
+  await page.getByLabel("電子郵件").fill(`typo-${email}`);
   await page.getByLabel("密碼", { exact: true }).fill(testPassword);
-  await page.getByRole("button", { name: "Email／密碼登入" }).click();
+  await page.getByLabel("密碼", { exact: true }).press("Enter");
+  await expect(page.locator("p[role=alert]")).toHaveText("電子郵件或密碼不正確，請重新輸入。");
+  await expect(page.getByRole("heading", { name: "登入團購好朋友" })).toBeVisible();
+  await page.getByLabel("電子郵件").fill(email);
+  await page.getByLabel("密碼", { exact: true }).press("Enter");
   await expect(page.getByRole("heading", { name: "你好，更新的測試團長" })).toBeVisible();
   await page.reload();
   await expect(page.getByRole("heading", { name: "你好，更新的測試團長" })).toBeVisible();

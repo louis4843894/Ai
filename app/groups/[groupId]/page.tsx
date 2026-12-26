@@ -212,6 +212,9 @@ function GroupManagementContent() {
 
   async function publish() {
     if (!user) return;
+    // Products are locked after publishing, so anything not saved yet could never be added.
+    const unsavedProduct = productId || productName.trim() || importPreview;
+    if (unsavedProduct && !window.confirm("還有商品沒有儲存或確認匯入，發布後就不能再新增或修改商品。確定要發布嗎？")) return;
     await runAction(async () => {
       const input = groupInput();
       await saveGroupInput(groupId, user.uid, input);
@@ -253,6 +256,8 @@ function GroupManagementContent() {
 
   async function previewImport(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
+    // Browsers ignore choosing the same file twice, even after its content was corrected.
+    event.target.value = "";
     setImportPreview(null);
     setImportFileName(file?.name ?? "");
     setError("");
@@ -321,10 +326,11 @@ function GroupManagementContent() {
 
   async function removeExistingProduct(product: Product) {
     if (!user || !window.confirm(`確定刪除「${product.name}」及其規格嗎？`)) return;
-    await runAction(
+    const deleted = await runAction(
       () => deleteProduct(groupId, user.uid, product),
       "商品已刪除。",
     );
+    if (deleted && product.id === productId) resetProductForm();
   }
 
   async function copyShareLink() {

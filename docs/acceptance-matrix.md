@@ -227,7 +227,7 @@ GitHub Issue 已實際建立與更新，各 US 使用對應連結： [US-01 #1](
 | US-01 AC01 | PASS | 部分 | Auth Emulator 的 Google popup 驗證取消、斷線仍為登出、成功導向我的團購、重整持久性、登出後拒絕及同帳號重新登入。2026-12-26 本人以 Google 登入成功，截圖顯示「我的團購」與本人的草稿。 |
 | US-01 AC02 | PASS | 完整 | auth.spec 實際登出後顯示登入表單。 |
 | US-01 AC03 | PASS | 完整 | auth.spec 未登入管理頁提供登入按鈕，Rules 拒絕訪客操作。 |
-| US-01 AC04 | PASS | 完整 | auth.spec 實際關閉 Auth Emulator Google popup，檢查錯誤提示與重試可用，再透過合成 Google 身分成功登入；另驗錯誤 Email 密碼登入。 |
+| US-01 AC04 | PASS | 完整 | auth.spec 實際關閉 Auth Emulator Google popup，檢查錯誤提示與重試可用，再透過合成 Google 身分成功登入；另驗錯誤 Email 密碼登入，以及按 Enter 是登入而不是註冊。 |
 | US-01 AC05 | PASS | 完整 | Rules 拒絕私人團購讀取以及跨團長／團員修改。 |
 | US-01 AC06 | PASS | 完整 | organizer-isolation 實際使用兩個不同 Auth Context；各自首頁僅顯示自己的團購，直開對方團購管理頁遭拒。 |
 | US-02 AC01 | PASS | 完整 | lifecycle 實際保存五項資料，重整後逐一比對。 |
@@ -239,11 +239,11 @@ GitHub Issue 已實際建立與更新，各 US 使用對應連結： [US-01 #1](
 | US-03 AC01 | PASS | 完整 | product-image.spec 在瀏覽器新增、重整、換圖、移除及編輯商品，核對圖片尺寸與顏色，發布後訪客看到同一張圖。Integration 驗證儲存、替換、移除、刪除與非擁有者被拒。圖片壓縮後與商品存在同一筆 Firestore 資料，正式規則已部署。正式網站的實際上傳待本人試一次。 |
 | US-03 AC02 | PASS | 完整 | lifecycle 驗證初始單一規格名稱與最後一個規格不可移除，再成功儲存。 |
 | US-03 AC03 | PASS | 完整 | lifecycle 手動 Large／large 重複規格遭拒且未新增商品，domain 及 CSV 驗證相同規則。 |
-| US-03 AC04 | PASS | 完整 | lifecycle 實際拒絕空白名稱、負數、小數與超出安全整數的價格，且未新增商品；零元與正整數儲存成功。Domain／CSV 另驗安全整數上限。 |
+| US-03 AC04 | PASS | 完整 | lifecycle 實際拒絕空白名稱、負數、小數與超過 9,999,999 元的價格，且未新增商品；零元與正整數儲存成功。Domain、CSV 與 Rules 另驗上限。 |
 | US-03 AC05 | PASS | 完整 | unit 驗證三種格式、剛好 5 MB 可用、多 1 byte 與空白檔被拒。lifecycle 顯示對應錯誤且商品未新增。Rules 拒絕其他格式、過長內容與非 HTTPS 網址。 |
 | US-03 AC06 | PASS | 完整 | lifecycle 以損壞圖片與被拒絕的寫入重試，兩次都保留所有已填欄位且商品未新增。Integration 與 Rules 拒絕其他團長修改商品圖片。圖片與商品同一次寫入，失敗時不會留下檔案。 |
 | US-03 AC07 | PASS | 完整 | Rules 拒絕發布後修改商品、規格及刪除，確認原資料不變。 |
-| US-04 AC01 | PASS | 完整 | lifecycle 實際嘗試缺說明、已過截止，均提示錯誤且草稿可編輯，修正才成功發布。 |
+| US-04 AC01 | PASS | 完整 | lifecycle 實際嘗試缺說明、已過截止，均提示錯誤且草稿可編輯，修正才成功發布。management-page.spec 驗證有未儲存的商品時，發布前會先提醒。 |
 | US-04 AC02 | PASS | 完整 | 資料層實際以無商品、商品缺規格兩次呼叫 publishGroup 均被拒；查驗公開鏡像未建立，補有效規格後成功。 |
 | US-04 AC03 | PASS | 完整 | lifecycle 發布、取得分享連結並公開開啟；Rules 強制原子鏡像一致。 |
 | US-04 AC04 | PASS | 完整 | lifecycle 強制剪貼簿拒絕，顯示手動選取提示及正確分享連結，沒有成功訊息。 |
@@ -253,16 +253,16 @@ GitHub Issue 已實際建立與更新，各 US 使用對應連結： [US-01 #1](
 | US-05 AC02 | PASS | 完整 | lifecycle 以真實 Firestore 資料驗證商品圖載入及無圖預設畫面，並核對名稱、說明、規格與價格。圖片位元由測試提供，Firestore 讀寫與瀏覽器渲染皆為實際執行。 |
 | US-05 AC03 | PASS | 完整 | lifecycle 驗公開頁開放、逾時／提前結單、已向店家下單，並驗證開頁跨截止後立即顯示已截止。 |
 | US-05 AC04 | PASS | 完整 | lifecycle 以不存在的 ID 及未發布草稿開啟公開頁，均確認無法查看；Rules 拒絕私人讀取。 |
-| US-05 AC05 | PASS | 完整 | lifecycle 390px 行動版，無水平溢出，實際可選購。 |
+| US-05 AC05 | PASS | 完整 | lifecycle 390px 行動版，無水平溢出，實際可選購。phone-order.spec 在 360 px 以很長的名稱與網址走過各頁，沒有左右捲動，加入商品後卡片會顯示已選數量。 |
 | US-05 AC06 | PASS | 完整 | Rules 驗證公開鏡像確切欄位，lifecycle 驗證送單後公開頁沒有團員姓名／Email。 |
-| US-06 AC01 | PASS | 完整 | unit 驗證同規格合併及不同規格分列；lifecycle 連續加入兩次數量為 2。已知限制：模擬器中一張訂單超過 7 種商品時無法送出，修法待決定，見 [邊界測試](review-evidence.md#組員回報與邊界測試2026-12-26)。 |
+| US-06 AC01 | PASS | 完整 | unit 驗證同規格合併及不同規格分列；lifecycle 連續加入兩次數量為 2。Integration 送出並修改 60 種商品的訂單，phone-order.spec 在手機尺寸送出 10 種。較早發布的團購仍是最多 7 種，見 [邊界測試](review-evidence.md#組員回報與邊界測試2026-12-26)。 |
 | US-06 AC02 | PASS | 完整 | lifecycle 輸入零與小數時保留原數量，實際移除、再加入並可輸入合法正整數；unit 驗證無效數量與溢位。手機的數字欄位沒有增減箭頭，2026-12-26 補上「−／＋」按鈕並由 lifecycle 操作。每張訂單的同一項商品最多 9,999 份：unit 驗證邊界，management-page.spec 輸入超大數字時停在上限，Integration 驗證規則接受 9,999 份、拒絕 10,000 份。 |
 | US-06 AC03 | PASS | 完整 | unit 整數運算、瀏覽器訂單修改前後小計及總金額相符。 |
 | US-06 AC04 | PASS | 完整 | lifecycle 空清單時停用送單；嘗試送出驗證提示，團長重整後訂單仍為空，明細匯出維持停用。 |
 | US-06 AC05 | PASS | 完整 | lifecycle 核對購物車商品、規格、單價、數量、小計與總金額。 |
 | US-06 AC06 | PASS | 完整 | lifecycle 使用瀏覽器可控時鐘，已開頁在截止後自動停用送單且重整維持；Rules／Integration 確認伺服器逾期拒收。 |
-| US-07 AC01 | PASS | 完整 | lifecycle 驗證缺聯絡方式時錯誤提示及保留姓名，補填後成功送出；透過實際表單核對姓名及數量。 |
-| US-07 AC02 | PASS | 完整 | Integration 拒絕偽造單價及零數量、Rules 截止驗證、實際團員依儲存單價送單。 |
+| US-07 AC01 | PASS | 完整 | lifecycle 驗證缺聯絡方式時錯誤提示及保留姓名，補填後成功送出；透過實際表單核對姓名及數量。phone-order.spec 另驗電子郵件格式錯誤的提示。 |
+| US-07 AC02 | PASS | 完整 | Integration 拒絕偽造單價、零數量，以及與發布時價目表不符的商品、名稱或價格；Rules 截止驗證、實際團員依儲存單價送單。 |
 | US-07 AC03 | PASS | 完整 | Integration 驗原子訂單、Reservation、價格快照；lifecycle 送單後重新讀取。 |
 | US-07 AC04 | PASS | 完整 | lifecycle 成功頁驗證 GB- 格式訂單號、專屬管理連結及妥善保存的提示。2026-12-26 複查發現成功頁缺少訂單內容，已補上並核對姓名、聯絡、備註、品項、單價、數量與總額，資料取自儲存後的訂單。 |
 | US-07 AC05 | PASS | 完整 | lifecycle 以相同 submission token 重送，管理連結相同，團長重整只有一筆原訂單且原資料保存。 |
@@ -292,9 +292,9 @@ GitHub Issue 已實際建立與更新，各 US 使用對應連結： [US-01 #1](
 | US-11 AC02 | PASS | 完整 | unit 取消排除、Integration 保留快照；lifecycle 取消後匯出合計 270。 |
 | US-11 AC03 | PASS | 完整 | lifecycle 驗證開放顯示暫定統計、無資料有效總額為零，結單後顯示最終統計。 |
 | US-11 AC04 | PASS | 完整 | lifecycle 實際下載採購 CSV，逐字比對欄位及合計。 |
-| US-11 AC05 | PASS | 完整 | lifecycle 實際下載訂單明細，驗合成團員資料、品項、數量、金額、狀態與備註。 |
+| US-11 AC05 | PASS | 完整 | lifecycle 實際下載訂單明細，驗合成團員資料、品項、數量、金額、狀態與備註。unit 驗證電話與「7-11」這類文字在 Excel 會保持原樣。 |
 | US-11 AC06 | PASS | 完整 | unit 引號、逗號、公式防護；瀏覽器實際下載與訂單金額一致。 |
-| US-11 AC07 | PASS | 完整 | domain 防止公式注入；Rules 禁止訪客讀私人訂單，匯出固定欄位已驗。 |
+| US-11 AC07 | PASS | 完整 | domain 防止公式注入，含全形符號；Rules 禁止訪客讀私人訂單，匯出固定欄位已驗。 |
 | US-12 AC01 | PASS | 完整 | 資料層測試直接在草稿及開放狀態嘗試標記已下單均遭拒，結單後才成功；瀏覽器操作實際出現確認對話框。2026-12-26 複查發現時間到自動截止的團購要先按「提前結單」，已改為可直接標記，Integration 與 group-list.spec 各有一案。 |
 | US-12 AC02 | PASS | 完整 | Rules 驗 orderedAt 伺服器時間相等、預計到貨及進度資料保存。管理頁顯示下單時間。 |
 | US-12 AC03 | PASS | 完整 | lifecycle 驗訂單管理頁與公開頁最新進度。 |
@@ -303,7 +303,7 @@ GitHub Issue 已實際建立與更新，各 US 使用對應連結： [US-01 #1](
 | US-12 AC06 | PASS | 完整 | Rules 未同步進度寫入遭拒且原資料不變，修正雙鏡像重試成功，orderedAt 不變；lifecycle 再次更新店家進度。 |
 | US-13 AC01 | PASS | 完整 | lifecycle 實際下載 UTF-8/BOM 範本，unit 精確比對範本。 |
 | US-13 AC02 | PASS | 完整 | lifecycle 實際上傳空檔、缺欄、未結束引號、空白價格並檢查個別提示，之後可重新選擇正確檔案匯入。 |
-| US-13 AC03 | PASS | 完整 | lifecycle 同名商品合併預覽，確認前重整證明尚未寫入。 |
+| US-13 AC03 | PASS | 完整 | lifecycle 同名商品合併預覽，確認前重整證明尚未寫入。unit 驗證只差大小寫的名稱也會合併。 |
 | US-13 AC04 | PASS | 完整 | parser 驗列號、欄位與原因，瀏覽器無效檔不能確認。商品名稱超過 100 字、規格超過 50 字也會在預覽時標出。 |
 | US-13 AC05 | PASS | 完整 | Integration 驗原子新商品規格、失敗回滾與 Rules 所有權／草稿；lifecycle 真正匯入。 |
 | US-13 AC06 | PASS | 完整 | 真實資料層拒絕混合錯誤與同名衝突，讀回確認未增加商品與規格、原單價不變；Integration 驗證失敗交易原子回滾。 |

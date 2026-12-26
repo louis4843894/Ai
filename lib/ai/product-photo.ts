@@ -1,3 +1,4 @@
+import { isValidPrice } from "../group-buy-domain";
 import { callProvider, RequestError, requireSameOrigin, type RateLimiter } from "./request-guard";
 
 export const maxPhotoBytes = 3 * 1024 * 1024;
@@ -69,7 +70,7 @@ export function parseSuggestion(text: string): ProductSuggestion {
   return {
     name,
     description: clean(value.description, 200),
-    price: typeof price === "number" && Number.isSafeInteger(price) && price >= 0 ? price : null,
+    price: typeof price === "number" && isValidPrice(price) ? price : null,
   };
 }
 

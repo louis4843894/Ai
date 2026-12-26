@@ -33,6 +33,8 @@ export interface PublicGroup {
   status: Exclude<GroupStatus, "draft">;
   orderEta: string;
   progressMessage: string;
+  /** Null for groups published before price lists existed. */
+  priceList: PriceList | null;
   updatedAt: TimestampValue;
 }
 
@@ -50,6 +52,9 @@ export interface Variant {
   price: number;
   createdAt?: TimestampValue;
 }
+
+/** Names and prices fixed at publishing, by product ID and variant ID. Orders are checked against it. */
+export type PriceList = Record<string, { name: string; variants: Record<string, Variant> }>;
 
 export interface Order {
   id: string;
@@ -100,9 +105,15 @@ export interface PurchaseSummaryRow {
 export const maxProductNameLength = 100;
 export const maxVariantNameLength = 50;
 export const maxOrderQuantity = 9_999;
+export const maxPrice = 9_999_999;
+export const priceRange = `0 到 ${maxPrice.toLocaleString("en-US")} 的整數`;
+
+export function isValidEmail(email: string): boolean {
+  return /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(email);
+}
 
 export function isValidPrice(price: number): boolean {
-  return Number.isSafeInteger(price) && price >= 0;
+  return Number.isSafeInteger(price) && price >= 0 && price <= maxPrice;
 }
 
 export function isValidProductLabel(value: string): boolean {
@@ -124,6 +135,20 @@ export function areProductVariantsValid(variants: ReadonlyArray<{ name: string; 
     names.add(key);
   }
   return true;
+}
+
+// The price list is stored inside the public group document, which Firestore limits to 1 MiB.
+const maxPriceListBytes = 900_000;
+
+export function createPriceList(products: Product[]) {
+  const priceList = Object.fromEntries(products.map((product) => [product.id, {
+    name: product.name,
+    variants: Object.fromEntries(product.variants.map(({ id, name, price }) => [id, { name, price }])),
+  }]));
+  if (new TextEncoder().encode(JSON.stringify(priceList)).length > maxPriceListBytes) {
+    throw new Error("商品與規格太多，一個團購放不下。請拆成兩個以上的團購再發布。");
+  }
+  return priceList;
 }
 
 export function isValidQuantity(quantity: number): boolean {
@@ -153,7 +178,8 @@ export function mergeCartItems(items: CartItem[]): CartItem[] {
 }
 
 export function calculateSubtotal(unitPrice: number, quantity: number): number {
-  if (!isValidPrice(unitPrice) || !isValidQuantity(quantity)) {
+  // Groups published before the price limit can hold higher prices, and members may still order.
+  if (!Number.isSafeInteger(unitPrice) || unitPrice < 0 || !isValidQuantity(quantity)) {
     throw new Error("單價或數量不正確。");
   }
   const subtotal = unitPrice * quantity;
@@ -277,7 +303,10 @@ export function parseTaiwanDateTimeInput(value: string): Date {
 
 export function escapeCsvCell(value: string | number): string {
   let text = String(value);
-  if (/^[\s\u0000-\u001f]*[=+\-@]/.test(text)) text = `'${text}`;
+  // Chinese Excel also runs formulas that start with a full-width sign.
+  if (/^[\s\u0000-\u001f]*[=+\-@＝＋－＠]/.test(text)) text = `'${text}`;
+  // Excel turns text such as 0912345678 or 7-11 into a number or a date. A tab keeps it as typed and is not visible.
+  else if (typeof value === "string" && /^[\d\s.,:/()-]+$/.test(text.normalize("NFKC"))) text = `\t${text}`;
   return `"${text.replaceAll('"', '""')}"`;
 }
 

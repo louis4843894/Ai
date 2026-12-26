@@ -78,11 +78,16 @@ flowchart TD
 - `groups/{groupId}/orders/{orderToken}` stores private order data. A random 128-bit token is the bearer credential; the human-readable order number is not an access credential.
 - An organizer can delete a draft (products first, then the group) but never a published group. A published group can be hidden with `groups/{groupId}.hidden`, which only affects the organizer's own list; the public page, orders and registration are unchanged.
 - `publicGroups/{groupId}` exposes only approved public fields and excludes owner UID and order data.
+- Publishing copies product names, variant names and prices into `publicGroups/{groupId}.priceList`. No update rule accepts the field, so it never changes afterwards, and members see the same list that Rules check their order items against. Rules may read 20 documents per write. One price list replaces two lookups per product, so an order can hold any number of products. Groups published before 2026-12-27 have no price list and keep the lookups, which limits their orders to seven products; `readPriceList` in `orders.ts` explains this to the member. Do not backfill the list, because a rule that accepts it after publishing would also accept new prices.
+- A price is 0 to 9,999,999 and an order holds 1 to 9,999 of each variant. `maxPrice` and `maxOrderQuantity` in `lib/group-buy-domain.ts` and `firestore.rules` must stay equal. With both limits, totals stay within JavaScript's exact integers.
 - Guest submit/edit/cancel transactions read the public mirror for visible status and deadline; Rules independently enforce both private and public group states and trusted request time. A valid-shaped token may return a missing document for idempotent creation; list operations remain restricted. Order item updates require the parent order version to advance in the same write, and trusted product prices and totals are checked.
 - `orderNumberReservations/{orderNumber}` atomically reserves a separate, random display number; clients cannot read reservation documents.
 - Deadline checks use `request.time` in Security Rules. Order writes and updates are transactionally constrained to an open group.
 - Order updates use a version check to prevent stale clients from overwriting newer state.
-- CSV import revalidates draft status, ownership, data shape, and name conflicts inside a transaction. Deterministic product IDs make concurrent same-name imports conflict atomically.
+- CSV import revalidates draft status, ownership, data shape, and name conflicts inside a transaction. Deterministic product IDs make concurrent same-name imports conflict atomically. A renamed product keeps its ID, so `createFreeProductId` hashes again when the ID of a new name is taken.
+
+- Exported CSV cells that start with a half-width or full-width formula sign get a leading apostrophe. Text that Excel would turn into a number or date, such as `0912345678` or `7-11`, gets a leading tab.
+- `next.config.ts` stops other sites from framing any page and asks search engines not to index group, management and order pages.
 
 ## Testing Strategy
 
@@ -91,8 +96,8 @@ Vitest is configured for unit testing:
 | Test file | Coverage |
 |---|---|
 | `lib/profile-values.test.ts` | Email and display-name normalization |
-| `lib/group-buy-domain.test.ts` | Deadline boundary, totals, quantities, cancellation summaries, and CSV formula protection |
-| `lib/csv-import.test.ts` | UTF-8 CSV parsing, grouping, malformed input, row-specific validation, and non-negative safe-integer price boundaries |
+| `lib/group-buy-domain.test.ts` | Deadline boundary, totals, price and quantity limits, price list size, cancellation summaries, and CSV protection |
+| `lib/csv-import.test.ts` | UTF-8 CSV parsing, grouping, malformed input, row-specific validation, and price boundaries |
 
 Playwright is configured to start the Next.js development server through `webServer`. `tests/e2e/registration-validation.spec.ts` verifies browser-native registration validation without contacting Firebase.
 

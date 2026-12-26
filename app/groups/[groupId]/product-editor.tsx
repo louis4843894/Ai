@@ -1,4 +1,4 @@
-import { formatTwd, maxProductNameLength, maxVariantNameLength, type Product } from "@/lib/group-buy-domain";
+import { formatTwd, maxPrice, maxProductNameLength, maxVariantNameLength, type Product } from "@/lib/group-buy-domain";
 import { ProductPhotoAssist } from "./product-photo-assist";
 import { useEffect, useRef, type Dispatch, type FormEvent, type SetStateAction } from "react";
 
@@ -32,7 +32,7 @@ export function ProductList({ products, isDraft, busy, beginEditProduct, removeE
               ) : (
                 <div className="grid h-16 w-16 place-items-center rounded-lg bg-[var(--leaf)] text-2xl" aria-hidden="true">🧺</div>
               )}
-              <div className="min-w-0 flex-1">
+              <div className="min-w-0 flex-1 basis-40">
                 <h3 className="font-bold">{product.name}</h3>
                 <p className="text-sm text-slate-600">{product.description || "無商品說明"}</p>
                 <p className="mt-1 text-sm">
@@ -147,7 +147,7 @@ export function ProductEditor({
             </div>
             <div>
               <label htmlFor={`variant-price-${index}`}>售價（元）</label>
-              <input id={`variant-price-${index}`} type="number" min={0} step={1} required value={variant.price} onChange={(event) => setVariants((current) => current.map((item, currentIndex) => currentIndex === index ? { ...item, price: event.target.value } : item))} />
+              <input id={`variant-price-${index}`} type="number" min={0} max={maxPrice} step={1} required value={variant.price} onChange={(event) => setVariants((current) => current.map((item, currentIndex) => currentIndex === index ? { ...item, price: event.target.value } : item))} />
             </div>
             <button type="button" disabled={variants.length === 1} className="button-quiet danger justify-self-start sm:self-end" aria-label={`刪除規格 ${index + 1}`} onClick={() => setVariants((current) => current.filter((_, currentIndex) => currentIndex !== index))}>
               移除

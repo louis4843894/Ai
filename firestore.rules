@@ -10,7 +10,7 @@
 // groups/{groupId}/products/{productId}: {name, description, imageUrl,
 //   createdAt, updatedAt}; draft-only writes.
 // groups/{groupId}/products/{productId}/variants/{variantId}: {name, price,
-//   createdAt, updatedAt}; price is a non-negative integer, draft-only writes.
+//   createdAt, updatedAt}; draft-only writes.
 // groups/{groupId}/orders/{orderToken}: private {groupId, orderNumber, name,
 //   email, phone, note, searchName, status, version, createdAt, updatedAt}.
 //   orderToken is a 32-character random lowercase-hex bearer credential;
@@ -20,14 +20,16 @@
 //   variantName, unitPrice, quantity, subtotal, createdAt}.
 // publicGroups/{groupId}: guest-visible, no UID/order data
 //   {name, description, deadline, pickupInfo, contactInfo, status, orderEta,
-//   progressMessage, updatedAt}.
+//   progressMessage, updatedAt, priceList?}. priceList is written once, when the
+//   group is published: {productId: {name, variants: {variantId: {name, price}}}}.
 // orderNumberReservations/{orderNumber}: write-only unique-number reservation
 //   {groupId, orderToken, createdAt}; never readable by clients.
 //
 // Timestamps are Firestore timestamp values. Monetary values and quantities
-// are integers. One order holds 1-9999 of each item, the same limit as
-// maxOrderQuantity in lib/group-buy-domain.ts. Public group details and
-// product/variant documents contain no member identity or private order fields.
+// are integers. A price is 0-9999999 and one order holds 1-9999 of each item,
+// the same limits as maxPrice and maxOrderQuantity in lib/group-buy-domain.ts.
+// Public group details and product/variant documents contain no member identity
+// or private order fields.
 // A private order is accessible only by its organizer or by presenting its
 // random orderToken in the document path.
 // ===============================================================
@@ -121,7 +123,7 @@ service cloud.firestore {
         ])
         && data.keys().hasOnly([
           'name', 'description', 'deadline', 'pickupInfo', 'contactInfo',
-          'status', 'orderEta', 'progressMessage', 'updatedAt'
+          'status', 'orderEta', 'progressMessage', 'updatedAt', 'priceList'
         ])
         && data.name is string && data.name.size() > 0 && data.name.size() <= 100
         && data.description is string && data.description.size() > 0 && data.description.size() <= 2000
@@ -131,7 +133,8 @@ service cloud.firestore {
         && data.status in ['open', 'closed', 'ordered']
         && data.orderEta is string && data.orderEta.size() <= 120
         && data.progressMessage is string && data.progressMessage.size() <= 1000
-        && data.updatedAt is timestamp;
+        && data.updatedAt is timestamp
+        && (!('priceList' in data) || data.priceList is map);
     }
 
     function publicMirrorMatches(groupId) {
@@ -176,7 +179,7 @@ service cloud.firestore {
       return data.keys().hasAll(['name', 'price', 'createdAt', 'updatedAt'])
         && data.keys().hasOnly(['name', 'price', 'createdAt', 'updatedAt'])
         && data.name is string && data.name.size() > 0 && data.name.size() <= 50
-        && data.price is int && data.price >= 0
+        && data.price is int && data.price >= 0 && data.price <= 9999999
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
@@ -206,14 +209,27 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    // Firestore allows 20 document lookups per write. Reading the price list once
+    // lets an order hold any number of products. Groups published before the list
+    // existed need two lookups per product, which stops their orders at seven.
+    function publishedProduct(groupId, productId) {
+      let publicGroup = get(publicGroupPath(groupId)).data;
+      return 'priceList' in publicGroup
+        ? publicGroup.priceList[productId]
+        : get(/databases/$(database)/documents/groups/$(groupId)/products/$(productId)).data;
+    }
+
+    function publishedVariant(groupId, productId, variantId) {
+      let publicGroup = get(publicGroupPath(groupId)).data;
+      return 'priceList' in publicGroup
+        ? publicGroup.priceList[productId].variants[variantId]
+        : get(/databases/$(database)/documents/groups/$(groupId)/products/$(productId)/variants/$(variantId)).data;
+    }
+
     function validOrderItem(data, groupId, productId, variantId, itemId) {
-      let productPath = /databases/$(database)/documents/groups/$(groupId)/products/$(productId);
-      let variantPath = /databases/$(database)/documents/groups/$(groupId)/products/$(productId)/variants/$(variantId);
-      let product = get(productPath).data;
-      let variant = get(variantPath).data;
-      return exists(productPath)
-        && exists(variantPath)
-        && itemId == productId + '_' + variantId
+      let product = publishedProduct(groupId, productId);
+      let variant = publishedVariant(groupId, productId, variantId);
+      return itemId == productId + '_' + variantId
         && data.keys().hasAll([
           'groupId', 'productId', 'productName', 'variantId', 'variantName',
           'unitPrice', 'quantity', 'subtotal', 'createdAt'
@@ -224,10 +240,10 @@ service cloud.firestore {
         ])
         && data.groupId == groupId
         && data.productId == productId
-        && data.productName == product.name
+        && data.productName is string && data.productName == product.name
         && data.variantId == variantId
-        && data.variantName == variant.name
-        && data.unitPrice is int
+        && data.variantName is string && data.variantName == variant.name
+        && data.unitPrice is int && data.unitPrice >= 0
         && data.unitPrice == variant.price
         && data.quantity is int && data.quantity > 0 && data.quantity <= 9999
         && data.subtotal is int

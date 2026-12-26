@@ -1,4 +1,4 @@
-import { isValidPrice, isValidProductLabel, maxProductNameLength, maxVariantNameLength, productLabelKey } from "./group-buy-domain";
+import { isValidPrice, isValidProductLabel, maxProductNameLength, maxVariantNameLength, priceRange, productLabelKey } from "./group-buy-domain";
 
 export interface CsvImportError {
   row: number;
@@ -115,7 +115,10 @@ export function parseProductCsv(csv: string): CsvImportPreview {
   const parsed = parseRows(csv);
   if (parsed.error) return { products: [], variantCount: 0, errors: [parsed.error] };
 
-  const rows = parsed.rows.filter((row) => !isBlankRow(row));
+  // Blank rows are skipped but still counted, so error messages point at the row shown in Excel.
+  const rows = parsed.rows
+    .map((values, index) => ({ values, rowNumber: index + 1 }))
+    .filter(({ values }) => !isBlankRow(values));
   if (rows.length === 0) {
     return {
       products: [],
@@ -124,7 +127,7 @@ export function parseProductCsv(csv: string): CsvImportPreview {
     };
   }
 
-  const headers = rows[0].map((value) => value.trim());
+  const headers = rows[0].values.map((value) => value.trim());
   if (
     headers.length !== expectedHeaders.length ||
     expectedHeaders.some((header, index) => headers[index] !== header)
@@ -152,8 +155,7 @@ export function parseProductCsv(csv: string): CsvImportPreview {
   const productMap = new Map<string, CsvImportProduct>();
   const variantNames = new Map<string, Set<string>>();
 
-  rows.slice(1).forEach((values, index) => {
-    const rowNumber = index + 2;
+  rows.slice(1).forEach(({ values, rowNumber }) => {
     if (values.length !== expectedHeaders.length) {
       errors.push({
         row: rowNumber,
@@ -181,14 +183,16 @@ export function parseProductCsv(csv: string): CsvImportPreview {
 
     const price = Number(priceText);
     if (!/^\d+$/.test(priceText) || !isValidPrice(price)) {
-      errors.push({ row: rowNumber, field: "價格", reason: "價格必須是大於或等於零的整數。" });
+      errors.push({ row: rowNumber, field: "價格", reason: `價格必須是 ${priceRange}。` });
       return;
     }
 
     if (!isValidProductLabel(productName) || !isValidProductLabel(variantName)) return;
 
+    // Saving ignores letter case, so the preview has to group names the same way.
+    const productKey = productLabelKey(productName);
     const normalizedVariantName = productLabelKey(variantName);
-    const namesForProduct = variantNames.get(productName) ?? new Set<string>();
+    const namesForProduct = variantNames.get(productKey) ?? new Set<string>();
     if (namesForProduct.has(normalizedVariantName)) {
       errors.push({
         row: rowNumber,
@@ -198,11 +202,11 @@ export function parseProductCsv(csv: string): CsvImportPreview {
       return;
     }
     namesForProduct.add(normalizedVariantName);
-    variantNames.set(productName, namesForProduct);
+    variantNames.set(productKey, namesForProduct);
 
-    const product = productMap.get(productName) ?? { name: productName, variants: [] };
+    const product = productMap.get(productKey) ?? { name: productName, variants: [] };
     product.variants.push({ name: variantName, price });
-    productMap.set(productName, product);
+    productMap.set(productKey, product);
   });
 
   const products = [...productMap.values()];

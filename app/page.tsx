@@ -89,8 +89,14 @@ export default function Home() {
     }
   }
 
-  async function register(event: FormEvent<HTMLFormElement>) {
+  function submitCredentials(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    // Enter presses the first submit button, so it signs in and never creates an account by accident.
+    const { submitter } = event.nativeEvent as SubmitEvent;
+    void (submitter?.id === "register" ? register() : login());
+  }
+
+  async function register() {
     if (!auth || !db) return;
     setBusy(true);
     setMessage("");
@@ -154,13 +160,14 @@ export default function Home() {
     if (!user) return;
     if (!window.confirm(`確定刪除「${group.name || "未命名團購草稿"}」嗎？草稿與裡面的商品會永久刪除，無法復原。`)) return;
     setBusy(true);
-    setMessage("");
+    setMessage("草稿刪除中，商品多時需要一點時間…");
     setError("");
     try {
       await removeDraftGroup(group.id, user.uid);
       setGroups((current) => current?.filter((item) => item.id !== group.id) ?? null);
       setMessage("草稿已刪除。");
     } catch (error) {
+      setMessage("");
       setError(userMessage(error, "刪除草稿失敗。"));
     } finally {
       setBusy(false);
@@ -304,7 +311,7 @@ export default function Home() {
           <MarketBasket className="mt-6 hidden w-full max-w-md sm:block" />
         </div>
       </section>
-      <form className="mx-auto w-full max-w-md self-center px-4 py-8 sm:px-6" onSubmit={register}>
+      <form className="mx-auto w-full max-w-md self-center px-4 py-8 sm:px-6" onSubmit={submitCredentials}>
         <h2 className="text-2xl font-bold sm:text-3xl">登入團購好朋友</h2>
         <p className="mt-2 text-slate-600">給團長使用。團員透過分享連結就能選購，不需註冊。</p>
         <button type="button" className="button-secondary mt-6 w-full" disabled={busy} onClick={loginWithGoogle}>
@@ -328,13 +335,13 @@ export default function Home() {
           </div>
           <div>
             <label htmlFor="name">顯示名稱（註冊時使用）</label>
-            <input id="name" autoComplete="name" value={displayName ?? ""} onChange={(event) => setDisplayName(event.target.value)} />
+            <input id="name" maxLength={50} autoComplete="name" value={displayName ?? ""} onChange={(event) => setDisplayName(event.target.value)} />
           </div>
         </div>
         {error && <p role="alert" className="notice-error mt-4">{error}</p>}
         <div className="mt-5 grid gap-3 sm:grid-cols-2">
-          <button type="button" className="button-primary" disabled={busy} onClick={login}>Email／密碼登入</button>
-          <button type="submit" className="button-secondary" disabled={busy}>註冊新帳號</button>
+          <button type="submit" className="button-primary" disabled={busy}>Email／密碼登入</button>
+          <button type="submit" id="register" className="button-secondary" disabled={busy}>註冊新帳號</button>
         </div>
       </form>
     </main>

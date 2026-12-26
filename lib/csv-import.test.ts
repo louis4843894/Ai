@@ -33,7 +33,7 @@ describe("CSV product import", () => {
     expect(result.errors).toEqual([
       { row: 2, field: "規格名稱", reason: "規格名稱不可空白。" },
       { row: 3, field: "商品名稱", reason: "商品名稱不可空白。" },
-      { row: 4, field: "價格", reason: "價格必須是大於或等於零的整數。" },
+      { row: 4, field: "價格", reason: "價格必須是 0 到 9,999,999 的整數。" },
       { row: 6, field: "規格名稱", reason: "商品「綠茶」已有重複規格。" },
     ]);
   });
@@ -62,19 +62,19 @@ describe("CSV product import", () => {
     expect(zero.products[0].variants[0].price).toBe(0);
 
     const maximum = parseProductCsv(
-      `商品名稱,規格名稱,價格\n紅茶,大杯,${Number.MAX_SAFE_INTEGER}`,
+      "商品名稱,規格名稱,價格\n紅茶,大杯,9999999",
     );
     expect(maximum.errors).toEqual([]);
-    expect(maximum.products[0].variants[0].price).toBe(Number.MAX_SAFE_INTEGER);
+    expect(maximum.products[0].variants[0].price).toBe(9_999_999);
 
-    for (const invalidPrice of ["-1", "1.5", "9007199254740992", ""]) {
+    for (const invalidPrice of ["-1", "1.5", "10000000", "9007199254740992", ""]) {
       const result = parseProductCsv(
         `商品名稱,規格名稱,價格\n紅茶,大杯,${invalidPrice}`,
       );
       expect(result.errors[0]).toMatchObject({
         row: 2,
         field: "價格",
-        reason: "價格必須是大於或等於零的整數。",
+        reason: "價格必須是 0 到 9,999,999 的整數。",
       });
       expect(result.products).toEqual([]);
     }
@@ -89,6 +89,12 @@ describe("CSV product import", () => {
     ]);
   });
 
+  it("US-13 AC04: skips blank rows but reports the row number shown in Excel", () => {
+    const preview = parseProductCsv("商品名稱,規格名稱,價格\n紅茶,大杯,80\n,,\n\n綠茶,大杯,-1");
+    expect(preview.products).toEqual([{ name: "紅茶", variants: [{ name: "大杯", price: 80 }] }]);
+    expect(preview.errors).toEqual([{ row: 5, field: "價格", reason: "價格必須是 0 到 9,999,999 的整數。" }]);
+  });
+
   it("creates a UTF-8 template with the expected headers", () => {
     expect(createProductCsvTemplate()).toBe(
       "\uFEFF商品名稱,規格名稱,價格\r\n紅茶,大杯,80\r\n紅茶,小杯,60",
@@ -101,14 +107,14 @@ describe("CSV product import", () => {
       const preview = parseProductCsv(`商品名稱,規格名稱,價格\n紅茶,大杯,80\n綠茶,小杯,${price}`);
       expect(preview.products).toEqual([{ name: "紅茶", variants: [{ name: "大杯", price: 80 }] }]);
       expect(preview.variantCount).toBe(1);
-      expect(preview.errors).toEqual([{ row: 3, field: "價格", reason: "價格必須是大於或等於零的整數。" }]);
+      expect(preview.errors).toEqual([{ row: 3, field: "價格", reason: "價格必須是 0 到 9,999,999 的整數。" }]);
     },
   );
 
-  it("US-13: normalizes surrounding whitespace and rejects case-insensitive duplicate variants", () => {
-    const preview = parseProductCsv("商品名稱,規格名稱,價格\n Tea , Large , 0 \nTea,large,80\n ,Small,10\nTea, ,10");
-    expect(preview.products).toEqual([{ name: "Tea", variants: [{ name: "Large", price: 0 }] }]);
-    expect(preview.variantCount).toBe(1);
+  it("US-13: normalizes surrounding whitespace, merges names that differ in case and rejects duplicate variants", () => {
+    const preview = parseProductCsv("商品名稱,規格名稱,價格\n Tea , Large , 0 \nTea,large,80\n ,Small,10\nTea, ,10\ntea,Small,20");
+    expect(preview.products).toEqual([{ name: "Tea", variants: [{ name: "Large", price: 0 }, { name: "Small", price: 20 }] }]);
+    expect(preview.variantCount).toBe(2);
     expect(preview.errors).toEqual([
       { row: 3, field: "規格名稱", reason: "商品「Tea」已有重複規格。" },
       { row: 4, field: "商品名稱", reason: "商品名稱不可空白。" },

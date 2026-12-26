@@ -1,6 +1,6 @@
 import { Timestamp, collection, doc, getDoc, runTransaction, serverTimestamp, setDoc, updateDoc, writeBatch } from "firebase/firestore";
 import { descending, execute, field } from "firebase/firestore/pipelines";
-import { getEffectiveGroupStatus, type Group, type PublicGroup } from "@/lib/group-buy-domain";
+import { createPriceList, getEffectiveGroupStatus, type Group, type Product, type PublicGroup } from "@/lib/group-buy-domain";
 import { parseGroup, parsePublicGroup, requireDb, timestampValue } from "./firestore";
 import { deleteProduct, listProducts } from "./products";
 
@@ -57,6 +57,12 @@ export async function getPublicGroup(groupId: string): Promise<PublicGroup> {
   const snapshot = await getDoc(doc(requireDb(), "publicGroups", groupId));
   if (!snapshot.exists()) throw new Error("找不到已發布的團購。");
   return parsePublicGroup(snapshot.id, snapshot.data());
+}
+
+/** A published group with its products, as members see it. */
+export async function getPublicGroupWithProducts(groupId: string): Promise<{ group: PublicGroup; products: Product[] }> {
+  const group = await getPublicGroup(groupId);
+  return { group, products: await listProducts(groupId, group.priceList) };
 }
 
 export async function saveGroupInput(
@@ -130,6 +136,7 @@ export async function publishGroup(groupId: string, ownerUid: string): Promise<v
     if (!products.length || products.some((product) => product.variants.length === 0)) {
       throw new Error("至少需要一項商品，且每項商品都要有規格。");
     }
+    const priceList = createPriceList(products);
 
     const published = await runTransaction(firestore, async (transaction) => {
       const current = await transaction.get(privateRef);
@@ -157,6 +164,7 @@ export async function publishGroup(groupId: string, ownerUid: string): Promise<v
         status: "open",
         orderEta: "",
         progressMessage: "",
+        priceList,
         updatedAt: serverTimestamp(),
       });
       return true;
@@ -179,6 +187,7 @@ export async function updatePublicDetails(
     pickupInfo: input.pickupInfo.trim(),
     contactInfo: input.contactInfo.trim(),
   };
+  if (Object.values(details).includes("")) throw new Error("團購說明、取貨方式及聯絡資訊不可空白。");
   const batch = writeBatch(firestore);
   batch.update(doc(firestore, "groups", groupId), {
     ...details,

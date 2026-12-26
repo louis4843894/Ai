@@ -16,7 +16,7 @@ export function OrderDetails({ entry: { order, items } }: { entry: OrderWithItem
               <p className="font-semibold">{item.productName}</p>
               <p className="mt-1 text-sm text-slate-500">{item.variantName} · {formatTwd(item.unitPrice)} × {item.quantity}</p>
             </div>
-            <p className="font-semibold">{formatTwd(item.subtotal)}</p>
+            <p className="shrink-0 font-semibold">{formatTwd(item.subtotal)}</p>
           </div>
         ))}
       </div>

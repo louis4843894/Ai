@@ -28,13 +28,14 @@ body {
   color: var(--foreground);
   font-family: var(--font-sans);
   line-height: 1.6;
+  /* Long links in user text must wrap instead of widening the page. */
+  overflow-wrap: anywhere;
 }
 
 h1,
 h2,
 h3 {
   line-height: 1.25;
-  overflow-wrap: anywhere;
 }
 
 button,
@@ -192,6 +193,7 @@ label {
 .button-quiet {
   display: inline-flex;
   min-height: 2.9rem;
+  flex-shrink: 0;
   align-items: center;
   justify-content: center;
   gap: 0.4rem;

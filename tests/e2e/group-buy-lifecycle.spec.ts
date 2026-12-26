@@ -94,9 +94,9 @@ test("US-02–US-13: draft, CSV, publish, guest order, edit, export and close", 
       await page.getByLabel("售價（元）").fill("1.5");
       await page.getByRole("button", { name: "儲存商品" }).click();
       expect(await page.getByLabel("售價（元）").evaluate((input: HTMLInputElement) => input.validity.stepMismatch)).toBe(true);
-      await page.getByLabel("售價（元）").fill("9007199254740992");
+      await page.getByLabel("售價（元）").fill("10000000");
       await page.getByRole("button", { name: "儲存商品" }).click();
-      await expect(page.locator("p.notice-error[role=alert]")).toContainText("價格須為大於或等於零的整數");
+      expect(await page.getByLabel("售價（元）").evaluate((input: HTMLInputElement) => input.validity.rangeOverflow)).toBe(true);
       await expect(page.getByRole("heading", { name: "紅茶", exact: true })).toHaveCount(0);
       await page.getByLabel("售價（元）").fill("80");
       const image = page.getByLabel("上傳商品圖片（JPEG／PNG／WebP，5 MB 以內）");
@@ -166,7 +166,7 @@ test("US-02–US-13: draft, CSV, publish, guest order, edit, export and close", 
       await csv.setInputFiles({ name: "broken-quote.csv", mimeType: "text/csv", buffer: Buffer.from('商品名稱,規格名稱,價格\n"無效引號') });
       await expect(page.getByText(/引號未正確結束/)).toBeVisible();
       await csv.setInputFiles({ name: "invalid.csv", mimeType: "text/csv", buffer: Buffer.from("商品名稱,規格名稱,價格\n綠茶,大杯,\n") });
-      await expect(page.getByText("第 2 列／價格：價格必須是大於或等於零的整數。")).toBeVisible();
+      await expect(page.getByText("第 2 列／價格：價格必須是 0 到 9,999,999 的整數。")).toBeVisible();
       await expect(page.getByRole("button", { name: "確認匯入" })).toHaveCount(0);
       await csv.setInputFiles({ name: "valid.csv", mimeType: "text/csv", buffer: Buffer.from("商品名稱,規格名稱,價格\n綠茶,大杯,50\n綠茶,小杯,30") });
       await expect(page.getByText("預覽：1 項商品、2 個規格")).toBeVisible();

@@ -87,7 +87,7 @@ describe("product photo recognition", () => {
   });
 
   it("never invents a usable price or accepts unrecognized products", () => {
-    for (const price of [null, -1, 9.5, "350", Number.MAX_VALUE]) {
+    for (const price of [null, -1, 9.5, "350", 10_000_000, Number.MAX_VALUE]) {
       expect(parseSuggestion(JSON.stringify({ ...tea, price })).price).toBeNull();
     }
     expect(() => parseSuggestion(JSON.stringify({ ...tea, recognized: false }))).toThrow("看不出照片中的商品");

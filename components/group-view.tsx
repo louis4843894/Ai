@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { MarketBasket } from "@/components/market-basket";
-import { formatTwd, type Product, type PublicGroup } from "@/lib/group-buy-domain";
+import { formatTwd, type CartItem, type Product, type PublicGroup } from "@/lib/group-buy-domain";
 
 type GroupIntroProps = Pick<PublicGroup, "name" | "description" | "pickupInfo" | "contactInfo"> & {
   status: string;
@@ -48,21 +48,23 @@ export function GroupIntro({ name, description, pickupInfo, contactInfo, status,
 interface ProductCardsProps {
   products: Product[];
   disabled: boolean;
+  cart?: CartItem[];
   onAdd?: (product: Product, variantId: string) => void;
 }
 
-export function ProductCards({ products, disabled, onAdd }: ProductCardsProps) {
+export function ProductCards({ products, disabled, cart, onAdd }: ProductCardsProps) {
   if (products.length === 0) return <p className="panel text-slate-600">目前沒有可選購的商品。</p>;
   return (
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-      {products.map((product) => <ProductCard key={product.id} product={product} disabled={disabled} onAdd={onAdd} />)}
+      {products.map((product) => <ProductCard key={product.id} product={product} disabled={disabled} cart={cart} onAdd={onAdd} />)}
     </div>
   );
 }
 
-function ProductCard({ product, disabled, onAdd }: Omit<ProductCardsProps, "products"> & { product: Product }) {
+function ProductCard({ product, disabled, cart, onAdd }: Omit<ProductCardsProps, "products"> & { product: Product }) {
   const [variantId, setVariantId] = useState(product.variants[0]?.id ?? "");
   const selected = product.variants.find((variant) => variant.id === variantId);
+  const inCart = cart?.find((item) => item.productId === product.id && item.variantId === variantId);
   return (
     <article className="panel flex flex-col">
       {product.imageUrl ? (
@@ -82,7 +84,11 @@ function ProductCard({ product, disabled, onAdd }: Omit<ProductCardsProps, "prod
         </select>
       </div>
       <div className="mt-auto flex items-center justify-between gap-3 pt-4">
-        <span className="text-xl font-bold tabular-nums">{selected ? formatTwd(selected.price) : "尚無規格"}</span>
+        <div>
+          <p className="text-xl font-bold tabular-nums">{selected ? formatTwd(selected.price) : "尚無規格"}</p>
+          {/* On a phone the cart and its messages are off-screen, so the card itself shows that a tap worked. */}
+          {inCart && <p className="text-sm font-semibold text-[var(--green)]">已選 {inCart.quantity} 份</p>}
+        </div>
         <button type="button" className="button-primary" disabled={disabled || !selected} onClick={() => onAdd?.(product, variantId)}>
           加入清單
         </button>

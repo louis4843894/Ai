@@ -8,6 +8,7 @@ export {
   listOwnedGroups,
   getOwnedGroup,
   getPublicGroup,
+  getPublicGroupWithProducts,
   saveGroupInput,
   publishGroup,
   updatePublicDetails,

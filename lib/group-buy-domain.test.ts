@@ -4,13 +4,17 @@ import {
   calculateOrderTotal,
   calculateSubtotal,
   createCsv,
+  createPriceList,
+  escapeCsvCell,
   formatOrderTotal,
   getEffectiveGroupStatus,
   isRegistrationOpen,
+  isValidEmail,
   isValidPrice,
   isValidProductLabel,
   isValidQuantity,
   maxOrderQuantity,
+  maxPrice,
   mergeCartItems,
   parseQuantityInput,
   parseTaiwanDateTimeInput,
@@ -72,15 +76,13 @@ describe("group-buy domain rules", () => {
     expect(calculateSubtotal(80, 3)).toBe(240);
   });
 
-  it("accepts only non-negative safe integer prices", () => {
-    expect(isValidPrice(0)).toBe(true);
-    expect(isValidPrice(80)).toBe(true);
-    expect(isValidPrice(Number.MAX_SAFE_INTEGER)).toBe(true);
-    expect(isValidPrice(-1)).toBe(false);
-    expect(isValidPrice(1.5)).toBe(false);
-    expect(isValidPrice(Number.MAX_SAFE_INTEGER + 1)).toBe(false);
-    expect(isValidPrice(Number.NaN)).toBe(false);
-    expect(isValidPrice(Number.POSITIVE_INFINITY)).toBe(false);
+  it("US-03 AC04: accepts whole prices from 0 to 9,999,999, so no order can become too large to add up", () => {
+    expect(maxPrice).toBe(9_999_999);
+    expect([0, 80, maxPrice].map(isValidPrice)).toEqual([true, true, true]);
+    expect([-1, 1.5, maxPrice + 1, Number.MAX_SAFE_INTEGER, NaN, Infinity].map(isValidPrice)).not.toContain(true);
+    expect(calculateSubtotal(maxPrice, maxOrderQuantity) * 10_000).toBeLessThan(Number.MAX_SAFE_INTEGER);
+    // A group published before the limit keeps taking orders at its own price.
+    expect(calculateSubtotal(maxPrice + 1, 2)).toBe(20_000_000);
   });
 
   it("US-03 AC03/AC04: validates trimmed product and variant names and integer prices", () => {
@@ -88,13 +90,28 @@ describe("group-buy domain rules", () => {
     expect(isValidProductLabel(" 紅茶 ")).toBe(true);
     expect(productLabelKey(" Large ")).toBe("large");
     expect(areProductVariantsValid([
-      { name: "大杯", price: 0 }, { name: "Small", price: Number.MAX_SAFE_INTEGER },
+      { name: "大杯", price: 0 }, { name: "Small", price: maxPrice },
     ])).toBe(true);
     expect(areProductVariantsValid([{ name: " ", price: 80 }])).toBe(false);
     expect(areProductVariantsValid([{ name: "Large", price: 80 }, { name: " large ", price: 50 }])).toBe(false);
-    for (const price of [-1, 1.5, NaN, Infinity, Number.MAX_SAFE_INTEGER + 1]) {
+    for (const price of [-1, 1.5, NaN, Infinity, maxPrice + 1]) {
       expect(areProductVariantsValid([{ name: "大杯", price }])).toBe(false);
     }
+  });
+
+  it("US-04 AC06: fixes names and prices at publishing and refuses a list too large for one document", () => {
+    const product = (id: string, name: string) => ({
+      id, name, description: "說明", imageUrl: "", variants: [{ id: "large", name: "大杯", price: 80, createdAt: timestampValue(1) }],
+    });
+    expect(createPriceList([product("tea", "紅茶")])).toEqual({ tea: { name: "紅茶", variants: { large: { name: "大杯", price: 80 } } } });
+    const products = (count: number) => Array.from({ length: count }, (_, index) => product(String(index).padStart(64, "0"), "茶".repeat(100)));
+    expect(Object.keys(createPriceList(products(2_000)))).toHaveLength(2_000);
+    expect(() => createPriceList(products(2_500))).toThrow("請拆成兩個以上的團購");
+  });
+
+  it("US-07 AC01: accepts only the email addresses that Firestore Rules accept", () => {
+    expect(["guest@example.com", "First.Last+tag@mail.example.com.tw"].map(isValidEmail)).toEqual([true, true]);
+    expect(["", "guest", "guest@example", "guest@", "@example.com", "guest@example.c", "a b@example.com", "團員@example.com"].map(isValidEmail)).not.toContain(true);
   });
 
   it("rejects fractional and non-positive quantities", () => {
@@ -191,5 +208,13 @@ describe("group-buy domain rules", () => {
     expect(createCsv([["姓名", "=1+1"], ["甲,\"乙\"", "安全"]])).toBe(
       '\uFEFF"姓名","\'=1+1"\r\n"甲,""乙""","安全"',
     );
+  });
+
+  // Checked in Excel 16 for Traditional Chinese: it runs full-width formulas and rewrites number-like text.
+  it("US-11 AC05/AC07: neutralizes full-width formulas and keeps phone numbers and names as typed in Excel", () => {
+    for (const formula of ["＝1+1", "＋1", "－1", "＠SUM(1)", "\u3000＝1+1"]) expect(escapeCsvCell(formula)).toBe(`"'${formula}"`);
+    for (const text of ["0912345678", "０９１２", "7-11", "１/２", "(123)", "2026/12/27"]) expect(escapeCsvCell(text)).toBe(`"\t${text}"`);
+    for (const text of ["", "30入", "3/4杯", "GB-0123", "團員"]) expect(escapeCsvCell(text)).toBe(`"${text}"`);
+    expect(escapeCsvCell(1280)).toBe('"1280"');
   });
 });

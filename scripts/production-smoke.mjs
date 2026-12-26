@@ -24,6 +24,8 @@ try {
     const response = await fetch(`${base}${route}`, { signal: AbortSignal.timeout(10_000) });
     console.log(`${route} HTTP ${response.status}`);
     if (response.status !== 200) throw new Error(`Unexpected response at ${route}`);
+    if (response.headers.get("x-frame-options") !== "DENY") throw new Error(`Other sites can frame ${route}`);
+    if (route !== "/" && !response.headers.get("x-robots-tag")?.includes("noindex")) throw new Error(`Search engines can index ${route}`);
   }
 } finally {
   if (server.exitCode === null) {

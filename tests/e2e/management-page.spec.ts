@@ -77,6 +77,44 @@ test("US-02 AC06: text that is not saved yet survives every other action on the 
   await expect(eta).toHaveValue("");
 });
 
+test("US-03 AC01 / US-04 AC01: publishing warns about unsaved products, and a deleted product leaves the form", async ({ page }) => {
+  await startDraft(page, "商品表單測試團長");
+  await addProduct(page);
+  const name = page.getByLabel("商品名稱 *");
+  const rice = page.getByRole("article").filter({ has: page.getByRole("heading", { name: "飯糰", exact: true }) });
+  await rice.getByRole("button", { name: "編輯", exact: true }).click();
+  await expect(name).toHaveValue("飯糰");
+  page.once("dialog", (dialog) => dialog.accept());
+  await rice.getByRole("button", { name: "刪除", exact: true }).click();
+  await expect(page.getByText("商品已刪除。", { exact: true })).toBeVisible();
+  await expect(name).toHaveValue("");
+  await expect(page.getByRole("heading", { name: "新增商品", exact: true })).toBeVisible();
+  await addProduct(page);
+
+  const warnings: string[] = [];
+  const declinePublishing = async () => {
+    page.once("dialog", (dialog) => { warnings.push(dialog.message()); return dialog.dismiss(); });
+    await page.getByRole("button", { name: "發布團購" }).click();
+    await expect(page.getByRole("button", { name: "發布團購" })).toBeEnabled();
+  };
+  const csv = page.getByLabel("上傳商品 CSV");
+  const chooseCsv = (price: string) => csv.setInputFiles({ name: "soy.csv", mimeType: "text/csv", buffer: Buffer.from(`商品名稱,規格名稱,價格\n豆漿,大杯,${price}`) });
+  await chooseCsv("三十");
+  await expect(page.getByText("第 2 列／價格：價格必須是 0 到 9,999,999 的整數。")).toBeVisible();
+  // An empty field lets the browser accept the same file again after it was corrected.
+  await expect(csv).toHaveValue("");
+  await chooseCsv("30");
+  await expect(page.getByText("預覽：1 項商品、1 個規格")).toBeVisible();
+  await declinePublishing();
+  await page.getByRole("button", { name: "取消", exact: true }).click();
+  await name.fill("還沒儲存的豆漿");
+  await declinePublishing();
+  expect(warnings).toEqual(Array(2).fill("還有商品沒有儲存或確認匯入，發布後就不能再新增或修改商品。確定要發布嗎？"));
+  await expect(name).toHaveValue("還沒儲存的豆漿");
+  await name.fill("");
+  await publish(page);
+});
+
 test("US-06 AC02 / US-09 AC02: quantities stop at 9,999 and oversized stored orders cannot take the management page down", async ({ page, browser }) => {
   const pageErrors: string[] = [];
   page.on("pageerror", (error) => pageErrors.push(error.message));

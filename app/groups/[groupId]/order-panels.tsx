@@ -19,7 +19,7 @@ export function OrderOverview({
   return (
     <section className="panel">
       <h2 className="text-xl font-bold">訂單概況</h2>
-      <div className="mt-4 grid grid-cols-2 gap-3">
+      <div className="mt-4 grid grid-cols-[auto_minmax(0,1fr)] gap-3">
         <div className="rounded-xl bg-[var(--leaf)] p-4">
           <p className="text-sm text-slate-600">有效訂單</p>
           <p className="mt-1 text-2xl font-bold tabular-nums">{activeOrderCount}</p>
@@ -29,7 +29,7 @@ export function OrderOverview({
           <p className="mt-1 text-2xl font-bold tabular-nums">{groupTotal === null ? "無法計算" : formatTwd(groupTotal)}</p>
         </div>
       </div>
-      <p className="mt-3 text-xs text-slate-500">{effectiveStatus === "open" ? "暫定統計" : "最終統計"}；已取消訂單不計入。</p>
+      <p className="mt-3 text-xs text-slate-500">{effectiveStatus === "closed" || effectiveStatus === "ordered" ? "最終統計" : "暫定統計"}；已取消訂單不計入。</p>
       <div className="mt-5 space-y-2">
         <button type="button" className="button-secondary w-full" disabled={summary.length === 0} onClick={exportPurchaseCsv}>匯出採購彙整 CSV</button>
         <button type="button" className="button-secondary w-full" disabled={orderCount === 0} onClick={exportOrderCsv}>匯出訂單明細 CSV</button>
@@ -53,18 +53,18 @@ export function PurchaseSummaryTable({ summary, groupTotal }: { summary: Purchas
         <p className="empty mt-4">目前沒有有效訂單。</p>
       ) : (
         <div className="mt-4 overflow-x-auto">
-          <table className="w-full min-w-[22rem] text-left text-sm">
-            <thead><tr className="border-b text-slate-500"><th className="py-2">商品／規格</th><th className="py-2 text-right">數量</th><th className="py-2 text-right">小計</th></tr></thead>
+          <table className="w-full text-left text-sm">
+            <thead><tr className="border-b text-slate-500"><th className="py-2">商品／規格</th><th className="whitespace-nowrap py-2 pl-3 text-right">數量</th><th className="whitespace-nowrap py-2 pl-3 text-right">小計</th></tr></thead>
             <tbody>
               {summary.map((row) => (
                 <tr key={`${row.productName}-${row.variantName}-${row.unitPrice}`} className="border-b border-slate-100">
                   <td className="py-3"><span className="font-medium">{row.productName}</span><span className="block text-xs text-slate-500">{row.variantName} · {formatTwd(row.unitPrice)}／份</span></td>
-                  <td className="py-3 text-right">{row.quantity}</td>
-                  <td className="py-3 text-right">{formatTwd(row.subtotal)}</td>
+                  <td className="whitespace-nowrap py-3 pl-3 text-right">{row.quantity}</td>
+                  <td className="whitespace-nowrap py-3 pl-3 text-right">{formatTwd(row.subtotal)}</td>
                 </tr>
               ))}
             </tbody>
-            <tfoot><tr className="font-bold"><td className="pt-3">合計</td><td className="pt-3 text-right">{summary.reduce((sum, row) => sum + row.quantity, 0)}</td><td className="pt-3 text-right">{formatTwd(groupTotal)}</td></tr></tfoot>
+            <tfoot><tr className="font-bold"><td className="pt-3">合計</td><td className="whitespace-nowrap pl-3 pt-3 text-right">{summary.reduce((sum, row) => sum + row.quantity, 0)}</td><td className="whitespace-nowrap pl-3 pt-3 text-right">{formatTwd(groupTotal)}</td></tr></tfoot>
           </table>
         </div>
       )}

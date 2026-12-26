@@ -9,6 +9,7 @@ import {
   Timestamp,
   collection,
   deleteDoc,
+  deleteField,
   doc,
   getDocs,
   getDoc,
@@ -21,6 +22,7 @@ import {
   type WriteBatch,
 } from "firebase/firestore";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { maxPrice } from "../../lib/group-buy-domain";
 
 const projectId = "demo-group-buy";
 const rules = readFileSync("firestore.rules", "utf8");
@@ -351,7 +353,7 @@ describe("Firestore authorization rules", () => {
     await assertFails(updateDoc(product, { imageUrl: "", updatedAt: serverTimestamp() }));
   });
 
-  it("US-03 AC03/AC04: enforces product and variant name lengths of 1-100 and 1-50 characters and whole prices", async () => {
+  it("US-03 AC03/AC04: enforces product and variant name lengths of 1-100 and 1-50 characters and whole prices up to 9,999,999", async () => {
     await testEnvironment.withSecurityRulesDisabled(async (context) => {
       await setDoc(doc(context.firestore(), "groups", groupId), groupData("draft", Timestamp.fromMillis(Date.now() + 60_000)));
     });
@@ -366,9 +368,9 @@ describe("Firestore authorization rules", () => {
       return batch.commit();
     };
     for (const [name, variantName, price] of [
-      ["", "杯", 0], ["茶".repeat(101), "杯", 0], ["茶", "", 0], ["茶", "杯".repeat(51), 0], ["茶", "杯", -1], ["茶", "杯", 0.5],
+      ["", "杯", 0], ["茶".repeat(101), "杯", 0], ["茶", "", 0], ["茶", "杯".repeat(51), 0], ["茶", "杯", -1], ["茶", "杯", 0.5], ["茶", "杯", maxPrice + 1],
     ] as const) await assertFails(write(name, variantName, price));
-    for (const [name, variantName, price] of [["茶", "杯", 0], ["茶".repeat(100), "杯".repeat(50), 1]] as const) {
+    for (const [name, variantName, price] of [["茶", "杯", 0], ["茶".repeat(100), "杯".repeat(50), maxPrice]] as const) {
       await assertSucceeds(write(name, variantName, price));
       await testEnvironment.withSecurityRulesDisabled(async (context) => {
         const product = doc(context.firestore(), "groups", groupId, "products", "product-1");
@@ -518,6 +520,55 @@ describe("Firestore authorization rules", () => {
     expect((await getDoc(variantRef)).data()?.price).toBe(80);
     expect((await getDoc(productRef)).data()?.name).toBe("紅茶");
     expect((await getDoc(groupRef)).data()?.deadline.toMillis()).toBe(before?.deadline.toMillis());
+  });
+
+  it("US-04 AC06: accepts a price list only while publishing and never changes it afterwards", async () => {
+    const deadline = Timestamp.fromMillis(Date.now() + 60_000);
+    const priceList = { "product-1": { name: "紅茶", variants: { "variant-1": { name: "大杯", price: 80 } } } };
+    const db = testEnvironment.authenticatedContext(ownerUid).firestore();
+    const groupRef = doc(db, "groups", groupId);
+    const publicRef = doc(db, "publicGroups", groupId);
+    const write = (change: (batch: WriteBatch) => void) => {
+      const batch = writeBatch(db);
+      change(batch);
+      return batch.commit();
+    };
+    const publish = (value: unknown) => write((batch) => {
+      batch.update(groupRef, { status: "open", updatedAt: serverTimestamp() });
+      batch.set(publicRef, { ...publicGroupData("open", deadline), updatedAt: serverTimestamp(), priceList: value });
+    });
+    const rejectsChanges = async () => {
+      for (const change of [{ priceList: {} }, { priceList: deleteField() }, { "priceList.product-1.variants.variant-1.price": 1 }]) {
+        await assertFails(write((batch) => {
+          batch.update(groupRef, { updatedAt: serverTimestamp() });
+          batch.update(publicRef, { ...change, updatedAt: serverTimestamp() });
+        }));
+      }
+    };
+
+    await testEnvironment.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "groups", groupId), groupData("draft", deadline));
+    });
+    for (const value of [null, "紅茶", 80, [priceList]]) await assertFails(publish(value));
+    await assertSucceeds(publish(priceList));
+    await rejectsChanges();
+    for (const status of ["closed", "ordered"]) {
+      await assertSucceeds(write((batch) => {
+        batch.update(groupRef, { status, updatedAt: serverTimestamp(), ...(status === "ordered" ? { orderedAt: serverTimestamp() } : {}) });
+        batch.update(publicRef, { status, updatedAt: serverTimestamp() });
+      }));
+      await rejectsChanges();
+    }
+    expect((await getDoc(publicRef)).data()?.priceList).toEqual(priceList);
+
+    // A group published before price lists existed cannot get one later, which would allow new prices.
+    await testEnvironment.withSecurityRulesDisabled(async (context) => {
+      await updateDoc(doc(context.firestore(), "publicGroups", groupId), { priceList: deleteField() });
+    });
+    await assertFails(write((batch) => {
+      batch.update(groupRef, { updatedAt: serverTimestamp() });
+      batch.update(publicRef, { priceList, updatedAt: serverTimestamp() });
+    }));
   });
 
   it("US-10 AC02/AC06 and US-12 AC01/AC02: requires atomic close and ordered transitions", async () => {
