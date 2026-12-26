@@ -12,6 +12,7 @@ import {
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/components/auth-provider";
+import { GreetingName } from "@/components/greeting-name";
 import { MarketBasket } from "@/components/market-basket";
 import { auth, db, isFirebaseConfigured } from "@/lib/firebase";
 import { createDraftGroup, listOwnedGroups, removeDraftGroup, saveUserProfile, setGroupHidden } from "@/lib/group-buy-data";
@@ -22,7 +23,6 @@ import {
 } from "@/lib/group-buy-domain";
 import {
   getRegistrationDisplayName,
-  normalizeDisplayName,
   normalizeEmail,
 } from "@/lib/profile-values";
 
@@ -76,18 +76,14 @@ export default function Home() {
     };
   }, [user]);
 
-  async function saveProfile() {
-    if (!user || !db) return;
+  async function saveName(name: string) {
+    if (!user) return;
     setBusy(true);
     setMessage("");
     setError("");
     try {
-      const name = normalizeDisplayName(displayName ?? user.displayName ?? "");
-      if (!name) throw new Error("顯示名稱不可空白。");
       await saveUserProfile(user, name, user.email ?? "");
-      setMessage("個人資料已儲存。");
-    } catch (error) {
-      setError(userMessage(error, "個人資料儲存失敗。"));
+      setMessage("名稱已更新。");
     } finally {
       setBusy(false);
     }
@@ -208,7 +204,6 @@ export default function Home() {
   }
 
   if (user) {
-    const display = user.displayName ?? "團長";
     const visibleGroups = groups?.filter((group) => !group.hidden) ?? [];
     const hiddenGroups = groups?.filter((group) => group.hidden) ?? [];
     const viewingHidden = showHidden && hiddenGroups.length > 0;
@@ -220,7 +215,8 @@ export default function Home() {
         <header className="band band-lift overflow-hidden">
           <div className="page-width grid items-end gap-6 pt-8 md:grid-cols-[minmax(0,1fr)_19rem]">
             <div className="min-w-0 md:pb-6">
-              <h1 className="text-3xl font-bold sm:text-4xl">你好，{display}</h1>
+              {/* Disabled while registration still saves the name, which would otherwise merge with typed text. */}
+              <GreetingName key={user.uid} name={user.displayName ?? ""} disabled={busy} onSave={saveName} />
               <p className="mt-2 break-all text-emerald-50/80">{user.email ?? "Google 帳號"}</p>
               <dl className="mt-6 flex gap-8">
                 {([["收單中", countOf("open")], ["準備中", countOf("draft")], ["已收單", countOf("closed", "ordered")]] as const).map(([label, count]) => (
@@ -289,15 +285,6 @@ export default function Home() {
                 })}
               </div>
             )}
-          </section>
-
-          <section className="panel mt-6 flex flex-wrap items-end gap-3">
-            <div className="min-w-0 flex-1 basis-64">
-              <label htmlFor="display-name">顯示名稱</label>
-              {/* Locked while registration still saves the name, which would otherwise merge with typed text. */}
-              <input id="display-name" maxLength={50} disabled={busy} value={displayName ?? user.displayName ?? ""} onChange={(event) => setDisplayName(event.target.value)} />
-            </div>
-            <button type="button" className="button-secondary" disabled={busy} onClick={saveProfile}>儲存顯示名稱</button>
           </section>
         </div>
       </main>
