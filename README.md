@@ -26,7 +26,7 @@
 
 `.env.local` 使用 Firebase Console 的 Web App 公開設定值。可從 [公開設定範本](docs/firebase-web.example) 建立本機設定。變數名稱列於 [Firebase 初始化](lib/firebase.ts)，Emulator 的合成設定見 [Demo 指南](docs/demo-guide.md#現場操作環境)。`.env.local` 與任何 service-account 金鑰皆應留在 Git 之外。
 
-執行 `npm.cmd run verify:firebase-live` 可唯讀檢查正式專案的登入方式、授權網域與 Firestore 規則版本。2026-12-26 的結果為 Google 與 Email／密碼登入皆未啟用，線上規則仍是 2026-11-16 的版本，處理步驟見 [正式 Firebase 現況](docs/manual-acceptance.md#正式-firebase-現況)。在 Firebase Console 確認 Authentication 已啟用 Google 與 Email／密碼登入，並將本機開發網域 `localhost` 加入授權網域。圖片上傳需在 Firebase Console 建立／啟用 Storage bucket，且 `NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET` 必須指向該 bucket；建議選擇鄰近資料庫的台灣區域。
+執行 `npm.cmd run verify:firebase-live` 可唯讀檢查正式專案的登入方式、授權網域與 Firestore 規則版本。2026-12-26 已部署目前的 Firestore 與 Storage 規則，Google 與 Email／密碼登入仍未啟用，處理步驟見 [正式 Firebase 現況](docs/manual-acceptance.md#正式-firebase-現況)。在 Firebase Console 確認 Authentication 已啟用 Google 與 Email／密碼登入，並將本機開發網域 `localhost` 加入授權網域。圖片上傳需在 Firebase Console 建立／啟用 Storage bucket，且 `NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET` 必須指向該 bucket；建議選擇鄰近資料庫的台灣區域。
 
 ## 本機啟動
 

@@ -4,7 +4,7 @@
 
 ## 正式 Firebase 現況
 
-2026-12-26 以唯讀方式查核 `ai-deta-464d4`，未登入、未寫入也未部署。可用 `npm.cmd run verify:firebase-live` 重查標示 ★ 的項目。
+2026-12-26 以唯讀方式查核 `ai-deta-464d4`，隨後經使用者同意部署 `ec66a5f` 的 Firestore 與 Storage 規則，未變更索引與文件資料。可用 `npm.cmd run verify:firebase-live` 重查標示 ★ 的項目。
 
 | 項目 | 實際狀態 | 影響 |
 |---|---|---|
@@ -13,13 +13,13 @@
 | ★ Google 登入 | 未啟用 | 「使用 Google 登入」失敗 |
 | ★ Email／密碼登入 | 未啟用 | 註冊與密碼登入失敗 |
 | ★ 授權網域 | 已含 `localhost` | 請使用 `http://localhost:3000`，不要用 `127.0.0.1` |
-| ★ Firestore 規則 | 與 `11426f4`（2026-11-16）相同，落後目前版本庫 | 送單會先查詢尚未存在的訂單，舊規則回應 403，團員無法下單 |
-| Storage 規則 | 與 `11426f4` 相同，落後目前版本庫 | 缺少草稿圖片讀取權限。另有下方的命名資料庫限制 |
+| ★ Firestore 規則 | 已部署，取回後與 `ec66a5f` 逐字相同。先前為 `11426f4`（2026-11-16） | 舊規則造成的送單阻擋已解除。正式環境的完整下單流程尚未實測 |
+| Storage 規則 | 已部署，取回後與 `ec66a5f` 逐字相同。先前為 `11426f4` | 仍有下方的命名資料庫限制 |
 
 處理順序：
 
 1. 本人在 [登入方式設定頁](https://console.firebase.google.com/project/ai-deta-464d4/authentication/providers) 啟用 Google（填寫支援信箱）與 Email／密碼。
-2. 核准後部署目前的規則與索引。會取代線上規則，不會變更文件資料。
+2. 規則已部署。若需回復，取 `11426f4` 的 `firestore.rules` 與 `storage.rules`，經核准後重新部署。
 3. 重跑 `npm.cmd run verify:firebase-live`，全部為 OK 後再登入。
 4. 登入後按「建立團購」，到 [group-buy 資料頁](https://console.firebase.google.com/project/ai-deta-464d4/firestore/databases/group-buy/data) 重新整理，應出現 `groups` 集合。
 
@@ -34,7 +34,7 @@
 
 ## US-03 AC01 商品圖片
 
-已確認正式專案沒有 `(default)` 資料庫，因此 Storage Rules 對 `group-buy` 的跨服務查詢不符合官方支援條件。僅部署新規則無法解除本項阻塞。
+已確認正式專案沒有 `(default)` 資料庫，因此 Storage Rules 對 `group-buy` 的跨服務查詢不符合官方支援條件。新規則已部署，本項仍維持 BLOCKED。
 
 本機配置指定 `ai-deta-464d4` 專案、Enterprise 命名資料庫 `group-buy` 及 `asia-east1`。Bucket 由 `NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET` 提供。正式 bucket、Auth Domain 與部署 Rules 請從 Console 核對。Auth、Firestore 與 Storage Emulator 使用 9099、8080 與 9199，專案為 `demo-group-buy`。Storage Rules 查詢草稿擁有者及公開狀態，Firebase 多資料庫環境的跨服務查詢限於預設資料庫。 [Cloud Storage 官方文件](https://firebase.google.com/docs/storage/security/rules-conditions?hl=en#enhance_with_cloud_firestore)
 
