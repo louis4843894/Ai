@@ -79,6 +79,22 @@ describe("product photo recognition", () => {
     }
   });
 
+  it("starts one time limit before the login check and shares it with the provider", async () => {
+    const limit = vi.spyOn(AbortSignal, "timeout");
+    const fetcher = gemini(tea);
+    const verifyUser = async () => {
+      expect(limit).toHaveBeenCalledTimes(1);
+      return "organizer";
+    };
+    try {
+      await handleProductPhoto(photoRequest(), { ...options(fetcher), verifyUser });
+      expect(limit).toHaveBeenCalledTimes(1);
+      expect(fetcher.mock.calls[0][1]?.signal).toBe(limit.mock.results[0].value);
+    } finally {
+      limit.mockRestore();
+    }
+  });
+
   it("reports missing configuration and exhausted limits", async () => {
     const fetcher = gemini(tea);
     await expect(handleProductPhoto(photoRequest(), { ...options(fetcher), apiKey: "" })).rejects.toMatchObject({ status: 503 });

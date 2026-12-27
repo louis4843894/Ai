@@ -115,6 +115,24 @@ test("US-03 AC01 / US-04 AC01: publishing warns about unsaved products, and a de
   await publish(page);
 });
 
+test("US-02 AC05 / US-03 AC01: an open preview moves to the remaining variant after the chosen one is removed", async ({ page }) => {
+  await startDraft(page, "預覽規格測試團長");
+  await page.getByLabel("上傳商品 CSV").setInputFiles({ name: "tea.csv", mimeType: "text/csv", buffer: Buffer.from("商品名稱,規格名稱,價格\n紅茶,大杯,80\n紅茶,小杯,60") });
+  await page.getByRole("button", { name: "確認匯入" }).click();
+  await page.getByRole("button", { name: "預覽團購頁" }).click();
+  const card = page.getByRole("region", { name: "團購頁預覽" }).getByRole("article");
+  await card.getByLabel("選擇規格").selectOption({ label: `小杯 — ${formatTwd(60)}` });
+  await expect(card.getByText(formatTwd(60), { exact: true })).toBeVisible();
+
+  await page.getByRole("button", { name: "編輯", exact: true }).click();
+  await expect(page.locator("#variant-name-1")).toHaveValue("小杯");
+  await page.getByRole("button", { name: "刪除規格 2" }).click();
+  await page.getByRole("button", { name: "儲存商品" }).click();
+  await expect(page.getByText("商品已儲存。", { exact: true })).toBeVisible();
+  await expect(card.getByText(formatTwd(80), { exact: true })).toBeVisible();
+  await expect(card.getByText("尚無規格", { exact: true })).toHaveCount(0);
+});
+
 test("US-06 AC02 / US-09 AC02: quantities stop at 9,999, and the organizer can cancel an oversized stored order", async ({ page, browser }) => {
   const pageErrors: string[] = [];
   page.on("pageerror", (error) => pageErrors.push(error.message));

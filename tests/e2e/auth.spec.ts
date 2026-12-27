@@ -90,6 +90,23 @@ test("US-01 AC02/AC03: email registration, profile persistence, sign-out and log
   await expect(page.locator("p[role=alert]")).toHaveText("這個電子郵件已註冊，請改用登入。");
 });
 
+test("US-01 AC04: a new account whose name was not saved is not reported as a failed registration", async ({ page }) => {
+  const offline = (route: Route) => route.abort("internetdisconnected");
+  await page.route("**/accounts:update?**", offline);
+  await registerOrganizer(page, "沒有存到的名稱");
+  const alert = page.locator("p.notice-error[role=alert]");
+  await expect(alert).toHaveText("帳號已建立，但名稱儲存失敗，請在上方修改名稱後再試一次。");
+  await expect(page.getByRole("heading", { name: "你好，團長" })).toBeVisible();
+  await page.unroute("**/accounts:update?**", offline);
+  await page.getByRole("button", { name: "修改名稱" }).click();
+  await page.getByLabel("用戶名稱", { exact: true }).fill("重新存好的名稱");
+  await page.getByRole("button", { name: "儲存", exact: true }).click();
+  await expect(page.getByRole("status")).toHaveText("名稱已更新。");
+  await expect(alert).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "你好，重新存好的名稱" })).toBeVisible();
+});
+
 test("US-01 AC01/AC04: Google emulator popup cancellation, session persistence and re-login", async ({ page }) => {
   await page.goto("/");
   const google = page.getByRole("button", { name: "使用 Google 登入" });

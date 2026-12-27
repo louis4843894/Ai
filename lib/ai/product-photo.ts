@@ -1,5 +1,5 @@
 import { isValidPrice } from "../group-buy-domain";
-import { callProvider, RequestError, requireSameOrigin, type RateLimiter } from "./request-guard";
+import { callProvider, RequestError, requireSameOrigin, startTimeLimit, type RateLimiter } from "./request-guard";
 
 export const maxPhotoBytes = 3 * 1024 * 1024;
 
@@ -76,6 +76,8 @@ export function parseSuggestion(text: string): ProductSuggestion {
 
 export async function handleProductPhoto(request: Request, options: ProductPhotoOptions): Promise<ProductSuggestion> {
   requireSameOrigin(request);
+  // Started before the login check. Separate limits for both steps could outlast the route.
+  const signal = startTimeLimit();
   const token = request.headers.get("authorization")?.match(/^Bearer (\S+)$/)?.[1];
   const uid = token ? await options.verifyUser(token) : null;
   if (!uid) throw new RequestError(401, "請先登入再使用 AI 辨識。");
@@ -100,6 +102,6 @@ export async function handleProductPhoto(request: Request, options: ProductPhoto
       { type: "image", data: Buffer.from(bytes).toString("base64"), mime_type: type },
     ],
     response_format: { type: "text", mime_type: "application/json", schema },
-  });
+  }, signal);
   return parseSuggestion(outputText(data));
 }

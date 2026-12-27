@@ -62,9 +62,10 @@ export function ProductCards({ products, disabled, cart, onAdd }: ProductCardsPr
 }
 
 function ProductCard({ product, disabled, cart, onAdd }: Omit<ProductCardsProps, "products"> & { product: Product }) {
-  const [variantId, setVariantId] = useState(product.variants[0]?.id ?? "");
-  const selected = product.variants.find((variant) => variant.id === variantId);
-  const inCart = cart?.find((item) => item.productId === product.id && item.variantId === variantId);
+  const [variantId, setVariantId] = useState("");
+  // Also covers a draft preview that stays open while the chosen variant is removed.
+  const selected = product.variants.find((variant) => variant.id === variantId) ?? product.variants.at(0);
+  const inCart = cart?.find((item) => item.productId === product.id && item.variantId === selected?.id);
   return (
     <article className="panel flex flex-col">
       {product.imageUrl ? (
@@ -77,7 +78,7 @@ function ProductCard({ product, disabled, cart, onAdd }: Omit<ProductCardsProps,
       {product.description && <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-slate-600">{product.description}</p>}
       <div className="mt-4">
         <label htmlFor={`variant-${product.id}`}>選擇規格</label>
-        <select id={`variant-${product.id}`} value={variantId} onChange={(event) => setVariantId(event.target.value)}>
+        <select id={`variant-${product.id}`} value={selected?.id ?? ""} onChange={(event) => setVariantId(event.target.value)}>
           {product.variants.map((variant) => (
             <option key={variant.id} value={variant.id}>{variant.name} — {formatTwd(variant.price)}</option>
           ))}
@@ -89,7 +90,7 @@ function ProductCard({ product, disabled, cart, onAdd }: Omit<ProductCardsProps,
           {/* On a phone the cart and its messages are off-screen, so the card itself shows that a tap worked. */}
           {inCart && <p className="text-sm font-semibold text-[var(--green)]">已選 {inCart.quantity} 份</p>}
         </div>
-        <button type="button" className="button-primary" disabled={disabled || !selected} onClick={() => onAdd?.(product, variantId)}>
+        <button type="button" className="button-primary" disabled={disabled || !selected} onClick={() => selected && onAdd?.(product, selected.id)}>
           加入清單
         </button>
       </div>

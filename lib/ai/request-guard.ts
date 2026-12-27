@@ -58,8 +58,10 @@ export async function respond(action: () => Promise<unknown>): Promise<Response>
   }
 }
 
-export async function callProvider(fetcher: typeof fetch, url: string, headers: Record<string, string>, body: unknown): Promise<unknown> {
-  const signal = AbortSignal.timeout(25_000);
+/** Ends before the routes' maxDuration of 30 seconds, so a slow service still gets a clear answer. */
+export const startTimeLimit = () => AbortSignal.timeout(25_000);
+
+export async function callProvider(fetcher: typeof fetch, url: string, headers: Record<string, string>, body: unknown, signal = startTimeLimit()): Promise<unknown> {
   const send = () => fetcher(url, {
     method: "POST",
     headers: { "Content-Type": "application/json", ...headers },

@@ -104,7 +104,9 @@ export default function Home() {
     try {
       const normalizedEmail = normalizeEmail(email);
       const credential = await createUserWithEmailAndPassword(auth, normalizedEmail, password);
-      await saveUserProfile(credential.user, getRegistrationDisplayName(displayName ?? ""), normalizedEmail);
+      // The account now exists and is signed in, so a failure here is not a failed registration.
+      await saveUserProfile(credential.user, getRegistrationDisplayName(displayName ?? ""), normalizedEmail)
+        .catch(() => setError("帳號已建立，但名稱儲存失敗，請在上方修改名稱後再試一次。"));
     } catch (error) {
       setError(userMessage(error, "註冊失敗。"));
     } finally {
