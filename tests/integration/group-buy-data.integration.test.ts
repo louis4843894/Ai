@@ -1,9 +1,9 @@
 import { readFileSync } from "node:fs";
 import { initializeTestEnvironment, type RulesTestEnvironment } from "@firebase/rules-unit-testing";
 import { deleteApp, initializeApp, type FirebaseApp } from "firebase/app";
-import { Timestamp, collection, connectFirestoreEmulator, deleteDoc, deleteField, doc, getDoc, getDocs, getFirestore, setDoc, updateDoc, type Firestore } from "firebase/firestore";
+import { Timestamp, collection, connectFirestoreEmulator, deleteDoc, deleteField, doc, getDoc, getDocs, getFirestore, serverTimestamp, setDoc, updateDoc, type Firestore } from "firebase/firestore";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { closeGroup, deleteProduct, getMemberOrder, getOwnedGroup, getPublicGroup, getPublicGroupWithProducts, importDraftProducts, listProducts, markGroupOrdered, publishGroup, removeDraftGroup, saveProduct, setGroupHidden, submitOrder, updateMemberOrder, updatePublicDetails } from "../../lib/group-buy-data";
+import { cancelMemberOrder, closeGroup, deleteProduct, getMemberOrder, getOwnedGroup, getPublicGroup, getPublicGroupWithProducts, importDraftProducts, listOrders, listProducts, markGroupOrdered, publishGroup, removeDraftGroup, saveProduct, setGroupHidden, submitOrder, updateMemberOrder, updatePublicDetails } from "../../lib/group-buy-data";
 import { calculateOrderTotal } from "../../lib/group-buy-domain";
 
 // Bind the application's real data helpers to the SDK client of an isolated rules-test context.
@@ -207,6 +207,46 @@ describe("Group-buy data helpers with isolated Firestore", () => {
     await deleteProduct(groupId, owner, tea);
     await expect(saveProduct(groupId, owner, { ...tea, name: "奶茶" })).rejects.toThrow("已被刪除");
     expect(await names()).toEqual(["綠茶", "茶"].sort());
+  });
+
+  it("US-08 AC04/AC05 / US-10 AC03: the organizer can cancel a member's order until the group closes, and other people cannot", async () => {
+    await saveProduct(groupId, owner, product);
+    await publishGroup(groupId, owner);
+    const [{ id: productId, variants: [{ id: variantId }] }] = await listProducts(groupId);
+    const contact = { email: "", phone: "0912345678", note: "" };
+    const items = [{ productId, variantId, quantity: 2 }];
+    const [unwanted, kept] = ["a", "b"].map((letter) => letter.repeat(32));
+    binding.db = testClient();
+    await submitOrder(groupId, unwanted, { ...contact, name: "惡作劇", items });
+    await submitOrder(groupId, kept, { ...contact, name: "一般團員", items });
+
+    // Someone who only has the group link, even another organizer, cannot learn the tokens.
+    binding.db = testClient(`unrelated-${runId}`);
+    await expect(listOrders(groupId)).rejects.toMatchObject({ code: "permission-denied" });
+    await expect(cancelMemberOrder(groupId, "c".repeat(32), 1)).rejects.toThrow("找不到這筆訂單");
+
+    binding.db = testClient(owner);
+    const orders = await listOrders(groupId);
+    expect(orders.map(({ id, status }) => [id, status]).sort()).toEqual([[unwanted, "active"], [kept, "active"]]);
+
+    // A change the organizer has not seen yet must stop the cancellation.
+    binding.db = testClient();
+    await updateMemberOrder(groupId, unwanted, 1, { ...contact, name: "惡作劇" }, [{ ...items[0], quantity: 3 }]);
+    binding.db = testClient(owner);
+    await expect(cancelMemberOrder(groupId, unwanted, 1)).rejects.toThrow("請重新載入");
+    await cancelMemberOrder(groupId, unwanted, 2);
+    await expect(cancelMemberOrder(groupId, unwanted, 3)).rejects.toThrow("已取消");
+
+    // The member still sees the order and what it held, but cannot bring it back.
+    binding.db = testClient();
+    expect(await getMemberOrder(groupId, unwanted)).toMatchObject({ order: { name: "惡作劇", status: "cancelled", version: 3 }, items: [{ quantity: 3, subtotal: 270 }] });
+    await expect(updateMemberOrder(groupId, unwanted, 3, { ...contact, name: "惡作劇" }, items)).rejects.toThrow("已取消的訂單不能修改");
+
+    binding.db = testClient(owner);
+    await closeGroup(groupId, owner);
+    await expect(cancelMemberOrder(groupId, kept, 1)).rejects.toThrow("團購已截止");
+    await expect(updateDoc(doc(binding.db, "groups", groupId, "orders", kept), { status: "cancelled", version: 2, updatedAt: serverTimestamp() })).rejects.toMatchObject({ code: "permission-denied" });
+    expect((await listOrders(groupId)).find(({ id }) => id === kept)).toMatchObject({ status: "active", version: 1 });
   });
 
   it("US-12 AC01: draft and open groups cannot be marked ordered before closing", async () => {

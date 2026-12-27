@@ -4,6 +4,7 @@ import { userMessage } from "@/lib/user-message";
 import { FormEvent, Suspense, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
+import { ErrorNotice } from "@/components/error-notice";
 import { OrderDetails } from "@/components/order-details";
 import { QuantityStepper } from "@/components/quantity-stepper";
 import {
@@ -204,7 +205,7 @@ function MemberOrderContent() {
       </div>
       <div className="lift mx-auto max-w-3xl px-4 sm:px-8">
 
-        {error && <p role="alert" className="notice-error mb-4">{error}</p>}
+        {error && <ErrorNotice message={error} />}
         {message && <p role="status" className="notice mb-4">{message}</p>}
         {group.status === "ordered" && (group.orderEta || group.progressMessage) && (
           <section className="mb-5 rounded-xl border border-blue-100 bg-blue-50 p-4 text-sm text-blue-950">
@@ -224,7 +225,12 @@ function MemberOrderContent() {
               <OrderDetails entry={entry} />
               <p className="mt-3 text-xs text-slate-500">最後更新：{formatTaiwanDate(order.updatedAt)} · 團購狀態：{effectiveStatus === "open" ? "開放登記" : effectiveStatus === "ordered" ? "已向店家下單" : "已截止"}</p>
               {order.status === "active" && !registrationOpen && <p className="mt-3 text-sm text-amber-800">已截止，只能查看訂單，無法再修改或取消。</p>}
-              {order.status === "cancelled" && <p className="mt-3 text-sm text-slate-600">此訂單已取消，保留作為紀錄，不列入採購統計。</p>}
+              {order.status === "cancelled" && (
+                <>
+                  <p className="mt-3 text-sm text-slate-600">此訂單已取消，保留作為紀錄，不列入採購統計。</p>
+                  <p className="mt-1 whitespace-pre-wrap text-sm text-slate-600">如果不是你取消的，請聯絡團長：{group.contactInfo}</p>
+                </>
+              )}
               {canEdit && (
                 <button type="button" className="button-secondary mt-5 w-full" disabled={busy} onClick={() => void cancelOrder()}>
                   取消訂單

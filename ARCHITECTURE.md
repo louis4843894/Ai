@@ -31,7 +31,7 @@ Current repository structure:
 | Path | Current responsibility |
 |---|---|
 | `app/` | App Router pages for authentication, organizer management, public ordering, and member order management |
-| `components/` | Shared React components: auth provider, member-facing group view (also used by the draft preview), order details, quantity buttons, and support chat |
+| `components/` | Shared React components: auth provider, member-facing group view (also used by the draft preview), order details, quantity buttons, error notice, and support chat |
 | `lib/` | Firebase initialization, domain rules, data access, CSV import parsing, and tests |
 | `lib/group-buy-data.ts` | Stable imports for existing routes and tests |
 | `lib/group-buy-data/` | Profiles, group operations and mirrors, product and CSV operations, order transactions, and shared Firestore document readers |
@@ -84,6 +84,7 @@ flowchart TD
 - `orderNumberReservations/{orderNumber}` atomically reserves a separate, random display number; clients cannot read reservation documents.
 - Deadline checks use `request.time` in Security Rules. Order writes and updates are transactionally constrained to an open group.
 - Order updates use a version check to prevent stale clients from overwriting newer state.
+- The organizer cancels a member's order with the same `cancelMemberOrder` transaction as the member. The organizer's order list already holds the tokens, so this needs no extra rule. Rules refuse any cancellation once registration ends (US-10 AC03), so the final totals and the vendor order stay stable.
 - CSV import revalidates draft status, ownership, data shape, and name conflicts inside a transaction. Deterministic product IDs make concurrent same-name imports conflict atomically. A renamed product keeps its ID, so `createFreeProductId` hashes again when the ID of a new name is taken.
 
 - Exported CSV cells that start with a half-width or full-width formula sign get a leading apostrophe. Text that Excel would turn into a number or date, such as `0912345678` or `7-11`, gets a leading tab.
@@ -138,7 +139,7 @@ Unit tests are pure TypeScript. All E2E cases use explicit localhost Firebase Em
 1. Uses Node.js 24 and Java 25 and installs lockfile-defined dependencies with `npm ci`.
 2. Runs environment and AC/agent checks, lint, type checking, unit tests, Rules and integration tests, E2E, production build and route smoke.
 3. Uses local Firebase Emulators for authorization and browser journeys, with no production credentials. Uploads sanitized result summaries.
-4. The `checks` job must pass before a merge. GitHub enforces this only while branch protection on `main` requires it; see the remaining tasks below.
+4. The `checks` job must pass before a merge. Branch protection on `main` enforces this, also for administrators.
 5. Store required CI credentials in GitHub Actions Secrets. Never expose secrets to untrusted fork pull requests; fork PR jobs must run without privileged credentials.
 
 The PR template asks reviewers to map changes and tests to User Story acceptance criteria, check negative and boundary cases, and list only checks that actually ran.
@@ -153,7 +154,7 @@ The PR template asks reviewers to map changes and tests to User Story acceptance
 
 ## Remaining Setup Tasks and Known Limitations
 
-1. Protect `main` so that a merge needs a pull request and a passing `checks` job. On 2026-12-27 the repository had no branch protection and no rulesets, so a failing pull request could still be merged. The [review record](docs/review-evidence.md#組員審查意見2026-12-27) lists the steps for the repository owner.
+1. `main` has been protected since 2026-12-27. A merge needs a pull request and a passing `checks` job, administrators cannot bypass this, and force pushes and deletion are blocked. The rule asks for no approvals yet; the group decides whether to require them. The [review record](docs/review-evidence.md#組員審查意見2026-12-27) lists the settings.
 2. Image upload, publishing and guest ordering were completed on the live site on 2026-12-26. Publishing and ordering were checked again after the 2026-12-27 release; see the [live results](docs/review-evidence.md#更新後的正式網站實測). Live checks use one registered test account and groups whose names start with 「【示範】」. The automated suites run only on the emulators.
 3. The exact-millisecond deadline comparison is tested only in the emulator, which evaluates the checked-in rule against a same-write server timestamp at a test-only document path. See [manual acceptance and test scope](docs/manual-acceptance.md).
 4. The data-access module uses Firestore pipeline queries. The deployed `group-buy` database is Enterprise edition in `asia-east1` (confirmed on 2026-12-27), and the live site runs these queries. Check pipeline support before moving to another edition or project.

@@ -271,7 +271,7 @@ GitHub Issue 已實際建立與更新，各 US 使用對應連結： [US-01 #1](
 | US-08 AC01 | PASS | 完整 | lifecycle 驗合法及無效管理連結；Rules 無對應文件時不得取得訂單資料。 |
 | US-08 AC02 | PASS | 完整 | Integration 同筆版本化寫入與 lifecycle 修改數量後重整。 |
 | US-08 AC03 | PASS | 完整 | Integration 驗版本、單價、小計；lifecycle 驗修改與重整後總額。 |
-| US-08 AC04 | PASS | 完整 | Integration 驗取消仍保留快照，lifecycle 驗取消後不列入匯出合計。 |
+| US-08 AC04 | PASS | 完整 | Integration 驗取消仍保留快照，lifecycle 驗取消後不列入匯出合計。團長取消團員的訂單時同樣先確認、保留紀錄並排除統計，由 Integration 與 management-page.spec 驗證。 |
 | US-08 AC05 | PASS | 完整 | Integration 拒絕恢復已取消訂單；lifecycle 取消後原單不可修改，同聯絡方式可另建新訂單並確認新單有效。 |
 | US-08 AC06 | PASS | 完整 | lifecycle 結單後仍可查看、不能修改；Integration 既存訂單在結單後修改與取消遭伺服器拒絕且原資料不變。 |
 | US-08 AC07 | PASS | 完整 | lifecycle 兩頁同時編輯，後提交的舊版本顯示重新載入提示；Integration 確認原有效更新與金額不變。 |
@@ -284,7 +284,7 @@ GitHub Issue 已實際建立與更新，各 US 使用對應連結： [US-01 #1](
 | US-09 AC07 | PASS | 完整 | Rules 拒絕跨團長私人操作及訪客訂單清單。 |
 | US-10 AC01 | PASS | 完整 | 原規則及交易驗證截止前可送單、逾期拒絕，測試探針以同次寫入的 serverTimestamp 等於可信 request.time，執行原比較式並斷言 ±1 秒、±1 毫秒與相等。Unit 另驗台灣跨日、跨月、跨年。確切相等以規則運算測試取得，完整下單交易則分開測試。 |
 | US-10 AC02 | PASS | 完整 | lifecycle 取消確認維持開放，再確認結單；Rules 驗雙狀態原子關閉。 |
-| US-10 AC03 | PASS | 完整 | Integration 驗證伺服器已逾期時，拒絕新增、修改及取消；逐一核對舊訂單和 Reservation 零變更，lifecycle 驗 stale page。 |
+| US-10 AC03 | PASS | 完整 | Integration 驗證伺服器已逾期時，拒絕新增、修改及取消；逐一核對舊訂單和 Reservation 零變更，lifecycle 驗 stale page。結單後團長也不能取消團員的訂單，資料庫規則會拒絕。 |
 | US-10 AC04 | PASS | 完整 | lifecycle 驗團長已截止、公開頁停用收單與隱含的過期錯誤；舊頁在真正結單後送出會顯示截止原因且未新增訂單。 |
 | US-10 AC05 | PASS | 完整 | Integration 結單與送單並行，若訂單成立其伺服器建立時間不晚於結單；結單後另一筆訂單與 Reservation 不得寫入。 |
 | US-10 AC06 | PASS | 完整 | 整合測試實際重複 closeGroup，確認公開鏡像及寫入時間相同；Rules 拒絕延長／重新開團，資料層拒絕再次發布。 |

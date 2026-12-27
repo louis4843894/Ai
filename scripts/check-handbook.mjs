@@ -1,6 +1,6 @@
 import { chromium } from "@playwright/test";
 import { execFileSync } from "node:child_process";
-import { mkdirSync, existsSync, readFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { join, resolve, basename, dirname, extname, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 
@@ -79,6 +79,15 @@ try {
   if (!equal(filled.evidence, sample)) throw new Error("Manual evidence fields not writable");
   await page.reload();
   if (!equal(await records(page), filled)) throw new Error("Local persistence lost manual records");
+  const newFolder = mkdtempSync(join(reports, "handbook-moved-"));
+  try {
+    const copy = join(newFolder, basename(source));
+    copyFileSync(source, copy);
+    const moved = await context.newPage();
+    await moved.goto(pathToFileURL(copy).href);
+    if (!equal(await records(moved), filled)) throw new Error("Moving the file to another folder lost manual records");
+    await moved.close();
+  } finally { rmSync(newFolder, { recursive: true }); }
   await page.emulateMedia({ media: "print" });
   const printed = page.locator("#manual-evidence .paper:visible");
   if (!equal(await printed.allTextContents(), Object.values(sample))) {
@@ -140,7 +149,7 @@ try {
   const pages = (pdfBytes.toString("latin1").match(/\/Type\s*\/Page\b/g) ?? []).length;
   if (!pages) throw new Error("No PDF pages were produced");
   if (errors.length) throw new Error(`Browser errors: ${errors.join(", ")}`);
-  console.log(`PASS: ${checkboxCount} preserved checkboxes, 40 memos, 16 evidence fields, 84 AC rows, progress, legacy storage, reload, search, AC filter, export, reopened values, repeat generation, navigation and print PDF`);
+  console.log(`PASS: ${checkboxCount} preserved checkboxes, 40 memos, 16 evidence fields, 84 AC rows, progress, legacy storage, reload, moved file, search, AC filter, export, reopened values, repeat generation, navigation and print PDF`);
   console.log(`${pdf} (${pages} pages)`);
 } finally {
   await context.close();

@@ -147,7 +147,10 @@ const controls = `<script id="current-checklist-controls">
     } catch { /* exported file remains available */ }
   };
   try {
-    const saved = JSON.parse(localStorage.getItem(key) || 'null');
+    // Entries are saved under the file's path. After a move, use those saved for the same file name in the old folder.
+    const fileName = location.pathname.slice(location.pathname.lastIndexOf('/'));
+    const savedKey = localStorage.getItem(key) ? key : Object.keys(localStorage).find(item => item.startsWith('group-buy-acceptance-v1:') && item.endsWith(fileName));
+    const saved = JSON.parse(localStorage.getItem(savedKey) || 'null');
     if (saved) {
       // Restore only what the person changed, so a newer file can show its own ticks and notes.
       // Data saved before "base" existed came from a file with nothing ticked or filled in.

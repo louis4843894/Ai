@@ -204,6 +204,7 @@ export async function updateMemberOrder(
   });
 }
 
+/** Used by members and by the organizer, whose order list already holds the tokens. Rules stop both once registration ends. */
 export async function cancelMemberOrder(
   groupId: string,
   token: string,

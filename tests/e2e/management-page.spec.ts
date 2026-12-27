@@ -115,7 +115,7 @@ test("US-03 AC01 / US-04 AC01: publishing warns about unsaved products, and a de
   await publish(page);
 });
 
-test("US-06 AC02 / US-09 AC02: quantities stop at 9,999 and oversized stored orders cannot take the management page down", async ({ page, browser }) => {
+test("US-06 AC02 / US-09 AC02: quantities stop at 9,999, and the organizer can cancel an oversized stored order", async ({ page, browser }) => {
   const pageErrors: string[] = [];
   page.on("pageerror", (error) => pageErrors.push(error.message));
   await startDraft(page, "數量上限測試團長");
@@ -169,8 +169,39 @@ test("US-06 AC02 / US-09 AC02: quantities stop at 9,999 and oversized stored ord
     await quantity.fill("3");
     await guest.getByRole("button", { name: "儲存修改" }).click();
     await expect(guest.getByText("訂單已更新，金額依商品資料重新計算。", { exact: true })).toBeVisible();
+    // The organizer's page still holds the old version. On a phone the refusal must not stay hidden above the order list.
+    await page.setViewportSize({ width: 360, height: 780 });
+    page.once("dialog", (dialog) => dialog.accept());
+    await page.getByRole("button", { name: "取消訂單：大量團員甲", exact: true }).click();
+    await expect(page.getByRole("alert").filter({ hasText: "訂單已在其他頁面更新，請重新載入。" })).toBeInViewport();
     await page.reload();
     await expect(total).toContainText(formatTwd(5_000_000_000_000_100));
+
+    const oversized = page.getByRole("article").filter({ hasText: "大量團員乙" });
+    const cancel = page.getByRole("button", { name: "取消訂單：大量團員乙", exact: true });
+    const questions: string[] = [];
+    page.once("dialog", (dialog) => { questions.push(dialog.message()); return dialog.dismiss(); });
+    await cancel.click();
+    await expect(oversized.getByText("有效", { exact: true })).toBeVisible();
+    page.once("dialog", (dialog) => { questions.push(dialog.message()); return dialog.accept(); });
+    await cancel.click();
+    await expect(page.getByText("訂單已取消。", { exact: true })).toBeVisible();
+    await expect(oversized.getByText("已取消", { exact: true })).toBeVisible();
+    await expect(cancel).toHaveCount(0);
+    await expect(total).toContainText(formatTwd(150));
+    expect(questions).toEqual(Array(2).fill(`確定取消「大量團員乙」的訂單（${formatTwd(4_999_999_999_999_950)}）嗎？取消後不能恢復，也不列入採購彙整。團員會在自己的訂單頁看到已取消。`));
+
+    await guest.goto(orders[1]);
+    await expect(guest.getByText("此訂單已取消，保留作為紀錄，不列入採購統計。")).toBeVisible();
+    await expect(guest.getByText(`如果不是你取消的，請聯絡團長：${information["團長聯絡資訊 *"]}`)).toBeVisible();
+    await expect(guest.getByRole("button", { name: "修改訂單" })).toHaveCount(0);
+
+    // After closing the final totals must not change any more.
+    await expect(page.getByRole("button", { name: "取消訂單：大量團員甲", exact: true })).toBeEnabled();
+    page.once("dialog", (dialog) => dialog.accept());
+    await page.getByRole("button", { name: "提前結單" }).click();
+    await expect(page.getByText("團購已結單。", { exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: /^取消訂單/ })).toHaveCount(0);
     expect(pageErrors).toEqual([]);
   } finally {
     await context.close();

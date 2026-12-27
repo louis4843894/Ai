@@ -48,7 +48,7 @@ export function PurchaseSummaryTable({ summary, groupTotal }: { summary: Purchas
     <section className="panel">
       <h2 className="text-xl font-bold">採購彙整</h2>
       {groupTotal === null ? (
-        <p role="alert" className="notice-error mt-4">訂單的數量或金額過大，無法加總。請在「團員訂單」找出數量異常的訂單，聯絡團員修改或取消；也可以先匯出訂單明細 CSV 自行核對。</p>
+        <p role="alert" className="notice-error mt-4">訂單的數量或金額過大，無法加總。請在「團員訂單」找出數量異常的訂單，開放登記期間可以直接取消；也可以先匯出訂單明細 CSV 自行核對。</p>
       ) : summary.length === 0 ? (
         <p className="empty mt-4">目前沒有有效訂單。</p>
       ) : (
@@ -78,9 +78,14 @@ interface OrderListProps {
   orderFilter: "all" | OrderStatus;
   setOrderSearch: (value: string) => void;
   setOrderFilter: (value: "all" | OrderStatus) => void;
+  canCancel: boolean;
+  busy: boolean;
+  cancelOrder: (entry: OrderWithItems) => void;
 }
 
-export function OrderList({ visibleOrders, orderSearch, orderFilter, setOrderSearch, setOrderFilter }: OrderListProps) {
+export function OrderList({
+  visibleOrders, orderSearch, orderFilter, setOrderSearch, setOrderFilter, canCancel, busy, cancelOrder,
+}: OrderListProps) {
   return (
     <section className="panel">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -126,6 +131,9 @@ export function OrderList({ visibleOrders, orderSearch, orderFilter, setOrderSea
                   {items.map((item) => <li key={item.id}>{item.productName}／{item.variantName} × {item.quantity} = {formatTwd(item.subtotal)}</li>)}
                 </ul>
               </details>
+              {canCancel && order.status === "active" && (
+                <button type="button" className="button-quiet danger -ml-3 mt-1" aria-label={`取消訂單：${order.name}`} disabled={busy} onClick={() => cancelOrder({ order, items })}>取消訂單</button>
+              )}
             </article>
           ))}
         </div>

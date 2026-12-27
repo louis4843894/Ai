@@ -195,7 +195,25 @@ CSV 的兩項以 Excel 16 繁體中文版實際開啟匯出檔確認。
 已知限制：
 
 - 較早發布的團購沒有價目表，一張訂單仍是最多 7 種商品，超過時會提示分成兩張。價目表不能事後補上，否則團長發布後還能改價格。
-- 拿到團購連結的人都能下單，團長目前不能取消團員的訂單。是否增加「團長可取消異常訂單」待專案負責人決定。
+- 拿到團購連結的人都能下單。遇到惡作劇或數量異常的訂單，團長可以在截止前取消，見下一節。
+
+## 團長取消團員的訂單（2026-12-27）
+
+組員回報超大數量的訂單時，也指出團長無法自行排除這種訂單。經專案負責人同意，管理頁的「團員訂單」新增「取消訂單」按鈕。
+
+| 情況 | 結果 |
+|---|---|
+| 團長按「取消訂單」 | 先顯示團員姓名與金額，確認後才取消 |
+| 取消之後 | 訂單與明細保留，不列入採購彙整，不能恢復。團員的訂單頁顯示已取消，並附上團長的聯絡方式 |
+| 團員剛改過訂單，團長的頁面還是舊的 | 拒絕取消，提示重新載入 |
+| 已結單或已到截止時間 | 不再顯示按鈕。頁面還沒重新整理時按下去，也會被拒絕，符合 US-10 AC03 |
+| 其他團長或只有團購連結的人 | 讀不到訂單，也無法取消 |
+
+資料庫規則沒有變更。團長的訂單列表原本就讀得到每張訂單，規則也只允許在開放登記期間取消。
+
+截止後不能再取消，所以結單前請先核對訂單。按「提前結單」時會提醒這一點。
+
+測試時另外發現，操作失敗的訊息只出現在頁面最上方，在手機上按下方的按鈕會以為沒有反應。管理頁與團員的訂單頁現在會自動捲到訊息的位置。
 
 ## 組員審查意見（2026-12-27）
 
@@ -204,17 +222,18 @@ CSV 的兩項以 Excel 16 繁體中文版實際開啟匯出檔確認。
 | 意見 | 查證結果 | 處理 |
 |---|---|---|
 | `ARCHITECTURE.md` 仍寫正式網站的圖片、發布與下單尚未驗證 | 屬實。同一份文件的測試帳號與資料庫版本，以及 Demo 指南和驗收矩陣的跨故事情境，也有過期的說法 | 全部改為目前狀態，並連到實測紀錄 |
-| PR 說明仍寫 82 PASS、66 個測試 | 屬實，內容停在 `0fc5e6f` | 改寫為 84 PASS、116 個測試與對應的 CI。GitHub 上的內容由本人更新 |
-| 確認 `main` 的分支保護，並把 `checks` 設為必要條件 | 查核時 `main` 沒有分支保護，也沒有規則集，測試失敗仍可合併 | 由倉庫擁有者設定，步驟如下 |
+| PR 說明仍寫 82 PASS、66 個測試 | 屬實，內容停在 `0fc5e6f` | GitHub 上的說明已更新，寫明最新的測試數、提交與對應的 CI |
+| 確認 `main` 的分支保護，並把 `checks` 設為必要條件 | 查核時 `main` 沒有分支保護，也沒有規則集，測試失敗仍可合併 | 經倉庫擁有者同意，已在 2026-12-27 設定，內容如下 |
 
-分支保護的設定步驟，依 [GitHub 官方文件](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/managing-a-branch-protection-rule)：
+| `main` 的保護設定 | 目前的值 |
+|---|---|
+| 合併前必須開 PR | 是，不能直接推送到 `main` |
+| 必須通過的檢查 | `checks`（GitHub Actions） |
+| 需要的核准人數 | 0，是否提高由小組決定 |
+| 管理者可以略過 | 否 |
+| 強制推送或刪除 `main` | 禁止 |
 
-1. 用倉庫擁有者的帳號開啟 **Settings** → **Branches**，按 **Add classic branch protection rule**。
-2. **Branch name pattern** 填 `main`。
-3. 勾選 **Require a pull request before merging**，避免直接推送到 `main`。核准人數由小組決定。
-4. 勾選 **Require status checks to pass before merging**，搜尋並選取 `checks`。
-5. 勾選 **Do not allow bypassing the above settings**，否則管理者仍可略過檢查。
-6. 按 **Create**。
+任何人都能從 [GitHub 的公開資料](https://api.github.com/repos/louis4843894/Ai/branches/main) 核對：`protected` 為 `true`，必要檢查為 `checks`。要調整時，用倉庫擁有者的帳號開啟 **Settings** → **Branches**，各選項的意思見 [官方文件](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/managing-a-branch-protection-rule)。
 
 ## 下單流程（第 17 章）
 

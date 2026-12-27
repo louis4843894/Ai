@@ -6,12 +6,14 @@ import { ChangeEvent, FormEvent, Suspense, useCallback, useEffect, useMemo, useS
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useAuth } from "@/components/auth-provider";
+import { ErrorNotice } from "@/components/error-notice";
 import { DraftPreview } from "./draft-preview";
 import { GroupInformationForm } from "./group-information-form";
 import { OrderList, OrderOverview, PurchaseSummaryTable } from "./order-panels";
 import { ProductCsvPanel } from "./product-csv-panel";
 import { ProductEditor, ProductList, type ProductFormVariant } from "./product-editor";
 import {
+  cancelMemberOrder,
   closeGroup,
   deleteProduct,
   getOwnedGroup,
@@ -33,6 +35,7 @@ import {
 import {
   calculateOrderTotal,
   createCsv,
+  formatOrderTotal,
   formatTaiwanDate,
   getEffectiveGroupStatus,
   parseTaiwanDateTimeInput,
@@ -333,6 +336,11 @@ function GroupManagementContent() {
     if (deleted && product.id === productId) resetProductForm();
   }
 
+  async function cancelOrder({ order, items }: OrderWithItems) {
+    if (!window.confirm(`確定取消「${order.name}」的訂單（${formatOrderTotal(items)}）嗎？取消後不能恢復，也不列入採購彙整。團員會在自己的訂單頁看到已取消。`)) return;
+    await runAction(() => cancelMemberOrder(groupId, order.id, order.version), "訂單已取消。");
+  }
+
   async function copyShareLink() {
     const link = `${window.location.origin}/g/${groupId}`;
     setShareLink(link);
@@ -425,7 +433,7 @@ function GroupManagementContent() {
 
       <div className="page-width lift">
 
-        {error && <p role="alert" className="notice-error mb-4">{error}</p>}
+        {error && <ErrorNotice message={error} />}
         {message && <p role="status" className="notice mb-4">{message}</p>}
         {shareLink && <input aria-label="團購分享連結" className="mb-5" readOnly value={shareLink} onFocus={(event) => event.target.select()} />}
 
@@ -464,7 +472,7 @@ function GroupManagementContent() {
               effectiveStatus={effectiveStatus} summary={summary} busy={busy}
               exportPurchaseCsv={exportPurchaseCsv} exportOrderCsv={exportOrderCsv}
               onClose={() => {
-                if (window.confirm("結單後團員將無法新增、修改或取消訂單，確定結單嗎？")) {
+                if (window.confirm("結單後訂單不能再新增、修改或取消，你也不能再取消團員的訂單。確定結單嗎？")) {
                   void runAction(() => closeGroup(groupId, user!.uid), "團購已結單。");
                 }
               }}
@@ -473,6 +481,7 @@ function GroupManagementContent() {
             <OrderList
               visibleOrders={visibleOrders} orderSearch={orderSearch} orderFilter={orderFilter}
               setOrderSearch={setOrderSearch} setOrderFilter={setOrderFilter}
+              canCancel={effectiveStatus === "open"} busy={busy} cancelOrder={cancelOrder}
             />
 
             {(effectiveStatus === "closed" || effectiveStatus === "ordered") && (
