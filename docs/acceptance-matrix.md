@@ -181,16 +181,16 @@ Implementation: `app/groups/[groupId]/page.tsx`, `lib/csv-import.ts`, `lib/group
 
 ## Cross-story acceptance scenarios
 
-These are additional end-to-end scenarios from the source User Story document. They are defined, not yet observed in a successful local/CI run.
+These are additional end-to-end scenarios from the source User Story document. The last column was updated on 2026-12-27 from the automated suites. See [current-acceptance.md](./current-acceptance.md) for the runs.
 
 | Scenario | Given | When | Then | Current test status |
 |---|---|---|---|---|
-| Normal flow | One organizer, two products, two members, open group. | Publish, submit orders, close, summarize, export, mark ordered. | Full data flow remains consistent through all states. | No full-flow E2E test. |
-| Amount example | A costs $80; B costs $120; member A orders A×2 and B×1; member B orders A×1. | The organizer views totals, then member B cancels. | Initial total is $360; after cancellation total is $280 and A quantity is 2. | Partial pure calculation coverage; full workflow absent. |
-| Deadline boundary | Member opened the form before cutoff. | They submit at or after deadline. | No write is accepted; UI explains closure. | Domain equality test and Rules before/at-or-after cases passed in local temporary copy; full stale-page UI test is pending. |
-| Access isolation | Two organizers, public guest, and invalid order token. | Each requests private/public routes. | Only owner/bearer gets the intended private data; public response contains no order data. | Owner/member group-write denial, public/private data separation, private order listing denial, and unknown-token Rules assertions passed. Orders use bearer credentials rather than member login UIDs; a leaked/shared bearer token remains an access risk. Full route matrix and E2E remain pending. |
-| Retry and stale writes | Same request is retried; two pages hold different versions. | They submit in sequence. | One order exists and old version is rejected. | Token persistence/version code exists; integration test absent. |
-| Recovery paths | Sign-in cancel, image upload failure, write failure, and export failure. | Each operation errors. | User receives a clear error; no false success is shown. | Some UI catches exist; fault-injection tests absent. |
+| Normal flow | One organizer, two products, two members, open group. | Publish, submit orders, close, summarize, export, mark ordered. | Full data flow remains consistent through all states. | Passed. `group-buy-lifecycle.spec.ts` runs draft, CSV import, publishing, orders from two guest pages, edit, cancellation, close, both exports and vendor progress in one browser test. |
+| Amount example | A costs $80; B costs $120; member A orders A×2 and B×1; member B orders A×1. | The organizer views totals, then member B cancels. | Initial total is $360; after cancellation total is $280 and A quantity is 2. | Passed. `group-buy-domain.test.ts` uses these exact amounts: $360, then $280 with an A quantity of 2. The browser lifecycle checks the totals after an edit and a cancellation. |
+| Deadline boundary | Member opened the form before cutoff. | They submit at or after deadline. | No write is accepted; UI explains closure. | Passed. A page opened before the deadline stops ordering without a reload. A page left open while the organizer closes the group is refused and keeps its fields. Rules and integration tests reject writes at and after the deadline. |
+| Access isolation | Two organizers, public guest, and invalid order token. | Each requests private/public routes. | Only owner/bearer gets the intended private data; public response contains no order data. | Owner/member group-write denial, public/private data separation, private order listing denial, and unknown-token Rules assertions passed. Orders use bearer credentials rather than member login UIDs; a leaked/shared bearer token remains an access risk. `organizer-isolation.spec.ts` confirms that two organizers cannot open each other's pages, and the lifecycle test covers an invalid management link. |
+| Retry and stale writes | Same request is retried; two pages hold different versions. | They submit in sequence. | One order exists and old version is rejected. | Passed. Submitting again with the same token keeps one order, and an edit from an outdated page is refused with a request to reload. Covered by the lifecycle and integration tests. |
+| Recovery paths | Sign-in cancel, image upload failure, write failure, and export failure. | Each operation errors. | User receives a clear error; no false success is shown. | Passed for sign-in cancellation and disconnection (`auth.spec.ts`), and for rejected images, damaged images and denied writes, which keep the form (`group-buy-lifecycle.spec.ts`). Exports are built in the browser from loaded data and have no separate failure test. |
 
 ## 本輪 AC 狀態回算（原 OneDrive 工作目錄）
 
@@ -213,7 +213,7 @@ These are additional end-to-end scenarios from the source User Story document. T
 | US-13 | AC01、AC02、AC03、AC04、AC05、AC06、AC07 | — | — | — | — | — | 完整：AC01、AC02、AC03、AC04、AC05、AC06、AC07 |
 | **合計** | **84** | **0** | **0** | **0** | **0** | **0** | **完整 83、部分 1、無 0** |
 
-2026-12-25 基準為 PASS 81、NOT RUN 3。2026-12-26 為 PASS 84，完整覆蓋 83、部分 1、無覆蓋 0。真人 PR 審查待確認。
+2026-12-25 基準為 PASS 81、NOT RUN 3。2026-12-26 為 PASS 84，完整覆蓋 83、部分 1、無覆蓋 0。組員已在 PR 提出審查意見，最後裁決待確認。
 
 
 ## 本輪逐條證據更新

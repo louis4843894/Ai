@@ -2,11 +2,11 @@
 
 ## Purpose
 
-The planned product is a group-buying system: an organizer creates a group and shares its link, members submit their orders, and the organizer reviews totals and orders before placing the vendor order manually.
+The product is a group-buying system: an organizer creates a group and shares its link, members submit their orders, and the organizer reviews totals and orders before placing the vendor order manually.
 
 ## Technology Stack and Current Status
 
-The repository implements the MVP workflow through US-13. The original OneDrive workspace has passed the local isolated Emulator rules, integration and browser lifecycle suites. The current evidence is in [docs/current-acceptance.md](docs/current-acceptance.md) and [docs/acceptance-matrix.md](docs/acceptance-matrix.md).
+The repository implements the MVP workflow through US-13. It is deployed at https://group-buy-steel.vercel.app with the production Firebase project, and the isolated Emulator suites for rules, integration and browser journeys pass. The current evidence is in [docs/current-acceptance.md](docs/current-acceptance.md) and [docs/acceptance-matrix.md](docs/acceptance-matrix.md).
 
 | Area | Present in the repository | Status |
 |---|---|---|
@@ -98,6 +98,9 @@ Vitest is configured for unit testing:
 | `lib/profile-values.test.ts` | Email and display-name normalization |
 | `lib/group-buy-domain.test.ts` | Deadline boundary, totals, price and quantity limits, price list size, cancellation summaries, and CSV protection |
 | `lib/csv-import.test.ts` | UTF-8 CSV parsing, grouping, malformed input, row-specific validation, and price boundaries |
+| `lib/product-image.test.ts` | Accepted image types and the size limit |
+| `lib/user-message.test.ts` | Error messages that hide service details |
+| `lib/ai/ai-features.test.ts` | AI request guards, limits, retries and response checks |
 
 Playwright is configured to start the Next.js development server through `webServer`. `tests/e2e/registration-validation.spec.ts` verifies browser-native registration validation without contacting Firebase.
 
@@ -135,7 +138,7 @@ Unit tests are pure TypeScript. All E2E cases use explicit localhost Firebase Em
 1. Uses Node.js 24 and Java 25 and installs lockfile-defined dependencies with `npm ci`.
 2. Runs environment and AC/agent checks, lint, type checking, unit tests, Rules and integration tests, E2E, production build and route smoke.
 3. Uses local Firebase Emulators for authorization and browser journeys, with no production credentials. Uploads sanitized result summaries.
-4. Require the relevant checks to pass before merge through repository branch protection.
+4. The `checks` job must pass before a merge. GitHub enforces this only while branch protection on `main` requires it; see the remaining tasks below.
 5. Store required CI credentials in GitHub Actions Secrets. Never expose secrets to untrusted fork pull requests; fork PR jobs must run without privileged credentials.
 
 The PR template asks reviewers to map changes and tests to User Story acceptance criteria, check negative and boundary cases, and list only checks that actually ran.
@@ -150,16 +153,16 @@ The PR template asks reviewers to map changes and tests to User Story acceptance
 
 ## Remaining Setup Tasks and Known Limitations
 
-1. Provision isolated live Firebase accounts and test data before live E2E flows.
-2. Configure branch protection so the CI checks are required before merge.
-3. Verify image upload, publishing and guest ordering on the live site. The emulator evaluates the checked-in deadline comparison against a same-write server timestamp using a test-only document path. See [manual acceptance and test scope](docs/manual-acceptance.md).
-4. The data-access module currently uses Firestore pipeline queries. `firebase.json` declares the Enterprise edition locally, but the deployed edition/API availability was not independently verified; confirm it before release or replace those queries with a supported standard query path.
+1. Protect `main` so that a merge needs a pull request and a passing `checks` job. On 2026-12-27 the repository had no branch protection and no rulesets, so a failing pull request could still be merged. The [review record](docs/review-evidence.md#組員審查意見2026-12-27) lists the steps for the repository owner.
+2. Image upload, publishing and guest ordering were completed on the live site on 2026-12-26. Publishing and ordering were checked again after the 2026-12-27 release; see the [live results](docs/review-evidence.md#更新後的正式網站實測). Live checks use one registered test account and groups whose names start with 「【示範】」. The automated suites run only on the emulators.
+3. The exact-millisecond deadline comparison is tested only in the emulator, which evaluates the checked-in rule against a same-write server timestamp at a test-only document path. See [manual acceptance and test scope](docs/manual-acceptance.md).
+4. The data-access module uses Firestore pipeline queries. The deployed `group-buy` database is Enterprise edition in `asia-east1` (confirmed on 2026-12-27), and the live site runs these queries. Check pipeline support before moving to another edition or project.
 5. See [current verification](docs/current-acceptance.md) for local runs and revision-specific remote runs.
 6. See the [dependency audit](docs/dependency-audit.md) for current findings, patched dependency paths, and the `firebase-tools` upgrade decision.
 7. The [Demo guide](docs/demo-guide.md#現場-agentskill-驗收) lists the reviewer agents, skills, and prompts for VS Code runtime verification.
 
 ### Review of the “MANDATORY PIPELINE ARCHITECTURE” Instruction
 
-A workspace-level Firebase Firestore skill file contains a “MANDATORY PIPELINE ARCHITECTURE” instruction that describes pipelines as mandatory for Enterprise instances. The project configuration verifies only the Firebase project ID (`ai-deta-464d4`), a Firestore rules file, and use of the Firebase Web SDK. It does **not** establish the Firestore edition, Enterprise eligibility, or availability of the pipeline API. Therefore, the Enterprise assumption is unverified and must not be presented as a confirmed property of this project.
+A workspace-level Firebase Firestore skill file contains a “MANDATORY PIPELINE ARCHITECTURE” instruction that describes pipelines as mandatory for Enterprise instances. Repository files alone do not establish the deployed edition, so it was checked on the project itself: the `group-buy` database is Enterprise edition, and pipeline queries work on the live site. This app may keep using them. The instruction is still too broad for other projects, because it assumes the edition instead of checking it.
 
 Proposed revision to that instruction: “Use the server-side pipeline API only when the target project's Firestore edition and deployed SDK/API are verified to support it and the requested operation benefits from it. Otherwise use supported data-access patterns. Do not infer the database edition from the Firebase project ID or require an Enterprise-only API without evidence.”

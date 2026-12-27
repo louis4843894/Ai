@@ -55,7 +55,7 @@ npm.cmd run dev -- --hostname 127.0.0.1 --port 3100
 | 22 Integration Tests | 同上，把命令改成 `npm run test:integration` | 「原子性、搶訂單編號、錯誤回滾與版本衝突都有資料斷言。」 | 先失敗再修復的例子？商品規格建立的 `existsAfter`。 |
 | 23 Playwright E2E | `npm.cmd run verify:group-buy`（先停止人工測試服務） | 「兩個獨立 Context 走完整團購流程，並驗登入。」 | 如何證明是真資料流？隔離 Auth/Firestore，刷新重新讀取。 |
 | 24 GitHub Actions | GitHub Actions／PR Checks 或 `gh run list --workflow CI` | 「以指定 commit 的實際 job 與測試摘要為準。」 | 遠端若未開始？顯示實際狀態，不用本機結果冒充 CI。 |
-| 25 PR Review 四關 | `.github/pull_request_template.md` | 「依需求、測試對齊、真實執行、合併裁決逐關審查。」 | 同儕活動？依本次課程安排跳過；真人 merge 仍待確認。 |
+| 25 PR Review 四關 | `.github/pull_request_template.md` | 「依需求、測試對齊、真實執行、合併裁決逐關審查。」 | 同儕活動？課堂活動依安排跳過，組員已在 PR 提出審查意見；真人 merge 仍待確認。 |
 | 26 Technical Debt | `docs/refactor-decision.md` | 「重複驗證、功能集中及規格分散會增加後續修改成本。」 | 如何排優先？R3→R4→R2→R1，依已取得證據採小步處理。 |
 | 27 Cognitive Debt | 開 `ARCHITECTURE.md` 和 AC 矩陣 | 「讓接手者能從需求找到程式與測試，減少只靠個人記憶的知識。」 | 如何改善？版本管理規格與 SOP。R4。 |
 | 28 重構 | 開架構圖及 `git show 2892f88 e1da447 f43e77c --stat` | 「商品驗證先共用，同一個資料入口拆出四個模組，管理頁再拆表單與訂單元件。」 | 是否改 API？保留公開入口及交易函式內容，介面由相同瀏覽器案例回歸。 |
@@ -94,7 +94,7 @@ Windows 可執行 `node scripts/verify-vscode-discovery.mjs`。本次 VS Code 1.
 | scaffold-feature | /scaffold-feature 讀取現有功能，依既有架構規劃 US-13 的測試改善，不改檔案。 | 正確的路徑、型別與驗收條件。 |
 | firestore-rules | /firestore-rules 檢查目前規則與案例，核對團員不得列出私人訂單、驗證失敗不寫入，不改規則。 | Rules／Integration 證據與錯誤原因。 |
 | pr-preflight | /pr-preflight 核對功能分支的 PR 前檢查與尚缺的證據。 | status、diff、測試與敏感檔案檢查。 |
-| ac-evidence-map | /ac-evidence-map 執行 verify:ac，列出 US-01 AC01 和 US-03 AC01 的證據，以及正式網站還沒實測的部分，不改狀態。 | 84 條 ID 一致、狀態統計正確、缺驗細節。 |
+| ac-evidence-map | /ac-evidence-map 執行 verify:ac，列出 US-01 AC01 和 US-03 AC01 的證據，分開說明模擬器與正式網站的結果，不改狀態。 | 84 條 ID 一致、狀態統計正確、證據來源清楚。 |
 | group-buy-journeys | /group-buy-journeys 執行 verify:group-buy，核對跨角色、CSV 與訂單一致性。 | 三組真正測試結果及失敗時診斷。 |
 | pr-four-gates | /pr-four-gates 唯讀審查 PR #14 的四關，附遠端 Run 證據，不更新 GitHub。 | 四關各項實際狀態與人工合併待確認。 |
 | refactor-decision | /refactor-decision 唯讀核對 R1～R4 的決策、老師已確認的範圍及前後提交。 | 正確的決策、未採用理由。 |
@@ -103,8 +103,8 @@ Windows 可執行 `node scripts/verify-vscode-discovery.mjs`。本次 VS Code 1.
 | firebase-emulator-health | /firebase-emulator-health 執行 verify:environment，確認依賴、Java、連接埠與隔離設定，不重裝套件。 | 逐項說明環境檢查結果與退出碼。 |
 | acceptance-demo | /acceptance-demo 依 demo-guide.md 演練 US-02 至 US-13，若有缺漏列出證據。 | 可操作指令、講稿與實際結果。 |
 | firebase-config-review | /firebase-config-review 檢查 named database、Storage Rules、Auth 與 Emulator 設定差異。 | 設定表、官方文件限制與需人工確認項目。 |
-| auth-flow-verification | /auth-flow-verification 驗證 Google popup、取消、登入持久性、登出及管理頁保護。 | 真實隔離測試與正式登入待驗紀錄。 |
-| image-upload-verification | /image-upload-verification 執行隔離測試，檢查圖片上傳、保存、替換、移除、失敗保留及公開讀取，不改檔案。 | 圖片規則、瀏覽器案例及正式網站待實測項目。 |
+| auth-flow-verification | /auth-flow-verification 驗證 Google popup、取消、登入持久性、登出及管理頁保護。 | 隔離測試結果與正式登入紀錄。 |
+| image-upload-verification | /image-upload-verification 執行隔離測試，檢查圖片上傳、保存、替換、移除、失敗保留及公開讀取，不改檔案。 | 圖片規則、瀏覽器案例及正式網站的上傳紀錄。 |
 | deadline-boundary-check | /deadline-boundary-check 核對截止前 1 毫秒、相等、後 1 毫秒與伺服器時間。 | 可重複 domain/Rules 證據與工具限制。 |
 | dependency-health | /dependency-health 執行完整 audit，追蹤 tar 及其上游相依套件，不變更相依版本。 | 版本、Advisory、修補選項與剩餘風險。 |
 | architecture-consistency | /architecture-consistency 核對 R1/R2 的資料流、匯入介面及交易邊界。 | 源碼、架構文件、模組關係和測試一致。 |
@@ -151,4 +151,4 @@ Windows 可執行 `node scripts/verify-vscode-discovery.mjs`。本次 VS Code 1.
 | 27. 如何證明重構維持功能？ | 以相同測試環境及輸入重跑前後測，核對結果與資料狀態。 |
 | 28. 完整 npm audit 為何可能仍有警示？ | 開發工具的間接依賴可能需要新版工具，會先處理可相容修補並記錄剩餘風險。 |
 | 29. 商品圖片存在哪裡？ | 照片在瀏覽器縮小後，和商品存在同一筆 Firestore 資料。Storage 規則只能查預設資料庫，而我們的資料庫有自訂名稱，所以改用這個做法。限制是照片會縮到 800 px 以內。 |
-| 30. 目前有哪些待驗證項目？ | 開啟最新 AC 矩陣，84 條都通過。正式網站的圖片上傳、發布與下單，以及小組填寫的欄位還要由本人確認。 |
+| 30. 目前有哪些待驗證項目？ | 開啟最新 AC 矩陣，84 條都通過。正式網站的圖片上傳、發布與下單已用測試帳號走完。還沒完成的是實體手機測試、PR 的最後裁決，以及小組要填寫的欄位。 |

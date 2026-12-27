@@ -94,7 +94,7 @@
 
 ## 技術檢查（第 16 章）
 
-這是本輪的技術自查，不是同儕核准。課堂同儕檢核依指示跳過。
+這是本輪的技術自查，不是同儕核准。課堂同儕檢核依指示跳過，組員在 PR 的審查見 [組員審查意見](#組員審查意見2026-12-27)。
 
 | 檢查 | 結果 |
 |---|---|
@@ -196,6 +196,25 @@ CSV 的兩項以 Excel 16 繁體中文版實際開啟匯出檔確認。
 
 - 較早發布的團購沒有價目表，一張訂單仍是最多 7 種商品，超過時會提示分成兩張。價目表不能事後補上，否則團長發布後還能改價格。
 - 拿到團購連結的人都能下單，團長目前不能取消團員的訂單。是否增加「團長可取消異常訂單」待專案負責人決定。
+
+## 組員審查意見（2026-12-27）
+
+組員在 Draft PR #14 [要求修改](https://github.com/louis4843894/Ai/pull/14#pullrequestreview-6516966358)，共三點。每一點都先查證再處理。
+
+| 意見 | 查證結果 | 處理 |
+|---|---|---|
+| `ARCHITECTURE.md` 仍寫正式網站的圖片、發布與下單尚未驗證 | 屬實。同一份文件的測試帳號與資料庫版本，以及 Demo 指南和驗收矩陣的跨故事情境，也有過期的說法 | 全部改為目前狀態，並連到實測紀錄 |
+| PR 說明仍寫 82 PASS、66 個測試 | 屬實，內容停在 `0fc5e6f` | 改寫為 84 PASS、116 個測試與對應的 CI。GitHub 上的內容由本人更新 |
+| 確認 `main` 的分支保護，並把 `checks` 設為必要條件 | 查核時 `main` 沒有分支保護，也沒有規則集，測試失敗仍可合併 | 由倉庫擁有者設定，步驟如下 |
+
+分支保護的設定步驟，依 [GitHub 官方文件](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/managing-a-branch-protection-rule)：
+
+1. 用倉庫擁有者的帳號開啟 **Settings** → **Branches**，按 **Add classic branch protection rule**。
+2. **Branch name pattern** 填 `main`。
+3. 勾選 **Require a pull request before merging**，避免直接推送到 `main`。核准人數由小組決定。
+4. 勾選 **Require status checks to pass before merging**，搜尋並選取 `checks`。
+5. 勾選 **Do not allow bypassing the above settings**，否則管理者仍可略過檢查。
+6. 按 **Create**。
 
 ## 下單流程（第 17 章）
 
