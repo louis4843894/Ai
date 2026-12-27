@@ -1,7 +1,12 @@
 import { initializeApp, getApps } from "firebase/app";
-import { getAuth } from "firebase/auth";
-import { getFirestore } from "firebase/firestore";
-import { getStorage } from "firebase/storage";
+import { connectAuthEmulator, getAuth } from "firebase/auth";
+import { connectFirestoreEmulator, getFirestore, setLogLevel } from "firebase/firestore";
+
+const useEmulators = process.env.NEXT_PUBLIC_GROUP_BUY_EMULATOR === "1";
+
+// Browser SDK warning logs may include request document paths containing bearer IDs.
+// Keep SDK errors and application exception handling active; emulator diagnostics remain available.
+setLogLevel("error");
 
 const firebaseConfig = {
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
@@ -13,15 +18,19 @@ const firebaseConfig = {
 };
 
 export const isFirebaseConfigured = Boolean(
-  firebaseConfig.apiKey && firebaseConfig.appId && firebaseConfig.projectId === "ai-deta-464d4",
+  firebaseConfig.apiKey && firebaseConfig.appId &&
+  firebaseConfig.projectId === (useEmulators ? "demo-group-buy" : "ai-deta-464d4"),
 );
 
+const existingApp = getApps()[0];
 const app = isFirebaseConfigured
-  ? getApps().length > 0
-    ? getApps()[0]
-    : initializeApp(firebaseConfig)
+  ? existingApp ?? initializeApp(firebaseConfig)
   : null;
 
 export const auth = app ? getAuth(app) : null;
 export const db = app ? getFirestore(app, "group-buy") : null;
-export const storage = app ? getStorage(app) : null;
+
+if (useEmulators && !existingApp && auth && db) {
+  connectAuthEmulator(auth, "http://127.0.0.1:9099", { disableWarnings: true });
+  connectFirestoreEmulator(db, "127.0.0.1", 8080);
+}

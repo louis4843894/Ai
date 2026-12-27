@@ -15,6 +15,8 @@ test("shows the registration controls and blocks a password shorter than six cha
   await expect(email).toHaveAttribute("required", "");
   await expect(password).toHaveAttribute("required", "");
   await expect(password).toHaveAttribute("minlength", "6");
+  // Firestore Rules refuse longer names, which would fail after the account already exists.
+  await expect(page.getByLabel("顯示名稱（註冊時使用）")).toHaveAttribute("maxlength", "50");
 
   await email.fill("member@example.com");
   await password.fill("12345");

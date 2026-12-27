@@ -21,9 +21,12 @@ service firebase.storage {
     }
 
     match /group-images/{groupId}/{productId}/{imageFile} {
+      // Obtaining the download URL after upload reads the object's metadata.
+      allow get: if ownsDraftGroup(groupId);
       allow read: if firestore.exists(publicGroupPath(groupId))
         && firestore.get(publicGroupPath(groupId)).data.status in ['open', 'closed', 'ordered'];
       allow create, update: if ownsDraftGroup(groupId)
+        && request.resource.size > 0
         && request.resource.size <= 5 * 1024 * 1024
         && request.resource.contentType.matches('image/(jpeg|png|webp)');
       allow delete: if ownsDraftGroup(groupId);
