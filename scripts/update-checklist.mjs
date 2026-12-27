@@ -101,7 +101,7 @@ ${overview}
 <h2>現場 Demo 與待確認</h2>
 <p>使用 Emulator 示範團長建立草稿、商品與 CSV、團員下單及修改、團長匯出與結單。<a href="group-buy/docs/demo-guide.md">30 步驟與三種時間版本</a>附逐項提示詞。</p>
 <p>VS Code 已辨識 3 個 Agents 與 19 個 Skills（第 3 層）。第 4 層實際觸發與第 5 層輸出檢查仍待逐項操作。個人分工、貢獻、觀摩與真人審查由參與者記錄。</p>
-<p>PR 四關依序查閱需求、測試品質、遠端 CI 與裁決。保留 Draft，<a href="group-buy/docs/current-acceptance.md">最新驗收報告</a>列出執行證據。</p>
+<p>PR 四關依序查閱需求、測試品質、遠端 CI 與裁決。<a href="group-buy/docs/current-acceptance.md">最新驗收報告</a>列出合併決定與執行證據。</p>
 ${manual}
 <h2>逐條 AC 最新結果</h2>
 <table id="current-ac"><thead><tr><th>AC</th><th>驗收</th><th>覆蓋</th><th>證據與缺口</th></tr></thead><tbody>${rows.map((row) => `<tr data-ac-status="${escape(row[2])}"><td>${escape(row[1])}</td><td>${escape(row[2])}</td><td>${escape(row[3])}</td><td>${escape(row[4])}</td></tr>`).join("")}</tbody></table>

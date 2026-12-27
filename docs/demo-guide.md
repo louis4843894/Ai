@@ -55,7 +55,7 @@ npm.cmd run dev -- --hostname 127.0.0.1 --port 3100
 | 22 Integration Tests | 同上，把命令改成 `npm run test:integration` | 「原子性、搶訂單編號、錯誤回滾與版本衝突都有資料斷言。」 | 先失敗再修復的例子？商品規格建立的 `existsAfter`。 |
 | 23 Playwright E2E | `npm.cmd run verify:group-buy`（先停止人工測試服務） | 「兩個獨立 Context 走完整團購流程，並驗登入。」 | 如何證明是真資料流？隔離 Auth/Firestore，刷新重新讀取。 |
 | 24 GitHub Actions | GitHub Actions／PR Checks 或 `gh run list --workflow CI` | 「以指定 commit 的實際 job 與測試摘要為準。」 | 遠端若未開始？顯示實際狀態，不用本機結果冒充 CI。 |
-| 25 PR Review 四關 | `.github/pull_request_template.md` | 「依需求、測試對齊、真實執行、合併裁決逐關審查。」 | 同儕活動？課堂活動依安排跳過，組員已在 PR 提出審查意見；真人 merge 仍待確認。 |
+| 25 PR Review 四關 | `.github/pull_request_template.md` | 「依需求、測試對齊、真實執行、合併裁決逐關審查。」 | 同儕活動？課堂活動依安排跳過。組員在 PR 提出三點意見，都已處理；由專案負責人決定合併，組員沒有重新審查。 |
 | 26 Technical Debt | `docs/refactor-decision.md` | 「重複驗證、功能集中及規格分散會增加後續修改成本。」 | 如何排優先？R3→R4→R2→R1，依已取得證據採小步處理。 |
 | 27 Cognitive Debt | 開 `ARCHITECTURE.md` 和 AC 矩陣 | 「讓接手者能從需求找到程式與測試，減少只靠個人記憶的知識。」 | 如何改善？版本管理規格與 SOP。R4。 |
 | 28 重構 | 開架構圖及 `git show 2892f88 e1da447 f43e77c --stat` | 「商品驗證先共用，同一個資料入口拆出四個模組，管理頁再拆表單與訂單元件。」 | 是否改 API？保留公開入口及交易函式內容，介面由相同瀏覽器案例回歸。 |
@@ -96,7 +96,7 @@ Windows 可執行 `node scripts/verify-vscode-discovery.mjs`。本次 VS Code 1.
 | pr-preflight | /pr-preflight 核對功能分支的 PR 前檢查與尚缺的證據。 | status、diff、測試與敏感檔案檢查。 |
 | ac-evidence-map | /ac-evidence-map 執行 verify:ac，列出 US-01 AC01 和 US-03 AC01 的證據，分開說明模擬器與正式網站的結果，不改狀態。 | 84 條 ID 一致、狀態統計正確、證據來源清楚。 |
 | group-buy-journeys | /group-buy-journeys 執行 verify:group-buy，核對跨角色、CSV 與訂單一致性。 | 三組真正測試結果及失敗時診斷。 |
-| pr-four-gates | /pr-four-gates 唯讀審查 PR #14 的四關，附遠端 Run 證據，不更新 GitHub。 | 四關各項實際狀態與人工合併待確認。 |
+| pr-four-gates | /pr-four-gates 唯讀審查 PR #14 的四關，附遠端 Run 證據，不更新 GitHub。 | 四關各項的實際狀態與合併決定。 |
 | refactor-decision | /refactor-decision 唯讀核對 R1～R4 的決策、老師已確認的範圍及前後提交。 | 正確的決策、未採用理由。 |
 | product-validation-refactor | /product-validation-refactor 執行 verify:refactor 與 verify:r3-history，比對 488a50c 與 2892f88 的商品驗證差異。 | 前後案例、原子性與錯誤格式，避免混入 bug fix。 |
 | acceptance-reconcile | /acceptance-reconcile 核對驗收矩陣、最新文件與 HTML 勾選資料，僅驗證，不覆寫原件。 | 數字一致、下載重開、PDF 保留備註。 |
